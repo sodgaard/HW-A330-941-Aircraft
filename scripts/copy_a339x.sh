@@ -11,6 +11,7 @@ rm -rf ./build-common
 cp -ra ./flybywire/fbw-common/. ./build-common
 cp -ra ./hdw-common/. ./build-common
 cp -ra ./hdw-a339x-common/. ./build-common
+node ./scripts/a339x-takeoff-localization.js
 
 #remove directory if it exist
 rm -rf ./build-a339x
