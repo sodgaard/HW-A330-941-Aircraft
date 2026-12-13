@@ -2,11 +2,12 @@
   "creator": "Headwind Simulations",
   "release_notes": {
     "neutral": {
-      "LastUpdate": "",
+      "LastUpdate": "Experimental EFB takeoff calculator using measured SimBrief data, with bounded interpolation for V-speeds, FLEX or TOGA, stopping distance and weight limits.",
       "OlderHistory": ""
     }
   },
-  "title": "A339X",
+  "title": "Headwind A330-941 EFB Development",
+  "description": "Experimental EFB takeoff calculator using measured SimBrief data, with bounded interpolation for V-speeds, FLEX or TOGA, stopping distance and weight limits.",
   "dependencies": [
     {
       "package_version": "0.1.129",

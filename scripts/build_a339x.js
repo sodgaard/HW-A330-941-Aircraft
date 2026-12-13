@@ -42,7 +42,7 @@ const MS_FILETIME_EPOCH = 116444736000000000n;
 const A339X_SRC = path.resolve(__dirname, '..', 'hdw-a339x/src');
 const A339X_OUT = path.resolve(__dirname, '..', 'build-a339x/out/headwindsim-aircraft-a330-900');
 
-function createPackageFiles(baseDir, manifestBaseFilename) {
+function createPackageFiles(baseDir, manifestBaseFilename, appendBuildLabel = true) {
     const contentEntries = [];
     let totalPackageSize = 0;
 
@@ -64,11 +64,11 @@ function createPackageFiles(baseDir, manifestBaseFilename) {
 
     fs.writeFileSync(path.join(baseDir, 'manifest.json'), JSON.stringify({
         ...manifestBase,
-        title: manifestBase.title + titleSuffix,
+        title: appendBuildLabel ? manifestBase.title + titleSuffix : manifestBase.title,
         package_version: packageInfo.version + `-${buildInfo?.commitHash}`,
         total_package_size: totalPackageSize.toString().padStart(20, '0'),
     }, null, 2));
 }
 
-createPackageFiles(A339X_OUT, 'manifest-base.json');
+createPackageFiles(A339X_OUT, 'manifest-base.json', false);
 createPackageFiles(A339X_OUT + '-lock-highlight', 'manifest-base-lock-highlight.json');
