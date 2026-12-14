@@ -64,6 +64,8 @@ import { initComponents, updateComponents } from '@fmgc/components';
 import { CoRouteUplinkAdapter } from '@fmgc/flightplanning/uplink/CoRouteUplinkAdapter';
 import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
 
+import { FastForward } from './FastForward';
+
 export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInterface, Fmgc {
   private static DEBUG_INSTANCE: FMCMainDisplay;
 
@@ -369,6 +371,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     initComponents(this.navigation, this.guidanceController, this.flightPlanService);
 
     this.guidanceController.init();
+    new FastForward(this, this.bus);
     this.efisSymbols.init();
     this.navigation.init();
 

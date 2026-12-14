@@ -4,6 +4,10 @@
 #include <map>
 #include <vector>
 
+namespace {
+constexpr SIMCONNECT_DATA_DEFINITION_ID FAST_FORWARD_POSITION = 9;
+}
+
 // remove when aileron events can be processed via SimConnect
 bool SimConnectInterface::loggingFlightControlsEnabled = false;
 // remove when aileron events can be processed via SimConnect
@@ -487,6 +491,7 @@ bool SimConnectInterface::prepareSimOutputSimConnectDataDefinitions() {
   result &= addDataDefinition(hSimConnect, 7, SIMCONNECT_DATATYPE_INT64, "KOHLSMAN SETTING STD:3", "BOOL");
 
   result &= addDataDefinition(hSimConnect, 8, SIMCONNECT_DATATYPE_INT64, "KOHLSMAN SETTING STD:0", "BOOL");
+  result &= addDataDefinition(hSimConnect, FAST_FORWARD_POSITION, SIMCONNECT_DATATYPE_INITPOSITION, "Initial Position", "");
 
   return result;
 }
@@ -1042,6 +1047,22 @@ bool SimConnectInterface::readData() {
   SIMCONNECT_RECV* pData;
   while (SUCCEEDED(SimConnect_GetNextDispatch(hSimConnect, &pData, &cbData))) {
     simConnectProcessDispatchMessage(pData, &cbData);
+  }
+
+  static LocalVariable request("A339X_FAST_FORWARD_POSITION_REQUEST");
+  if (request.get() == 1) {
+    static LocalVariable latitude("A339X_FAST_FORWARD_LATITUDE");
+    static LocalVariable longitude("A339X_FAST_FORWARD_LONGITUDE");
+    static LocalVariable altitude("A339X_FAST_FORWARD_ALTITUDE");
+    static LocalVariable pitch("A339X_FAST_FORWARD_PITCH");
+    static LocalVariable heading("A339X_FAST_FORWARD_HEADING");
+    SIMCONNECT_DATA_INITPOSITION position{latitude.get(), longitude.get(), altitude.get(), pitch.get(), 0.0, heading.get(), 0,
+                                          INITPOSITION_AIRSPEED_KEEP};
+    const bool valid = std::abs(position.Latitude) <= 90 && std::abs(position.Longitude) <= 180 &&
+                       position.Altitude > 10000 && position.Altitude < 45000 && std::abs(position.Pitch) < 15 &&
+                       position.Heading >= 0 && position.Heading < 360 &&
+                       !simData.slew_on && simData.simulation_rate == 1;
+    request.set(valid && sendData(FAST_FORWARD_POSITION, sizeof(position), &position) ? 2 : -1);
   }
 
   // success
