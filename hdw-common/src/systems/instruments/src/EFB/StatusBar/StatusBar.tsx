@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import React, { useEffect, useRef, useState } from 'react';
-import { FastForwardFill, Wifi, WifiOff } from 'react-bootstrap-icons';
+import { ExclamationTriangleFill, FastForwardFill, Wifi, WifiOff } from 'react-bootstrap-icons';
+import { toast } from 'react-toastify';
 import {
   useSimVar,
   usePersistentNumberProperty,
@@ -16,6 +17,9 @@ import { BatteryStatus } from './BatteryStatus';
 import { useAppSelector } from '../Store/store';
 import { QuickControls } from './QuickControls';
 
+const SIM_EPOCH_MS = Date.parse('0001-01-01T00:00:00Z');
+const CLOCK_WARNING_THRESHOLD_MS = 15 * 60 * 1000;
+
 interface StatusBarProps {
   batteryLevel: number;
   isCharging: boolean;
@@ -23,6 +27,22 @@ interface StatusBarProps {
 
 export const StatusBar = ({ batteryLevel, isCharging }: StatusBarProps) => {
   const [currentUTC] = useSimVar('E:ZULU TIME', 'seconds');
+  const [absoluteTime] = useSimVar('E:ABSOLUTE TIME', 'seconds', 1000);
+  const [systemUtcMs, setSystemUtcMs] = useState(Date.now);
+  const simulatedUtc = new Date(SIM_EPOCH_MS + absoluteTime * 1000);
+  const showClockWarning =
+    absoluteTime > 0 && Math.abs(simulatedUtc.getTime() - systemUtcMs) > CLOCK_WARNING_THRESHOLD_MS;
+
+  const showClockDetails = () => {
+    const formatUtc = (date: Date) => date.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    toast.warn(
+      <div>
+        <div>Simulator {formatUtc(simulatedUtc)}</div>
+        <div>PC {formatUtc(new Date(Date.now()))}</div>
+      </div>,
+      { toastId: 'simulator-clock-offset' },
+    );
+  };
   const [currentLocalTime] = useSimVar('E:LOCAL TIME', 'seconds');
   const [dayOfWeek] = useSimVar('E:ZULU DAY OF WEEK', 'number');
   const [monthOfYear] = useSimVar('E:ZULU MONTH OF YEAR', 'number');
@@ -105,6 +125,7 @@ export const StatusBar = ({ batteryLevel, isCharging }: StatusBarProps) => {
 
   useInterval(() => {
     setSimBridgeConnected(ClientState.getInstance().isConnected());
+    setSystemUtcMs(Date.now());
   }, 1_000);
 
   useEffect(() => {
@@ -140,7 +161,20 @@ export const StatusBar = ({ batteryLevel, isCharging }: StatusBarProps) => {
         ''
       )}
 
-      <div className="absolute inset-x-0 mx-auto flex w-min flex-row items-center justify-center space-x-4">
+      <div
+        className={`absolute inset-x-0 mx-auto flex w-min flex-row items-center justify-center space-x-4 ${showClockWarning ? 'text-utility-amber' : ''}`}
+      >
+        {showClockWarning && (
+          <button
+            type="button"
+            onClick={showClockDetails}
+            aria-label="Simulator date or time differs from the PC clock"
+            title="Simulator date or time differs from the PC clock"
+            className="shrink-0 p-1"
+          >
+            <ExclamationTriangleFill size={19} />
+          </button>
+        )}
         {(timeDisplayed === 'utc' || timeDisplayed === 'both') && <p>{getZuluFormattedTime(currentUTC)}</p>}
         {timeDisplayed === 'both' && <p>/</p>}
         {(timeDisplayed === 'local' || timeDisplayed === 'both') && <p>{getLocalFormattedTime(currentLocalTime)}</p>}

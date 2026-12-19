@@ -53,7 +53,7 @@
     "build-a339x:extras-host": "node build-a339x/src/systems/extras-host/build.js",
     "build-a339x:failures": "rollup -c build-a339x/src/systems/failures/rollup.config.js",
     "build-a339x:fmgc": "node build-a339x/src/systems/fmgc/build.js",
-    "build-a339x:instruments": "mach build --config build-a339x/mach.config.js --work-in-config-dir",
+    "build-a339x:instruments": "cd build-a339x && mach build",
     "build-a339x:sentry-client": "node build-a339x/src/systems/sentry-client/build.js",
     "build-a339x:simbridge-client": "node build-a339x/src/systems/simbridge-client/build.js",
     "build-a339x:systems-host": "node build-a339x/src/systems/systems-host/build.js",

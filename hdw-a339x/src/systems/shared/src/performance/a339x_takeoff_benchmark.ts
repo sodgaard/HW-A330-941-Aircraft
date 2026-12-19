@@ -8,6 +8,8 @@ import {
   TakeoffPerformanceResult,
 } from '@flybywiresim/fbw-sdk';
 import { A330941TakeoffPerformanceCalculator } from './a339x_takeoff';
+import { applyEkch04rConf1Fit } from './a339x_takeoff_conf1_calibration';
+import { applyDenver16rDryFit } from './a339x_takeoff_kden16r_calibration';
 import { takeoffBenchmarkBrackets, takeoffBenchmarkCases } from './a339x_takeoff_benchmark_data';
 
 type FixedArguments = Parameters<TakeoffPerformanceCalculator['calculateTakeoffPerformance']>;
@@ -20,6 +22,16 @@ const inchesHgToHpa = 33.8638866667;
 
 /** Experimental simulator benchmark using matched SimBrief runs for the Headwind A339X. */
 export class A330941TakeoffBenchmark extends A330941TakeoffPerformanceCalculator {
+  constructor(private readonly calibratedRunway?: 'EKCH 04R' | 'KDEN 16R') {
+    super();
+  }
+
+  public forRunway(airport: string, runway: string): TakeoffPerformanceCalculator {
+    const ident = airport.trim().toUpperCase() + ' ' + runway.trim().toUpperCase();
+    const calibratedRunway = ident === 'EKCH 04R' || ident === 'KDEN 16R' ? ident : undefined;
+    return calibratedRunway === this.calibratedRunway ? this : new A330941TakeoffBenchmark(calibratedRunway);
+  }
+
   public override calculateTakeoffPerformance(...args: FixedArguments): TakeoffPerformanceResult {
     const [tow, forwardCg, conf, tora, slope, lineupAngle, wind, elevation, qnh, oat, antiIce, packs, forceToga, runwayCondition, cg] = args;
     return this.lookup({ tow, forwardCg, conf, tora, slope, lineupAngle, wind, elevation, qnh, oat, antiIce, packs, forceToga, runwayCondition, cg });
@@ -65,7 +77,17 @@ export class A330941TakeoffBenchmark extends A330941TakeoffPerformanceCalculator
     if (matches.length > 1) {
       return result;
     }
-    return this.interpolate(result);
+    const interpolated = this.interpolate(result);
+    if (interpolated.error !== incomplete || interpolated.mtow !== undefined) {
+      return interpolated;
+    }
+    if (this.calibratedRunway === 'EKCH 04R') {
+      return applyEkch04rConf1Fit(result);
+    }
+    if (this.calibratedRunway === 'KDEN 16R') {
+      return applyDenver16rDryFit(result);
+    }
+    return interpolated;
   }
 
   private matches(sample: Sample, inputs: TakeoffPerformanceInputs, vary?: Axis): boolean {

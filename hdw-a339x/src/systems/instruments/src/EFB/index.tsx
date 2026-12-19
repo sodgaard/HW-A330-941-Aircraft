@@ -7,7 +7,7 @@ import { render } from '@instruments/common/index';
 import { AircraftContext, EfbWrapper, syncSettingsFromPersistentStorage } from '@flybywiresim/flypad';
 import { A320FailureDefinitions } from '@failures';
 import { A330941LandingCalculator } from '@shared/performance/a339x_landing';
-import { A330941TakeoffBenchmark } from '@shared/performance/a339x_takeoff_benchmark';
+import { A330941WorkbookTakeoff } from '@shared/performance/a339x_takeoff_workbook';
 import { AutomaticCallOutsPage } from './Pages/AutomaticCallOutsPage';
 import { a32nxSyncedSettings } from 'instruments/src/EFB/settingsSync';
 
@@ -24,7 +24,7 @@ render(
   <AircraftContext.Provider
     value={{
       performanceCalculators: {
-        takeoff: new A330941TakeoffBenchmark(),
+        takeoff: new A330941WorkbookTakeoff(),
         landing: new A330941LandingCalculator(),
       },
       pushbackPage: {

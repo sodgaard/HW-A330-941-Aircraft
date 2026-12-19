@@ -12,6 +12,7 @@ cp -ra ./flybywire/fbw-common/. ./build-common
 cp -ra ./hdw-common/. ./build-common
 cp -ra ./hdw-a339x-common/. ./build-common
 node ./scripts/a339x-takeoff-localization.js
+git apply --directory=build-common ./scripts/a339x-takeoff-page.patch
 
 #remove directory if it exist
 rm -rf ./build-a339x
