@@ -20,36 +20,19 @@ function* readdir(d) {
     }
 }
 
-const buildInfo = require('./git_build_info').getGitBuildInfo();
-const packageInfo = require('../package.json');
-
-let titlePostfix;
-if (packageInfo.edition === 'stable') {
-    titlePostfix = 'Stable';
-} else if (buildInfo?.branch === 'main') {
-    titlePostfix = 'Development';
-} else if (buildInfo?.branch === 'experimental') {
-    titlePostfix = 'Experimental';
-} else if (buildInfo?.isPullRequest) {
-    titlePostfix = `PR #${buildInfo?.ref}`;
-} else {
-    titlePostfix = `branch ${buildInfo?.branch}`;
-}
-const titleSuffix = ` (${titlePostfix})`;
-
 const MS_FILETIME_EPOCH = 116444736000000000n;
 
 const A339X_SRC = path.resolve(__dirname, '..', 'hdw-a339x/src');
 const A339X_OUT = path.resolve(__dirname, '..', 'build-a339x/out/headwindsim-aircraft-a330-900');
 
-function createPackageFiles(baseDir, manifestBaseFilename) {
+function writePackageFiles(baseDir, manifest) {
     const contentEntries = [];
     let totalPackageSize = 0;
 
     for (const filename of readdir(baseDir)) {
         const stat = fs.statSync(filename, { bigint: true });
         contentEntries.push({
-            path: path.relative(baseDir, filename.replace(path.sep, '/')),
+            path: path.relative(baseDir, filename).split(path.sep).join('/'),
             size: Number(stat.size),
             date: Number((stat.mtimeNs / 100n) + MS_FILETIME_EPOCH),
         });
@@ -60,15 +43,40 @@ function createPackageFiles(baseDir, manifestBaseFilename) {
         content: contentEntries,
     }, null, 2));
 
-    const manifestBase = require(path.join(A339X_SRC, 'base', manifestBaseFilename));
-
     fs.writeFileSync(path.join(baseDir, 'manifest.json'), JSON.stringify({
-        ...manifestBase,
-        title: manifestBase.title + titleSuffix,
-        package_version: packageInfo.version + `-${buildInfo?.commitHash}`,
+        ...manifest,
         total_package_size: totalPackageSize.toString().padStart(20, '0'),
     }, null, 2));
 }
 
-createPackageFiles(A339X_OUT, 'manifest-base.json');
-createPackageFiles(A339X_OUT + '-lock-highlight', 'manifest-base-lock-highlight.json');
+if (require.main === module) {
+    const buildInfo = require('./git_build_info').getGitBuildInfo();
+    const packageInfo = require('../package.json');
+
+    let titlePostfix;
+    if (packageInfo.edition === 'stable') {
+        titlePostfix = 'Stable';
+    } else if (buildInfo?.branch === 'main') {
+        titlePostfix = 'Development';
+    } else if (buildInfo?.branch === 'experimental') {
+        titlePostfix = 'Experimental';
+    } else if (buildInfo?.isPullRequest) {
+        titlePostfix = `PR #${buildInfo?.ref}`;
+    } else {
+        titlePostfix = `branch ${buildInfo?.branch}`;
+    }
+
+    for (const [directory, manifestFile] of [
+        [A339X_OUT, 'manifest-base.json'],
+        [A339X_OUT + '-lock-highlight', 'manifest-base-lock-highlight.json'],
+    ]) {
+        const manifest = require(path.join(A339X_SRC, 'base', manifestFile));
+        writePackageFiles(directory, {
+            ...manifest,
+            title: `${manifest.title} (${titlePostfix})`,
+            package_version: `${packageInfo.version}-${buildInfo?.commitHash}`,
+        });
+    }
+}
+
+module.exports = { writePackageFiles };

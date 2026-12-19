@@ -38,6 +38,9 @@ set(INCLUDE_FILES
 
 # create the targets
 add_library(extra-backend-a339x OBJECT ${SOURCE_FILES} ${INCLUDE_FILES})
+if(NOT "$ENV{A339X_DEV_ID}" STREQUAL "")
+    target_compile_definitions(extra-backend-a339x PRIVATE A339X_CONFIG_SUBDIRECTORY="$ENV{A339X_DEV_ID}/")
+endif()
 add_wasm_library(
     NAME extra-backend-a339x
     DEPENDENCIES extra-backend-a339x cpp-msfs-framework-a32nx

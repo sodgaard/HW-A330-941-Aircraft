@@ -33,7 +33,10 @@ ExampleModule exampleModule(msfsHandler);
 // This is the only place these have to be added - everything else is handled automatically
 LightingPresets_A32NX lightingPresets(msfsHandler);
 Pushback_A339X        pushback(msfsHandler);
-AircraftPresets       aircraftPresets(msfsHandler, "./config/a339x/a330-941/aircraft_preset_procedures.xml");
+#ifndef A339X_CONFIG_SUBDIRECTORY
+#define A339X_CONFIG_SUBDIRECTORY ""
+#endif
+AircraftPresets       aircraftPresets(msfsHandler, "./config/" A339X_CONFIG_SUBDIRECTORY "a339x/a330-941/aircraft_preset_procedures.xml");
 
 /**
  * Gauge Callback
