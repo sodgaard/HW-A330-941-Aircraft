@@ -2,7 +2,9 @@
 
 [PR #159](https://github.com/headwindsim/aircraft/pull/159) · [Comparison data and workbook](../README.md)
 
-These are 1430 × 1000 Chrome captures of the packaged A339X flyPad with simulated inputs. The Takeoff page calculates the results shown. Live MSFS validation is pending.
+These are 1430 × 1000 Chrome captures of the packaged A339X flyPad with simulated inputs. The Takeoff page calculates the results shown.
+
+The [calculator tests](../README.md) cover the Airbus dry runway reference, comparisons with updated SimBrief calculations and MCDU speed checks. The simulated aircraft’s takeoff performance is being assessed separately.
 
 ## Copenhagen 22R · Dry · 245 t · FLEX
 

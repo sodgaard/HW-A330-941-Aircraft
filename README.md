@@ -1,6 +1,8 @@
 # A339X takeoff performance review
 
-[Download the Excel curves](A339X-takeoff-curves.xlsx) or [inspect the code](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3cb40500a88cf7173ed93ff840b4e275853e4bae). These estimates are for Headwind flight simulation only.
+[Download the Excel curves](A339X-takeoff-curves.xlsx), [view the flyPad screenshots](screenshots/README.md) or [inspect the code](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c10e60ce52d8d31fc577b73d8a374b07ecff67e2). These estimates are for Headwind flight simulation only.
+
+The calculator has been extensively tested. Airbus A330-900 planning charts provide the dry runway reference. We also reviewed real-world departure footage and compared 39 cases with SimBrief’s updated A330-941 calculations. Additional real-world examples would help refine the estimates. How closely the Headwind aircraft reproduces the calculated performance in MSFS is being assessed separately.
 
 ## Reading the curves
 
@@ -26,4 +28,4 @@ Match [case inputs](cases.csv) to [results](results.csv) by ID. The 39 cases del
 
 Run `pnpm exec vitest run hdw-a339x/src/systems/shared/src/performance/a339x_takeoff_model.test.ts` in the prepared Headwind environment after copying the A339X sources. The five tests cover runway limits, automatic packs, improved climb, V2 and chart coverage.
 
-Local checks compared the feature and clean main at `41eace79` with the published A339X Development hosts. Both matched after normalizing local credentials. The model reproduced the 183 reference points and passed a 9,216-case scenario sweep. The compiled calculator matched the source on the 39 comparisons. In-simulator testing and flyPad screenshots are still pending.
+Local checks compared the feature and clean main at `41eace79` with the published A339X Development hosts. Both matched after normalizing local credentials. The model reproduced the 183 reference points and passed a 9,216-case scenario sweep. The compiled calculator matched the source on all 39 comparisons. In the packaged flyPad, switching the Denver runway distances from feet to metres and back preserved the stored values and the calculated speeds.
