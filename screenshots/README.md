@@ -30,9 +30,11 @@ With 3,170 m available, QNH 1000 hPa and 12 °C, the calculator returns FLEX 38 
 
 ## Denver 16R · Hot and high · 230 t
 
-At 5,434 ft and 30 °C, TODA and ASDA default to the 16,000 ft TORA. With Improved Climb enabled, the EFB returns 149/149/157 kt. This remains a comparison case for review.
+At 5,434 ft and 30 °C, all three runway distances are entered as 16,000 ft. Switching to metres displays 4,877 m. Switching back restores 16,000 ft without changing the underlying distances. With Improved Climb enabled, the EFB returns 149/149/157 kt.
 
-![Denver 16R · Hot and high · 230 t](kden-hot.png)
+![Denver 16R with explicit TORA, TODA and ASDA of 16000 ft](kden-hot.png)
+
+![The same Denver inputs after switching the distance unit to metres, showing 4877 m](kden-metres.png)
 
 ## Copenhagen 22R · Outside chart coverage · 251 t
 
