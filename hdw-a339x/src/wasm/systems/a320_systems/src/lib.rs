@@ -9,6 +9,7 @@ mod navigation;
 mod payload;
 mod pneumatic;
 mod power_consumption;
+mod rain;
 mod surveillance;
 
 use self::{
@@ -42,7 +43,7 @@ use systems::{
         AuxiliaryPowerUnitOverheadPanel,
     },
     electrical::{Electricity, ElectricitySource, ExternalPowerSource},
-    engine::{reverser_thrust::ReverserForce, trent_engine::TrentEngine, EngineFireOverheadPanel},
+    engine::{reverser_thrust::ReverserForce, trent_engine::TrentEngine, Engine, EngineFireOverheadPanel},
     hydraulic::brake_circuit::AutobrakePanel,
     landing_gear::{LandingGear, LandingGearControlInterfaceUnitSet},
     navigation::adirs::{
@@ -66,6 +67,7 @@ pub struct A320 {
     payload: A320Payload,
     airframe: A320Airframe,
     fuel: A320Fuel,
+    rain: [rain::RainRepellent; 2],
     engine_1: TrentEngine,
     engine_2: TrentEngine,
     engine_fire_overhead: EngineFireOverheadPanel<2>,
@@ -108,6 +110,10 @@ impl A320 {
             payload: A320Payload::new(context),
             airframe: A320Airframe::new(context),
             fuel: A320Fuel::new(context),
+            rain: [
+                rain::RainRepellent::new(context, true),
+                rain::RainRepellent::new(context, false),
+            ],
             engine_1: TrentEngine::new(context, 1),
             engine_2: TrentEngine::new(context, 2),
             engine_fire_overhead: EngineFireOverheadPanel::new(context),
@@ -192,6 +198,14 @@ impl Aircraft for A320 {
     }
 
     fn update_after_power_distribution(&mut self, context: &UpdateContext) {
+        // Use the simulated oil-pressure switches for the ground inhibit (ATA 30-45).
+        let permitted = !context.is_on_ground()
+            || !self.engine_1.oil_pressure_is_low()
+            || !self.engine_2.oil_pressure_is_low();
+        for valve in &mut self.rain {
+            valve.update(context.delta(), permitted);
+        }
+
         self.apu.update_after_power_distribution(
             &[&self.engine_1, &self.engine_2],
             [self.lgcius.lgciu1(), self.lgcius.lgciu2()],
@@ -294,6 +308,9 @@ impl SimulationElement for A320 {
         self.emergency_electrical_overhead.accept(visitor);
         self.fuel.accept(visitor);
         self.pneumatic_overhead.accept(visitor);
+        for valve in &mut self.rain {
+            valve.accept(visitor);
+        }
         self.engine_1.accept(visitor);
         self.engine_2.accept(visitor);
         self.engine_fire_overhead.accept(visitor);

@@ -5886,103 +5886,45 @@
             </Component>
         </Component>
 
-        <!-- CAPT valve 5DB1. A held button cannot re-trigger after inhibition or loss of supply.
-             ATA 30-45 gives a 0.4 s pulse. DSC-30-60 gives approximately 30 s to cover.
-             The 180 s coating lifetime and binary rain shader are visual approximations. -->
-        <Component ID="A339X_RAIN_CAPT">
-            <Update Frequency="60">
-                (E:SIMULATION TIME, seconds) (&gt;O:Now)
-                (L:A32NX_RAIN_REPELLENT_LEFT_ON, Bool) (&gt;O:Pressed)
-                (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool)
-                (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or and
-                (&gt;L:A339X_RAIN_CAPT_ENABLED, Bool)
-                (O:Now) (O:PreviousTime) &lt; if{
-                    0 (&gt;O:Valve) 0 (&gt;O:Expires) 0 (&gt;O:Ready)
-                }
-                (O:Now) (&gt;O:PreviousTime)
-                (L:A339X_RAIN_CAPT_ENABLED, Bool) ! if{ 0 (&gt;O:Valve) }
-                (O:Valve) (O:Now) (O:Start) - 0.4 &gt;= and if{
-                    0 (&gt;O:Valve)
-                    (O:Now) (O:Expires) &gt;= if{ (O:Start) 30 + (&gt;O:Ready) }
-                    (O:Start) 180 + (&gt;O:Expires)
-                    (L:A339X_RAIN_CAPT_DOSES, Number) 1 + (&gt;L:A339X_RAIN_CAPT_DOSES, Number)
-                }
-                (O:Pressed) (O:Held) ! and (L:A339X_RAIN_CAPT_ENABLED, Bool) and (O:Valve) ! and if{
-                    (O:Now) (&gt;O:Start) 1 (&gt;O:Valve)
-                }
-                (O:Pressed) (&gt;O:Held)
-                (O:Valve) (&gt;L:A339X_RAIN_CAPT_VALVE, Bool)
-                (O:Now) (O:Ready) &gt;= (O:Now) (O:Expires) &lt; and (&gt;L:A339X_RAIN_CAPT_TREATED, Bool)
-            </Update>
-        </Component>
         <Component ID="A339_GLASS_CAPT_internal_NORMAL" Node="A339_GLASS_CAPT_internal_NORMAL">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_CAPT_TREATED, Bool) !</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_CAPT_TREATED, Bool) !</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_CAPT_internal_TREATED" Node="A339_GLASS_CAPT_internal_TREATED">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_CAPT_TREATED, Bool)</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_CAPT_TREATED, Bool)</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_CAPT_external_NORMAL" Node="A339_GLASS_CAPT_external_NORMAL">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_CAPT_TREATED, Bool) !</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_CAPT_TREATED, Bool) !</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_CAPT_external_TREATED" Node="A339_GLASS_CAPT_external_TREATED">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_CAPT_TREATED, Bool)</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_CAPT_TREATED, Bool)</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
 
-        <!-- FO valve 5DB2. A held button cannot re-trigger after inhibition or loss of supply.
-             ATA 30-45 gives a 0.4 s pulse. DSC-30-60 gives approximately 30 s to cover.
-             The 180 s coating lifetime and binary rain shader are visual approximations. -->
-        <Component ID="A339X_RAIN_FO">
-            <Update Frequency="60">
-                (E:SIMULATION TIME, seconds) (&gt;O:Now)
-                (L:A32NX_RAIN_REPELLENT_RIGHT_ON, Bool) (&gt;O:Pressed)
-                (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool)
-                (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or and
-                (&gt;L:A339X_RAIN_FO_ENABLED, Bool)
-                (O:Now) (O:PreviousTime) &lt; if{
-                    0 (&gt;O:Valve) 0 (&gt;O:Expires) 0 (&gt;O:Ready)
-                }
-                (O:Now) (&gt;O:PreviousTime)
-                (L:A339X_RAIN_FO_ENABLED, Bool) ! if{ 0 (&gt;O:Valve) }
-                (O:Valve) (O:Now) (O:Start) - 0.4 &gt;= and if{
-                    0 (&gt;O:Valve)
-                    (O:Now) (O:Expires) &gt;= if{ (O:Start) 30 + (&gt;O:Ready) }
-                    (O:Start) 180 + (&gt;O:Expires)
-                    (L:A339X_RAIN_FO_DOSES, Number) 1 + (&gt;L:A339X_RAIN_FO_DOSES, Number)
-                }
-                (O:Pressed) (O:Held) ! and (L:A339X_RAIN_FO_ENABLED, Bool) and (O:Valve) ! and if{
-                    (O:Now) (&gt;O:Start) 1 (&gt;O:Valve)
-                }
-                (O:Pressed) (&gt;O:Held)
-                (O:Valve) (&gt;L:A339X_RAIN_FO_VALVE, Bool)
-                (O:Now) (O:Ready) &gt;= (O:Now) (O:Expires) &lt; and (&gt;L:A339X_RAIN_FO_TREATED, Bool)
-            </Update>
-        </Component>
         <Component ID="A339_GLASS_FO_internal_NORMAL" Node="A339_GLASS_FO_internal_NORMAL">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_FO_TREATED, Bool) !</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_FO_TREATED, Bool) !</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_FO_internal_TREATED" Node="A339_GLASS_FO_internal_TREATED">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_FO_TREATED, Bool)</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_FO_TREATED, Bool)</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_FO_external_NORMAL" Node="A339_GLASS_FO_external_NORMAL">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_FO_TREATED, Bool) !</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_FO_TREATED, Bool) !</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
         <Component ID="A339_GLASS_FO_external_TREATED" Node="A339_GLASS_FO_external_TREATED">
             <UseTemplate Name="ASOBO_GT_Visibility_Code">
-                <VISIBILITY_CODE>(L:A339X_RAIN_FO_TREATED, Bool)</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(L:A32NX_RAIN_FO_TREATED, Bool)</VISIBILITY_CODE>
             </UseTemplate>
         </Component>
 
