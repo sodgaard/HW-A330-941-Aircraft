@@ -364,6 +364,9 @@ pub trait SurfacesPositions {
     fn right_flaps_position(&self) -> f64;
 }
 
+/// Isolated input to the A339 ECB and its 28 V intake flap actuator.
+pub const A339_ECB_BUS: ElectricalBusType = ElectricalBusType::DirectCurrentNamed("DC_APU_ECB");
+
 /// The common types of electrical buses within Airbus aircraft.
 /// These include types such as AC, DC, AC ESS, etc.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]

@@ -4,8 +4,8 @@ use super::{
 };
 use std::time::Duration;
 use systems::electrical::{BatteryPushButtons, ProvideCurrent, ProvidePotential};
-use systems::shared::AdirsDiscreteOutputs;
-use systems::simulation::InitContext;
+use systems::shared::{AdirsDiscreteOutputs, A339_ECB_BUS};
+use systems::simulation::{InitContext, SimulatorWriter, VariableIdentifier, Write};
 use systems::{
     electrical::{
         Battery, BatteryChargeLimiter, Contactor, ElectricalBus, Electricity, EmergencyElectrical,
@@ -98,6 +98,11 @@ pub(super) struct A320DirectCurrentElectrical {
     apu_battery_limiter: ApuBatteryLimiter,
     apu_tr_contactor: Contactor,
     dc_apu: ElectricalBus,
+    apu_hot: ElectricalBus,
+    apu_tru: ElectricalBus,
+    apu_ecb: ElectricalBus,
+    ecb_feed_id: VariableIdentifier,
+    ecb_feed: u16,
     dc_bus_1: ElectricalBus,
     dc_bus_2: ElectricalBus,
     dc_bus_1_tie_contactor: Contactor,
@@ -135,6 +140,14 @@ impl A320DirectCurrentElectrical {
             apu_battery_limiter: ApuBatteryLimiter::default(),
             apu_tr_contactor: Contactor::new(context, "7PU"),
             dc_apu: ElectricalBus::new(context, ElectricalBusType::DirectCurrentNamed("DC_APU")),
+            apu_hot: ElectricalBus::new(context, ElectricalBusType::DirectCurrentHot(3)),
+            apu_tru: ElectricalBus::new(
+                context,
+                ElectricalBusType::DirectCurrentNamed("DC_APU_TRU"),
+            ),
+            apu_ecb: ElectricalBus::new(context, A339_ECB_BUS),
+            ecb_feed_id: context.get_identifier("ELEC_APU_ECB_FEED".to_owned()),
+            ecb_feed: 0,
             dc_bus_1: ElectricalBus::new(context, ElectricalBusType::DirectCurrent(1)),
             dc_bus_1_tie_contactor: Contactor::new(context, "1PC1"),
             dc_bus_2: ElectricalBus::new(context, ElectricalBusType::DirectCurrent(2)),
@@ -288,7 +301,8 @@ impl A320DirectCurrentElectrical {
         let crank = matches!(apu.signal(), Some(ContactorSignal::Close));
         let tr_available = electricity.is_powered(ac_state.tr_apu());
         self.apu_tr_contactor.close_when(tr_available);
-        electricity.flow(ac_state.tr_apu(), &self.apu_tr_contactor);
+        electricity.flow(ac_state.tr_apu(), &self.apu_tru);
+        electricity.flow(&self.apu_tru, &self.apu_tr_contactor);
         electricity.flow(&self.apu_tr_contactor, &self.dc_apu);
         electricity.supplied_by(&self.apu_battery);
         self.apu_battery_contactor
@@ -306,7 +320,8 @@ impl A320DirectCurrentElectrical {
                 self.apu_battery.potential().get::<volt>(),
                 self.apu_battery.current().get::<ampere>(),
             ));
-        electricity.flow(&self.apu_battery, &self.apu_battery_contactor);
+        electricity.flow(&self.apu_battery, &self.apu_hot);
+        electricity.flow(&self.apu_hot, &self.apu_battery_contactor);
         electricity.flow(&self.apu_battery_contactor, &self.dc_apu);
         self.apu_start_contactors
             .close_when(crank && electricity.is_powered(&self.dc_apu));
@@ -346,6 +361,32 @@ impl A320DirectCurrentElectrical {
         electricity.flow(&self.dc_ess_bus, &self.dc_ess_shed_contactor);
 
         electricity.flow(&self.dc_ess_shed_contactor, &self.dc_ess_shed_bus);
+
+        // ATA 49-61 GTCP331-350C training: 35KD / 3KD / 1KD / 58KD.
+        // Model the isolated inputs with a single selected feed. Priority is
+        // inferred, not a verified -941 wiring schedule. Protect the controller
+        // during cranking and allow APU HOT as a ground boot supply. Never
+        // parallel these rails or let the flap/control path feed the starter.
+        let ess = electricity.is_powered(&self.dc_ess_bus);
+        let source = if crank && ess {
+            Some((401, &self.dc_ess_bus))
+        } else if electricity.is_powered(&self.apu_tru) {
+            Some((909, &self.apu_tru))
+        } else if electricity.is_powered(&self.dc_apu) {
+            Some((309, &self.dc_apu))
+        } else if context.is_on_ground() && electricity.is_powered(&self.apu_hot) {
+            Some((709, &self.apu_hot))
+        } else if ess {
+            Some((401, &self.dc_ess_bus))
+        } else {
+            None
+        };
+        self.ecb_feed = if let Some((number, bus)) = source {
+            electricity.flow(bus, &self.apu_ecb);
+            number
+        } else {
+            0
+        };
     }
 
     /// Determines if the 2XB contactors should be closed. 2XB are the two contactors
@@ -430,6 +471,10 @@ impl A320DirectCurrentElectricalSystem for A320DirectCurrentElectrical {
     }
 }
 impl SimulationElement for A320DirectCurrentElectrical {
+    fn write(&self, writer: &mut SimulatorWriter) {
+        writer.write(&self.ecb_feed_id, f64::from(self.ecb_feed));
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.battery_1.accept(visitor);
         self.battery_1_charge_limiter.accept(visitor);
@@ -461,6 +506,9 @@ impl SimulationElement for A320DirectCurrentElectrical {
         self.apu_battery_contactor.accept(visitor);
         self.apu_tr_contactor.accept(visitor);
         self.dc_apu.accept(visitor);
+        self.apu_hot.accept(visitor);
+        self.apu_tru.accept(visitor);
+        self.apu_ecb.accept(visitor);
         self.apu_start_contactors.accept(visitor);
         self.apu_start_motor_bus.accept(visitor);
 

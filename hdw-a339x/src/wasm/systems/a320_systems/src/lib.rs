@@ -48,7 +48,7 @@ use systems::{
     navigation::adirs::{
         AirDataInertialReferenceSystem, AirDataInertialReferenceSystemOverheadPanel,
     },
-    shared::ElectricalBusType,
+    shared::{ElectricalBusType, A339_ECB_BUS},
     simulation::{Aircraft, SimulationElement, SimulationElementVisitor, UpdateContext},
 };
 
@@ -96,8 +96,8 @@ impl A320 {
                 context,
                 1,
                 APU_START_MOTOR_BUS_TYPE,
-                ElectricalBusType::DirectCurrentBattery,
-                ElectricalBusType::DirectCurrentBattery,
+                A339_ECB_BUS,
+                A339_ECB_BUS,
             ),
             asu: AirStarterUnit::new(context),
             apu_fire_overhead: AuxiliaryPowerUnitFireOverheadPanel::new(context),

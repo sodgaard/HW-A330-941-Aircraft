@@ -1947,6 +1947,74 @@ mod a320_electrical_circuit_tests {
     }
 
     #[test]
+    fn ecb_ground_boot_does_not_backfeed_starter_or_main_buses() {
+        let mut bed = test_bed_with()
+            .on_the_ground()
+            .bat_off(1)
+            .bat_off(2)
+            .bat_auto(3)
+            .run()
+            .run();
+        let feed: f64 = bed.read_by_name("ELEC_APU_ECB_FEED");
+        assert_eq!(feed, 709.);
+        assert!(bed.query_elec(|_, elec| elec
+            .potential_of(systems::shared::A339_ECB_BUS)
+            .is_single(PotentialOrigin::Battery(3))));
+        for name in [
+            "ELEC_DC_BAT_BUS_IS_POWERED",
+            "ELEC_DC_ESS_BUS_IS_POWERED",
+            "ELEC_DC_APU_BUS_IS_POWERED",
+            "ELEC_CONTACTOR_6PB3_IS_CLOSED",
+        ] {
+            assert!(!bed.discrete(name), "{}", name);
+        }
+        assert!(!bed.apu_start_motor_is_powered());
+        bed.set_on_ground(false);
+        bed = bed.run().run();
+        let airborne: f64 = bed.read_by_name("ELEC_APU_ECB_FEED");
+        assert_eq!(airborne, 0.);
+    }
+
+    #[test]
+    fn ecb_crank_uses_apu_bus_with_empty_mains() {
+        let mut bed = test_bed_with()
+            .empty_battery_1()
+            .empty_battery_2()
+            .bat_auto(1)
+            .bat_auto(2)
+            .bat_auto(3)
+            .command_closing_of_start_contactors()
+            .run_for_start_contactor_test();
+        let feed: f64 = bed.read_by_name("ELEC_APU_ECB_FEED");
+        assert_eq!(feed, 309.);
+        assert!(bed.apu_start_motor_is_powered());
+        assert!(!bed.discrete("ELEC_DC_ESS_BUS_IS_POWERED"));
+    }
+
+    #[test]
+    fn ecb_tr_and_ess_inputs_are_isolated_from_motor() {
+        let mut bed = test_bed_with()
+            .on_the_ground()
+            .bat_off(1)
+            .bat_off(2)
+            .bat_off(3)
+            .connected_b()
+            .select_b()
+            .run()
+            .run();
+        let idle: f64 = bed.read_by_name("ELEC_APU_ECB_FEED");
+        assert_eq!(idle, 909.);
+        bed = bed
+            .command_closing_of_start_contactors()
+            .run_for_start_contactor_test();
+        let crank: f64 = bed.read_by_name("ELEC_APU_ECB_FEED");
+        assert_eq!(crank, 401.);
+        assert!(bed.query_elec(|_, elec| elec
+            .potential_of(APU_START_MOTOR_BUS_TYPE)
+            .is_single(PotentialOrigin::TransformerRectifier(4))));
+    }
+
+    #[test]
     fn apu_battery_off_without_ac_prevents_motor_power() {
         let mut test_bed = test_bed_with()
             .bat_off(3)
