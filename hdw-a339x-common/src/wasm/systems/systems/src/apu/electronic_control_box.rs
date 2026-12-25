@@ -25,6 +25,42 @@ use super::{
     Turbine, TurbineSignal, TurbineState,
 };
 
+// A330 FCOM DSC-49-20. Time starts at the MASTER falling edge. The transfer
+// window is additional to the cooling interval. Only normal stops use it.
+struct A339Shutdown {
+    elapsed: Duration,
+    cool: bool,
+}
+impl A339Shutdown {
+    const TRANSFER: Duration = Duration::from_secs(15);
+    const COOLING: Duration = Duration::from_secs(85);
+
+    fn new(bleed_selected: bool) -> Self {
+        Self {
+            elapsed: Duration::ZERO,
+            cool: bleed_selected,
+        }
+    }
+
+    fn transferring(&self) -> bool {
+        self.elapsed < Self::TRANSFER
+    }
+
+    fn keep_running(&self) -> bool {
+        self.transferring() || (self.cool && self.elapsed < Self::TRANSFER + Self::COOLING)
+    }
+
+    fn target_n(&self) -> f64 {
+        // GTCP331-350C ATA 49-42: first 20 s of cooling are the ramp.
+        // The FCOM, rather than older fleet training, determines applicability.
+        if !self.cool {
+            return 100.;
+        }
+        let t = self.elapsed.saturating_sub(Self::TRANSFER).as_secs_f64();
+        100. - t.min(16.) - 0.5 * (t - 16.).clamp(0., 4.)
+    }
+}
+
 pub(super) struct ElectronicControlBox<C: ApuConstants> {
     apu_n_raw_id: VariableIdentifier,
     apu_n_id: VariableIdentifier,
@@ -46,6 +82,8 @@ pub(super) struct ElectronicControlBox<C: ApuConstants> {
     turbine_state: TurbineState,
     master_is_on: bool,
     master_off_for: Duration,
+    a339_shutdown: Option<A339Shutdown>,
+    governed_percent: f64,
     start_is_on: bool,
     start_motor_is_powered: bool,
     n: Ratio,
@@ -109,6 +147,8 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
             turbine_state: TurbineState::Shutdown,
             master_is_on: false,
             master_off_for: Duration::ZERO,
+            a339_shutdown: None,
+            governed_percent: 100.,
             start_is_on: false,
             start_motor_is_powered: false,
             n: Ratio::new::<percent>(0.),
@@ -144,7 +184,7 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
 
     fn is_powered_by_apu_itself(&self) -> bool {
         // The A339 control load stays on its electrical feeds.
-        self.powered_by != crate::shared::A339_ECB_BUS && self.n().get::<percent>() > 70.
+        self.powered_by != crate::shared::A339_ECB_BUS && self.n.get::<percent>() > 70.
     }
 
     pub fn update_overhead_panel_state(
@@ -153,7 +193,16 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
         fire_overhead: &AuxiliaryPowerUnitFireOverheadPanel,
         apu_bleed_is_on: bool,
     ) {
-        self.master_is_on = overhead.master_sw_is_on();
+        let master = overhead.master_sw_is_on();
+        if self.powered_by == crate::shared::A339_ECB_BUS {
+            if master {
+                self.a339_shutdown = None;
+            } else if self.master_is_on && self.turbine_state == TurbineState::Running {
+                // Capture selection before the valve is commanded closed.
+                self.a339_shutdown = Some(A339Shutdown::new(self.bleed_is_on || apu_bleed_is_on));
+            }
+        }
+        self.master_is_on = master;
         self.start_is_on = overhead.start_is_on();
         self.bleed_is_on = apu_bleed_is_on;
         self.fire_button_is_released = fire_overhead.fire_button_is_released();
@@ -196,7 +245,20 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
         self.update_fuel_used(context);
 
         self.n2 = turbine.n2();
-        self.n = turbine.n();
+        // The shared turbine supplies nominal running speed and a normalized
+        // coast-down curve. Preserve the last governed speed when fuel cuts off
+        // so neither the generator nor the flap controller sees a jump to 100%.
+        match turbine.state() {
+            TurbineState::Running => {
+                self.governed_percent = self.a339_shutdown.as_ref().map_or_else(
+                    || (self.governed_percent + context.delta_as_secs_f64()).min(100.),
+                    A339Shutdown::target_n,
+                );
+            }
+            TurbineState::Stopping => {}
+            _ => self.governed_percent = 100.,
+        }
+        self.n = turbine.n() * (self.governed_percent / 100.);
         self.egt = turbine.egt();
         self.turbine_state = turbine.state();
         self.bleed_air_pressure = turbine.bleed_air_pressure();
@@ -224,6 +286,15 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
         context: &UpdateContext,
         bleed_air_valve: &impl PneumaticValve,
     ) {
+        // This step runs before turbine.update, after the fire and fuel inputs.
+        // Leave the inherited APS3200 / PW980 shutdown logic untouched.
+        if let Some(stop) = &mut self.a339_shutdown {
+            if context.aircraft_preset_quick_mode() || self.fault.is_some() || !self.is_powered {
+                self.a339_shutdown = None;
+            } else {
+                stop.elapsed += context.delta();
+            }
+        }
         if bleed_air_valve.is_open() {
             self.bleed_air_valve_last_open_time_ago = Duration::from_secs(0);
         } else {
@@ -328,6 +399,13 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     }
 
     fn is_cooldown_period(&self) -> bool {
+        if self.powered_by == crate::shared::A339_ECB_BUS {
+            return !self.master_is_on
+                && !self
+                    .a339_shutdown
+                    .as_ref()
+                    .is_some_and(A339Shutdown::transferring);
+        }
         !self.master_is_on && (self.master_off_for <= C::COOLDOWN_DURATION)
     }
 
@@ -338,7 +416,7 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     pub fn is_available(&self) -> bool {
         let n = self.n.get::<percent>();
         let up_to_speed = if self.powered_by == crate::shared::A339_ECB_BUS {
-            self.is_on() && n >= 95.
+            self.is_on() && self.turbine_state != TurbineState::Stopping && n >= 95.
         } else if self.turbine_state == TurbineState::Starting {
             Duration::from_secs(2) <= self.n_above_95_duration || n > 99.5
         } else {
@@ -358,8 +436,21 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
         )
     }
 
+    // AuxiliaryPowerUnit passes this drive signal directly to gen.update().
+    // The inherited generator only takes speed and emergency trip inputs.
+    // Inhibit excitation after the transfer window without declaring a fire.
+    // Instrumentation and control logic use actual governed shaft speed self.n.
     pub fn n(&self) -> Ratio {
-        self.n
+        if self.powered_by == crate::shared::A339_ECB_BUS
+            && (self.is_cooldown_period()
+                || self.turbine_state == TurbineState::Stopping
+                || self.has_fault()
+                || !self.is_on())
+        {
+            Ratio::default()
+        } else {
+            self.n
+        }
     }
 
     fn n2(&self) -> Ratio {
@@ -392,6 +483,12 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     ///
     /// * `bool` - True if a cooldown is required, false otherwise.
     fn is_cooldown_required(&self) -> bool {
+        if self.powered_by == crate::shared::A339_ECB_BUS {
+            return self
+                .a339_shutdown
+                .as_ref()
+                .is_some_and(A339Shutdown::keep_running);
+        }
         let cool_down_required: bool;
         // this allows the Aircraft Presets to immediately power off the aircraft
         // without waiting for the APU to cool down
@@ -505,9 +602,9 @@ impl<C: ApuConstants> SimulationElement for ElectronicControlBox<C> {
         };
 
         // For sound and effects.
-        writer.write(&self.apu_n_raw_id, self.n());
+        writer.write(&self.apu_n_raw_id, self.n);
 
-        writer.write_arinc429(&self.apu_n_id, self.n(), ssm);
+        writer.write_arinc429(&self.apu_n_id, self.n, ssm);
         writer.write_arinc429(&self.apu_n2_id, self.n2(), ssm);
         writer.write_arinc429(&self.apu_egt_id, self.egt, ssm);
         writer.write_arinc429(
@@ -563,4 +660,41 @@ enum ApuFault {
     ApuFire,
     FuelLowPressure,
     DcPowerLoss,
+}
+
+#[cfg(test)]
+mod a339_shutdown_tests {
+    use super::*;
+
+    #[test]
+    fn unloaded_stop_ends_at_fifteen_seconds() {
+        let mut stop = A339Shutdown::new(false);
+        stop.elapsed = Duration::from_millis(14999);
+        assert!(stop.transferring() && stop.keep_running());
+        stop.elapsed += Duration::from_millis(1);
+        assert!(!stop.transferring() && !stop.keep_running());
+        assert_eq!(stop.target_n(), 100.);
+    }
+
+    #[test]
+    fn loaded_stop_includes_ramp_in_eighty_five_seconds() {
+        let mut stop = A339Shutdown::new(true);
+        for (sec, rpm) in [
+            (0, 100.),
+            (14, 100.),
+            (15, 100.),
+            (16, 99.),
+            (31, 84.),
+            (32, 83.5),
+            (35, 82.),
+            (99, 82.),
+            (100, 82.),
+            (110, 82.),
+        ] {
+            stop.elapsed = Duration::from_secs(sec);
+            assert_eq!(stop.target_n(), rpm);
+            assert_eq!(stop.transferring(), sec < 15);
+            assert_eq!(stop.keep_running(), sec < 100);
+        }
+    }
 }
