@@ -81,6 +81,17 @@ void EngineControl_A339X::update() {
     const bool engineMasterTurnedOn  = (prevEngineMasterPos[engineIdx] < 1 && engineFuelValveFullyOpen);
     const bool engineMasterTurnedOff = (prevEngineMasterPos[engineIdx] > 0 && engineFuelValveFullyClosed);
 
+    // Permit motoring before MASTER. Never issue a fuel command from MAN START.
+    // The host starter flag also sustains the running engine. Leave that contract
+    // intact after MASTER opens. The pneumatic valve handles the 50 percent cut.
+    const bool manualMotoring = simData.manualStartRequest[engineIdx]->get() > 0.5 &&
+                                engineIgniter != 1 && engineFuelValveFullyClosed &&
+                                simData.starterValveOpen[engineIdx]->get() > 0.5 &&
+                                engineStarterPressurized && simN3 < 50;
+    if (manualMotoring && !engineStarter) {
+      simData.setStarterHeldEvent[engineIdx]->trigger(1);
+      engineStarter = true;
+    }
     // starts engines if Engine Master is turned on and Starter is pressurized
     // or the engine is still spinning fast enough
     if (!engineStarter && engineFuelValveFullyOpen && (engineStarterPressurized || simN3 >= 20)) {
@@ -88,7 +99,7 @@ void EngineControl_A339X::update() {
       engineStarter = true;
     }
     // shuts off engines if Engine Master is turned off or starter is depressurized while N3 is below 20%
-    else if (engineStarter && (engineFuelValveFullyClosed || (engineFuelValveFullyOpen && !engineStarterPressurized && simN3 < 20))) {
+    else if (engineStarter && !manualMotoring && (engineFuelValveFullyClosed || (engineFuelValveFullyOpen && !engineStarterPressurized && simN3 < 20))) {
       simData.setStarterHeldEvent[engineIdx]->trigger(0);
       simData.setStarterEvent[engineIdx]->trigger(0);
       engineStarter = false;

@@ -202,6 +202,8 @@ class FadecSimData_A339X {
   NamedVariablePtr engineOil[2];
   NamedVariablePtr enginePreFF[2];
   NamedVariablePtr engineStarterPressurized[2];
+  NamedVariablePtr manualStartRequest[2];
+  NamedVariablePtr starterValveOpen[2];
   NamedVariablePtr engineState[2];
   NamedVariablePtr engineTimer[2];
   NamedVariablePtr fuelAuxLeftPre;   // Pounds
@@ -333,6 +335,10 @@ class FadecSimData_A339X {
     engineTimer[L] = dm->make_named_var("A32NX_ENGINE_TIMER:1", UNITS.Number, AUTO_READ_WRITE);
     engineTimer[R] = dm->make_named_var("A32NX_ENGINE_TIMER:2", UNITS.Number, AUTO_READ_WRITE);
 
+    manualStartRequest[L] = dm->make_named_var("A32NX_A339_MAN_START_REQ:1", UNITS.Number, AUTO_READ);
+    manualStartRequest[R] = dm->make_named_var("A32NX_A339_MAN_START_REQ:2", UNITS.Number, AUTO_READ);
+    starterValveOpen[L] = dm->make_named_var("A32NX_PNEU_ENG_1_STARTER_VALVE_OPEN", UNITS.Number, AUTO_READ);
+    starterValveOpen[R] = dm->make_named_var("A32NX_PNEU_ENG_2_STARTER_VALVE_OPEN", UNITS.Number, AUTO_READ);
     engineStarterPressurized[L] = dm->make_named_var("A32NX_PNEU_ENG_1_STARTER_PRESSURIZED", UNITS.Number, AUTO_READ);
     engineStarterPressurized[R] = dm->make_named_var("A32NX_PNEU_ENG_2_STARTER_PRESSURIZED", UNITS.Number, AUTO_READ);
 

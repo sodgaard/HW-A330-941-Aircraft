@@ -1887,36 +1887,125 @@
                     </SYNC_TOGGLE_BUSES>
                 </UseTemplate>
 
-                <Update Once="True">
-                    (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 0 == (A:CABIN SEATBELTS ALERT SWITCH, bool) 0 == and if{
-                      (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                    }
-                    (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 2 == (A:CABIN SEATBELTS ALERT SWITCH, bool) 1 == and if{
-                      (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                    }
-                </Update>
-
-                <Update Frequency="500">
-                <!-- In the auto position, the seatbelt signs come on when engines are running and either slats are extended or main gear is downlocked -->
-                <!-- TODO: Move logic to responsible system -->
-                    (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 1 == if{
-                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, percent) 0 &gt;
-                        (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, percent) 0 &gt; or
-
-                        (L:A32NX_LGCIU_1_LEFT_GEAR_DOWNLOCKED, bool) 1 ==
-                        (L:A32NX_LGCIU_2_LEFT_GEAR_DOWNLOCKED, bool) 1 == or
-                        (L:A32NX_LGCIU_1_RIGHT_GEAR_DOWNLOCKED, bool) 1 == or
-                        (L:A32NX_LGCIU_2_RIGHT_GEAR_DOWNLOCKED, bool) 1 == or or and if{
-                            (A:CABIN SEATBELTS ALERT SWITCH, bool) 0 == if{
-                                (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                            }
-                        } els{
-                            (A:CABIN SEATBELTS ALERT SWITCH, bool) 1 == if{
-                                (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                            }
+                <Component ID="A339_Navigation">
+                    <Update Frequency="10">
+                        (A:LIGHT NAV, Bool) (O:LastNav) != if{
+                        (A:LIGHT NAV, Bool) if{
+                        (L:A32NX_A339_NAV_LOGO, Number) 0 == if{ 1 (&gt;L:A32NX_A339_NAV_LOGO, Number) }
+                        } els{ 0 (&gt;L:A32NX_A339_NAV_LOGO, Number) }
+                        (A:LIGHT NAV, Bool) (&gt;O:LastNav)
                         }
-                    }
-                </Update>
+                        (A:LIGHT NAV, Bool) (L:A32NX_A339_NAV_LOGO, Number) 1 == and (&gt;L:A32NX_A339_NAV_1, Bool)
+                        (A:LIGHT NAV, Bool) (L:A32NX_A339_NAV_LOGO, Number) 2 == and (&gt;L:A32NX_A339_NAV_2, Bool)
+                    </Update>
+                </Component>
+
+                <Component ID="A339_Dome">
+                    <Update Frequency="10">
+                        (L:A32NX_A339_DOME, Number) 2 == (&gt;O:Storm)
+                        (O:Storm) (O:WasStorm) != if{
+                        (O:Storm) if{
+                        (A:LIGHT POTENTIOMETER:85, Percent) (&gt;O:PreviousMIP)
+                        100 85 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
+                        } els{ (O:PreviousMIP) 85 (&gt;K:2:LIGHT_POTENTIOMETER_SET) }
+                        (O:Storm) (&gt;O:WasStorm)
+                        }
+                        (L:A32NX_A339_DOME_CTL, Bool) (L:A32NX_A339_DOME_REAR, Bool) != (O:Storm) or (&gt;O:Pair)
+                        (A:SIM ON GROUND, Bool) (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) ! and (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) ! and (&gt;O:BatteryRight)
+                        (O:Pair) (L:A32NX_ELEC_DC_GND_FLT_SVC_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_DOME_LEFT, Bool)
+                        (O:Pair) (O:BatteryRight) or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_DOME_RIGHT, Bool)
+                        (O:Pair) (O:LastCpt) != if{ 1 (O:Pair) (&gt;K:2:CABIN_LIGHTS_SET) (O:Pair) (&gt;O:LastCpt) }
+                        (O:Pair) (O:BatteryRight) or (&gt;O:Right)
+                        (O:Right) (O:LastFo) != if{ 2 (O:Right) (&gt;K:2:CABIN_LIGHTS_SET) (O:Right) (&gt;O:LastFo) }
+                        (O:Right) if{ (L:A32NX_A339_DOME, Number) 0 == if{ 20 } els{ 100 } } els{ 0 } (&gt;O:Level)
+                        (O:Level) (O:OldLevel) != if{ (O:Level) (&gt;K:LIGHT_POTENTIOMETER_7_SET) (O:Level) (&gt;O:OldLevel) }
+                    </Update>
+                </Component>
+
+                <Component ID="A339_CabinSigns">
+                    <Update Frequency="10">
+                        (A:GEAR LEFT POSITION, Percent) 99 &gt; (A:GEAR RIGHT POSITION, Percent) 99 &gt; or
+                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0 &gt; or (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0 &gt; or
+                        (A:TRAILING EDGE FLAPS LEFT PERCENT, Percent) 0 &gt; or (A:TRAILING EDGE FLAPS RIGHT PERCENT, Percent) 0 &gt; or (&gt;O:Auto)
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 0 ==
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 1 == (O:Auto) and or
+                        (L:A32NX_PRESS_EXCESS_CAB_ALT, Bool) or (&gt;L:A32NX_A339_SEAT_BELTS, Bool)
+                        (L:A32NX_A339_SEAT_BELTS, Bool) (A:CABIN SEATBELTS ALERT SWITCH, Bool) != if{ (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE) }
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position) 0 ==
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position) 1 == (O:Auto) and or
+                        (L:A32NX_PRESS_EXCESS_CAB_ALT, Bool) or (&gt;L:A32NX_A339_NO_SMOKING, Bool)
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) + (&gt;O:ACCount)
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_EMEREXIT_Position) 1 == (&gt;O:Armed)
+                        (L:XMLVAR_SWITCH_OVHD_INTLT_EMEREXIT_Position) 0 ==
+                        (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) ! (O:ACCount) 0 == or (O:Armed) and or (&gt;L:A32NX_A339_EMER_EXIT, Bool)
+                        (O:ACCount) 1 == (O:Armed) and (L:A32NX_A339_EMER_EXIT, Bool) or (&gt;L:A32NX_A339_EMER_OVERHEAD, Bool)
+                    </Update>
+                </Component>
+
+                <Component ID="A339_ManualStart_1">
+                    <Update Frequency="10">
+                        (L:A32NX_ENGMANSTART1_TOGGLE, Bool) ! if{ 0 (&gt;O:Cutout) }
+                        (L:A32NX_ENGINE_N2:1, Number) 50 &gt;= if{ 1 (&gt;O:Cutout) }
+                        (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or
+                        (L:A32NX_ENGMANSTART1_TOGGLE, Bool) and
+                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
+                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
+                        (O:Cutout) ! and (&gt;L:A32NX_A339_MAN_START_REQ:1, Bool)
+                    </Update>
+                </Component>
+
+                <Component ID="A339_ManualStart_2">
+                    <Update Frequency="10">
+                        (L:A32NX_ENGMANSTART2_TOGGLE, Bool) ! if{ 0 (&gt;O:Cutout) }
+                        (L:A32NX_ENGINE_N2:2, Number) 50 &gt;= if{ 1 (&gt;O:Cutout) }
+                        (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or
+                        (L:A32NX_ENGMANSTART2_TOGGLE, Bool) and
+                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
+                        (A:TURB ENG IGNITION SWITCH EX1:2, Number) 1 != and
+                        (O:Cutout) ! and (&gt;L:A32NX_A339_MAN_START_REQ:2, Bool)
+                    </Update>
+                </Component>
+
+                <Component ID="A339_Calls">
+                    <Update Frequency="10">
+                        (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) (&gt;O:Powered)
+                        (L:A32NX_A339_HANDSET_RESET, Bool) (O:Powered) ! or if{
+                        0 (&gt;L:A32NX_CALLS_EMER_ON, Bool) 0 (&gt;L:A32NX_A339_EMER_IN, Bool) 0 (&gt;O:Dest)
+                        }
+                        (L:A32NX_CALLS_EMER_ON, Bool) (L:A32NX_A339_EMER_IN, Bool) or (O:Powered) and (&gt;L:A32NX_A339_CALL_PRIORITY, Bool)
+                        (L:PUSH_OVHD_CALLS_MECH, Bool) (O:Powered) and (&gt;L:A32NX_A339_GROUND_CALL, Bool)
+                        (L:PUSH_OVHD_CALLS_FLT_REST, Bool) (O:Powered) and (O:Last1) ! and if{ 1 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_FLT_REST, Bool) (&gt;O:Last1)
+                        (L:PUSH_OVHD_CALLS_CAB_REST, Bool) (O:Powered) and (O:Last2) ! and if{ 2 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_CAB_REST, Bool) (&gt;O:Last2)
+                        (L:PUSH_OVHD_CALLS_PURS, Bool) (O:Powered) and (O:Last3) ! and if{ 3 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_PURS, Bool) (&gt;O:Last3)
+                        (L:PUSH_OVHD_CALLS_FWD, Bool) (O:Powered) and (O:Last4) ! and if{ 4 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_FWD, Bool) (&gt;O:Last4)
+                        (L:PUSH_OVHD_CALLS_MID, Bool) (O:Powered) and (O:Last5) ! and if{ 5 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_MID, Bool) (&gt;O:Last5)
+                        (L:PUSH_OVHD_CALLS_EXIT, Bool) (O:Powered) and (O:Last6) ! and if{ 6 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_EXIT, Bool) (&gt;O:Last6)
+                        (L:PUSH_OVHD_CALLS_AFT, Bool) (O:Powered) and (O:Last7) ! and if{ 7 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_AFT, Bool) (&gt;O:Last7)
+                        (L:PUSH_OVHD_CALLS_ALL, Bool) (O:Powered) and (O:Last8) ! and if{ 8 (&gt;O:Dest) }
+                        (L:PUSH_OVHD_CALLS_ALL, Bool) (&gt;O:Last8)
+                        (L:A32NX_A339_CALL_PRIORITY, Bool) if{ 9 (&gt;O:Dest) } els{ (O:Dest) 9 == if{ 0 (&gt;O:Dest) } }
+                        (O:Dest) (&gt;L:A32NX_A339_CALL_DEST, Number)
+                        (O:Dest) (O:Previous) != if{
+                        (O:Dest) 9 == if{ 3 } els{ (O:Dest) 0 != } (&gt;L:A32NX_A339_CALL_CHIMES, Number)
+                        (O:Dest) (&gt;O:Previous)
+                        }
+                        (O:Dest) 1 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_FLT_REST, Bool)
+                        (O:Dest) 2 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_CAB_REST, Bool)
+                        (O:Dest) 3 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_PURS, Bool)
+                        (O:Dest) 4 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_FWD, Bool)
+                        (O:Dest) 5 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_MID, Bool)
+                        (O:Dest) 6 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_EXIT, Bool)
+                        (O:Dest) 7 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_AFT, Bool)
+                    </Update>
+                </Component>
 
                 <!-- INT SEATBELTS -->
                 <UseTemplate Name="A32NX_GT_Switch_Dummy">
@@ -1934,39 +2023,7 @@
                     <ANIMTIP_1>TT:COCKPIT.TOOLTIPS.LIGHTS_SEATBELT_AUTO</ANIMTIP_1>
                     <ANIMTIP_2>TT:COCKPIT.TOOLTIPS.LIGHTS_SEATBELT_OFF</ANIMTIP_2>
                     <WWISE_EVENT>lswitch</WWISE_EVENT>
-                    <CODE_POS_0>
-                        (A:CABIN SEATBELTS ALERT SWITCH, bool) 0 == if{
-                            (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                        }
-                    </CODE_POS_0>
-                    <CODE_POS_1>
-                    <!-- In the auto position, the seatbelt signs come on when engines are running and either slats are extended or main gear is downlocked -->
-                    <!-- TODO: Move logic to responsible system -->
-                        (L:A32NX_ENGINE_N1:1) 10 &gt;
-                        (L:A32NX_ENGINE_N1:2) 10 &gt; or
-
-                        (L:A32NX_LEFT_SLATS_ANGLE, degree) 19 &gt;=
-                        (L:A32NX_RIGHT_SLATS_ANGLE, degree) 19 &gt;= or
-
-                        (L:A32NX_LGCIU_1_LEFT_GEAR_DOWNLOCKED, bool) 1 ==
-                        (L:A32NX_LGCIU_2_LEFT_GEAR_DOWNLOCKED, bool) 1 == or
-                        (L:A32NX_LGCIU_1_RIGHT_GEAR_DOWNLOCKED, bool) 1 == or
-                        (L:A32NX_LGCIU_2_RIGHT_GEAR_DOWNLOCKED, bool) 1 == or or and if{
-                            (A:CABIN SEATBELTS ALERT SWITCH, bool) 0 == if{
-                                (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                            }
-                        } els{
-                            (A:CABIN SEATBELTS ALERT SWITCH, bool) 1 == if{
-                                (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                            }
-                        }
-                    </CODE_POS_1>
-                    <CODE_POS_2>
-                        (A:CABIN SEATBELTS ALERT SWITCH, bool) 1 == if{
-                            (&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
-                        }
-                    </CODE_POS_2>
-                </UseTemplate>
+                    </UseTemplate>
 
                 <!-- INT LT NO SMOKING -->
                 <UseTemplate Name="FBW_Anim_Interactions">
@@ -2124,19 +2181,21 @@
                 <!-- EXT LT NAV & LOGO -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Switch_LeftClick_MouseWheel</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
                     <NODE_ID>SWITCH_OVHD_EXTLT_NAVLOGO</NODE_ID>
                     <PART_ID>SWITCH_OVHD_EXTLT_NAVLOGO</PART_ID>
                     <ANIM_NAME>SWITCH_OVHD_EXTLT_NAVLOGO</ANIM_NAME>
-                    <SIMVAR_NAME>LIGHT LOGO</SIMVAR_NAME>
-                    <SIMVAR_NAME_2>LIGHT NAV</SIMVAR_NAME_2>
-                    <TOGGLE_EVENT>LOGO_LIGHTS_SET</TOGGLE_EVENT>
-                    <TOGGLE_EVENT_2>NAV_LIGHTS_SET</TOGGLE_EVENT_2>
-                    <SIMVAR_INDEX_1>0</SIMVAR_INDEX_1>
-                    <SIMVAR_INDEX_2>0</SIMVAR_INDEX_2>
-                    <ANIMTIP_0>TT:COCKPIT.TOOLTIPS.LOGO_LIGHT_OFF</ANIMTIP_0>
-                    <ANIMTIP_1>TT:COCKPIT.TOOLTIPS.LOGO_LIGHT_OFF</ANIMTIP_1>
-                </UseTemplate>
+                    <WWISE_EVENT>lswitch</WWISE_EVENT>
+                    <ANIMTIP_0>NAV 2 and LOGO</ANIMTIP_0>
+                    <CODE_POS_0>2 (&gt;L:A32NX_A339_NAV_LOGO, Number) 1 (&gt;K:NAV_LIGHTS_SET) 1 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_0>
+                    <STATE0_TEST>(L:A32NX_A339_NAV_LOGO, Number) 2 ==</STATE0_TEST>
+                    <ANIMTIP_1>NAV 1 and LOGO</ANIMTIP_1>
+                    <CODE_POS_1>1 (&gt;L:A32NX_A339_NAV_LOGO, Number) 1 (&gt;K:NAV_LIGHTS_SET) 1 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_1>
+                    <STATE1_TEST>(L:A32NX_A339_NAV_LOGO, Number) 1 ==</STATE1_TEST>
+                    <ANIMTIP_2>NAV and LOGO off</ANIMTIP_2>
+                    <CODE_POS_2>0 (&gt;L:A32NX_A339_NAV_LOGO, Number) 0 (&gt;K:NAV_LIGHTS_SET) 0 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_2>
+                    <STATE2_TEST>(L:A32NX_A339_NAV_LOGO, Number) 0 ==</STATE2_TEST>
+                    </UseTemplate>
 
                 <!-- turn off the connection to the logo lights when the plane is not on ground and the flaps are retracted -->
                 <Update Frequency="5">
@@ -2204,6 +2263,19 @@
                     <POTENTIOMETER>86</POTENTIOMETER>
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_FORWARD_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_235VU_Green</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
 
                 <Component ID="OPTIONAL_OVERHEAD_LABELS">
                     <DefaultTemplateParameters>
@@ -2231,24 +2303,36 @@
                     </Component>
                 </Component>
 
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Switch_LeftClick_MouseWheel</ANIM_TEMPLATE>
+                    <ANIM_NAME>SWITCH_OVHD_INTLT_DOME_CTL</ANIM_NAME>
+                    <NODE_ID>SWITCH_OVHD_INTLT_DOME_CTL</NODE_ID>
+                    <PART_ID>SWITCH_OVHD_INTLT_DOME_CTL</PART_ID>
+                    <TOGGLE_EVENT>A32NX_A339_DOME_CTL</TOGGLE_EVENT>
+                    <SIMVAR_NAME>A32NX_A339_DOME_CTL</SIMVAR_NAME>
+                    <SIMVAR_GROUP>L</SIMVAR_GROUP>
+                    <ANIMTIP_0>Turn ON dome lights</ANIMTIP_0>
+                    <ANIMTIP_1>Turn OFF dome lights</ANIMTIP_1>
+                </UseTemplate>
                 <!-- INT LT DOME -->
                 <Component ID="SWITCH_OVHD_INTLT_DOME" Node="SWITCH_OVHD_INTLT_DOME">
                     <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                        <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
-                        <NODE_ID>SWITCH_OVHD_INTLT_DOME</NODE_ID>
-                        <PART_ID>SWITCH_OVHD_INTLT_DOME</PART_ID>
-                        <ANIM_NAME>SWITCH_OVHD_INTLT_DOME</ANIM_NAME>
-                        <WWISE_EVENT>lswitch</WWISE_EVENT>
-                        <DIMMER_POS_0_VALUE>100</DIMMER_POS_0_VALUE>
-                        <DIMMER_POS_1_VALUE>20</DIMMER_POS_1_VALUE>
-                        <DIMMER_POS_2_VALUE>0</DIMMER_POS_2_VALUE>
-                        <CODE_POS_0>1 (&gt;K:2:CABIN_LIGHTS_SET) 100 (&gt;K:LIGHT_POTENTIOMETER_7_SET)</CODE_POS_0>
-                        <CODE_POS_1>1 (&gt;K:2:CABIN_LIGHTS_SET) 20 (&gt;K:LIGHT_POTENTIOMETER_7_SET)</CODE_POS_1>
-                        <CODE_POS_2>0 (&gt;K:2:CABIN_LIGHTS_SET) 0 (&gt;K:LIGHT_POTENTIOMETER_7_SET)</CODE_POS_2>
-                        <STATE0_TEST>(A:LIGHT CABIN:1, Bool) 1 == (A:LIGHT POTENTIOMETER:7, Percent) 100 == and</STATE0_TEST>
-                        <STATE1_TEST>(A:LIGHT CABIN:1, Bool) 1 == (A:LIGHT POTENTIOMETER:7, Percent) 20 == and</STATE1_TEST>
-                        <STATE2_TEST>(A:LIGHT CABIN:1, Bool) 0 == (A:LIGHT POTENTIOMETER:7, Percent) 0 == and </STATE2_TEST>
+                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
+                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                    <NODE_ID>SWITCH_OVHD_INTLT_DOME</NODE_ID>
+                    <PART_ID>SWITCH_OVHD_INTLT_DOME</PART_ID>
+                    <ANIM_NAME>SWITCH_OVHD_INTLT_DOME</ANIM_NAME>
+                    <WWISE_EVENT>lswitch</WWISE_EVENT>
+                    <ANIMTIP_0>Storm</ANIMTIP_0>
+                    <CODE_POS_0>2 (&gt;L:A32NX_A339_DOME, Number)</CODE_POS_0>
+                    <STATE0_TEST>(L:A32NX_A339_DOME, Number) 2 ==</STATE0_TEST>
+                    <ANIMTIP_1>Bright</ANIMTIP_1>
+                    <CODE_POS_1>1 (&gt;L:A32NX_A339_DOME, Number)</CODE_POS_1>
+                    <STATE1_TEST>(L:A32NX_A339_DOME, Number) 1 ==</STATE1_TEST>
+                    <ANIMTIP_2>Dim</ANIMTIP_2>
+                    <CODE_POS_2>0 (&gt;L:A32NX_A339_DOME, Number)</CODE_POS_2>
+                    <STATE2_TEST>(L:A32NX_A339_DOME, Number) 0 ==</STATE2_TEST>
                     </UseTemplate>
                 </Component>
 
@@ -3844,6 +3928,36 @@
                                 <NODE_ID>PUSH_OVHD_CALLS_FWD</NODE_ID>
                                 <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_FWD</HOLD_SIMVAR>
                             </UseTemplate>
+                            <UseTemplate Name="FBW_Anim_Interactions">
+                                <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                                <NODE_ID>PUSH_OVHD_CALLS_FLT_REST</NODE_ID>
+                                <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_FLT_REST</HOLD_SIMVAR>
+                            </UseTemplate>
+                            <UseTemplate Name="FBW_Anim_Interactions">
+                                <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                                <NODE_ID>PUSH_OVHD_CALLS_CAB_REST</NODE_ID>
+                                <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_CAB_REST</HOLD_SIMVAR>
+                            </UseTemplate>
+                            <UseTemplate Name="FBW_Anim_Interactions">
+                                <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                                <NODE_ID>PUSH_OVHD_CALLS_PURS</NODE_ID>
+                                <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_PURS</HOLD_SIMVAR>
+                            </UseTemplate>
+                            <UseTemplate Name="FBW_Anim_Interactions">
+                                <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                                <NODE_ID>PUSH_OVHD_CALLS_MID</NODE_ID>
+                                <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_MID</HOLD_SIMVAR>
+                            </UseTemplate>
+                            <UseTemplate Name="FBW_Anim_Interactions">
+                                <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                                <NODE_ID>PUSH_OVHD_CALLS_EXIT</NODE_ID>
+                                <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_EXIT</HOLD_SIMVAR>
+                            </UseTemplate>
                             <!-- CALLS AFT -->
                             <UseTemplate Name="FBW_Anim_Interactions">
                                 <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
@@ -3860,8 +3974,8 @@
                                 <TOGGLE_SIMVAR>L:A32NX_CALLS_EMER_ON</TOGGLE_SIMVAR>
                                 <TOOLTIPID>%((L:A32NX_CALLS_EMER_ON, Bool))%{if}Turn OFF emergency call%{else}Turn ON emergency call%{end}</TOOLTIPID>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                                <SEQ1_CODE>(L:A32NX_CALLS_EMER_ON, Bool) (E:ABSOLUTE TIME, seconds) 1 % 0.4 &gt; and</SEQ1_CODE>
-                                <SEQ2_CODE>(L:A32NX_CALLS_EMER_ON, Bool) (E:ABSOLUTE TIME, seconds) 1 % 0.4 &gt; and</SEQ2_CODE>
+                                <SEQ1_CODE>(L:A32NX_A339_CALL_PRIORITY, Bool)</SEQ1_CODE>
+                                <SEQ2_CODE>(L:A32NX_A339_CALL_PRIORITY, Bool) (L:A32NX_A339_EMER_IN, Bool) ! (E:ABSOLUTE TIME, seconds) 1 % 0.5 &gt; or and</SEQ2_CODE>
                                 <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                                 <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                             </UseTemplate>
