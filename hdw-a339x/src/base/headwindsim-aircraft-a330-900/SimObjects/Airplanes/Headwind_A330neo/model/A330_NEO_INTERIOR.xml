@@ -3372,24 +3372,32 @@
 
                 <Component ID="Overhead_Handling">
                     <!-- RAIN RPLNT FO (legacy mesh suffix L) -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_RAINRPLNTL</NODE_ID>
-                        <!-- Model has buttons exchanged -->
-                        <HOLD_SIMVAR>L:A32NX_RAIN_REPELLENT_RIGHT_ON</HOLD_SIMVAR>
-                        <TOOLTIPID>Dispense FO rain repellent</TOOLTIPID>
-                    </UseTemplate>
+                    <Component ID="PUSH_OVHD_RAINRPLNTL" Node="PUSH_OVHD_RAINRPLNTL">
+                        <UseTemplate Name="ASOBO_GT_Push_Button">
+                            <NODE_ID>PUSH_OVHD_RAINRPLNTL</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RAINRPLNTL</ANIM_NAME>
+                            <ANIM_LENGTH>20</ANIM_LENGTH>
+                            <ANIM_DURATION>0.20</ANIM_DURATION>
+                            <WWISE_EVENT_1>roundbutton</WWISE_EVENT_1>
+                            <WWISE_EVENT_2>roundbutton</WWISE_EVENT_2>
+                            <LEFT_SINGLE_CODE>(L:A32NX_RAIN_REPELLENT_RIGHT_CLICKS, Number) 1 + (&gt;L:A32NX_RAIN_REPELLENT_RIGHT_CLICKS, Number)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Dispense FO rain repellent</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
 
                      <!-- RAIN RPLNT CAPT (legacy mesh suffix R) -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_RAINRPNLTR</NODE_ID>
-                        <!-- Model has buttons exchanged -->
-                        <HOLD_SIMVAR>L:A32NX_RAIN_REPELLENT_LEFT_ON</HOLD_SIMVAR>
-                        <TOOLTIPID>Dispense CAPT rain repellent</TOOLTIPID>
-                    </UseTemplate>
+                    <Component ID="PUSH_OVHD_RAINRPNLTR" Node="PUSH_OVHD_RAINRPNLTR">
+                        <UseTemplate Name="ASOBO_GT_Push_Button">
+                            <NODE_ID>PUSH_OVHD_RAINRPNLTR</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RAINRPNLTR</ANIM_NAME>
+                            <ANIM_LENGTH>20</ANIM_LENGTH>
+                            <ANIM_DURATION>0.20</ANIM_DURATION>
+                            <WWISE_EVENT_1>roundbutton</WWISE_EVENT_1>
+                            <WWISE_EVENT_2>roundbutton</WWISE_EVENT_2>
+                            <LEFT_SINGLE_CODE>(L:A32NX_RAIN_REPELLENT_LEFT_CLICKS, Number) 1 + (&gt;L:A32NX_RAIN_REPELLENT_LEFT_CLICKS, Number)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Dispense CAPT rain repellent</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
 
                     <!-- WIPER LEFT -->
                     <UseTemplate Name="FBW_Anim_Interactions">

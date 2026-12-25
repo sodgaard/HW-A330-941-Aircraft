@@ -10,6 +10,8 @@ use systems::{
 pub struct RainRepellent {
     bus: ElectricalBusType,
     button: VariableIdentifier,
+    clicks: VariableIdentifier,
+    previous_clicks: Option<f64>,
     enabled: VariableIdentifier,
     valve: VariableIdentifier,
     doses: VariableIdentifier,
@@ -29,6 +31,8 @@ impl RainRepellent {
         Self {
             bus,
             button: context.get_identifier(format!("RAIN_REPELLENT_{}_ON", button)),
+            clicks: context.get_identifier(format!("RAIN_REPELLENT_{}_CLICKS", button)),
+            previous_clicks: None,
             enabled: context.get_identifier(format!("RAIN_{}_ENABLED", side)),
             valve: context.get_identifier(format!("RAIN_{}_VALVE", side)),
             doses: context.get_identifier(format!("RAIN_{}_DOSES", side)),
@@ -46,7 +50,13 @@ impl RainRepellent {
 
 impl SimulationElement for RainRepellent {
     fn read(&mut self, reader: &mut SimulatorReader) {
-        self.pressed = reader.read(&self.button);
+        // Retain the existing held input for external controls. A mouse click
+        // is a discrete event, even when shorter than a systems tick.
+        let count: f64 = reader.read(&self.clicks);
+        let clicked = self.previous_clicks.map_or(false, |prev| count > prev);
+        self.previous_clicks = Some(count);
+        let held: bool = reader.read(&self.button);
+        self.pressed = held || clicked;
     }
 
     fn receive_power(&mut self, buses: &impl ElectricalBuses) {
