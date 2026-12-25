@@ -1949,6 +1949,7 @@ mod a320_electrical_circuit_tests {
     #[test]
     fn ecb_ground_boot_does_not_backfeed_starter_or_main_buses() {
         let mut bed = test_bed_with()
+            .airspeed(Velocity::new::<knot>(0.))
             .on_the_ground()
             .bat_off(1)
             .bat_off(2)
