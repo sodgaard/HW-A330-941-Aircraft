@@ -1,20 +1,98 @@
 # A339X systems overhaul
 
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157)
+
+## Overhead panel register
+
+| Column | Positions | A339 | Mixed | A32X | Structure |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Left · L01–L20](#left-column) | 20 | 1 | 1 | 11 | 7 |
+| [Centre · C01–C13](#centre-column) | 13 | 9 | 0 | 2 | 2 |
+| [Right · R01–R19](#right-column) | 19 | 1 | 1 | 11 | 6 |
+| **All positions** | 52 | 11 | 2 | 24 | 15 |
+
+**C01–C09** now have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection) and [C06 AIR](#c06-air-and-ecam-bleed). C10 and C12 retain the inherited layout. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
+
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
 **Overhead mockup · [c153db01](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)** · [Open full resolution](Overhead.jpg)
 
-Yellow **A32X** stickers mark the 23 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
+Yellow **A32X** stickers mark the 23 inherited positions awaiting rework. L04 retains its A32X face with revised recorder logic, so it has no sticker. The render shows 10 markers on the left, 2 in the centre and 11 on the right.
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157)
+Updated with each Systems milestone. These 52 IDs follow the project survey from the windshield towards the rear. They include blanking plates and fittings. Airbus VU numbers are shown where identified. The ID stays with the surveyed position as its equipment changes.
 
-The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
+**A339** means the face has been adapted for the A330-941. **Mixed** means the controls have been revised on an inherited plate. **A32X** means the inherited layout remains, including where systems work has started. **Structure** covers fittings and blanking under review. The common rescale and lettering work apply across the overhead. Test results are limited to the cases listed.
 
-[Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
+### Left column
 
-[C05 CABIN PRESS](#c05-flight-schedule-and-cabin-protection) controls two outflow valves and models separate pressure relief valves. [C06 AIR](#c06-air-and-ecam-bleed) drives the pneumatic system shown on ECAM BLEED. The model now has 10 left, 2 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
+| ID | Section | Layout | Systems | MSFS evidence and next check |
+| --- | --- | --- | --- | --- |
+| L01 | Captain wiper · 211VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
+| L02 | Calls | Mixed | Cabin destinations, MECH, ALL and EMER | Routing exercised. Cabin response, sound and mouse actions remain open. |
+| L03 | Oxygen | A32X | Inherited | Check passenger mask deployment, crew supply and shared recorder plate. |
+| L04 | Recorder | A32X | A339 recorder logic | Five-minute window and GND CTL tested. Check engine, flight and bus transitions. |
+| L05 | GPWS | A32X | Inherited | Marker moved above TERR, clear of the recorder. Reconcile GPWS control count and TERR function. |
+| L06 | Emergency electrical | A32X | Inherited | Check LAND RECOVERY and emergency generation independently of C07. |
+| L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
+| L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
+| L09 | Forward spare left | Structure | — | Check space for inner tank split and ADIRS. |
+| L10 | ADIRS | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
+| L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
+| L12 | Upper filler left | Structure | — | Check the door backup boundary. |
+| L13 | Aft spare left | Structure | — | Check ELT and reset bank locations. |
+| L14 | Left twin fittings | Structure | — | Identify both fittings. |
+| L15 | Captain reading light | A32X | Inherited | Check lamp aim, location and dimming. |
+| L16 | Aft spare above reading light | Structure | — | Confirm aft blanking. |
+| L17 | Cockpit door communications | A32X | Inherited | Check door communications against backup and video controls. |
+| L18 | Emergency locator | A32X | Inherited | Verify ELT guard, ON and TEST. |
+| L19 | Rear spare left | Structure | — | Check reset bank coverage. |
+| L20 | Rear closure left | Structure | — | Confirm rear seam and perimeter. |
+
+### Centre column
+
+| ID | Section | Layout | Systems | MSFS evidence and next check |
+| --- | --- | --- | --- | --- |
+| C01 | Exterior lights | A339 | Single LAND and separate RWY TURN OFF | Independent switching tested. Check alternate NAV lamp feeds and exterior effects. |
+| C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on and bleed cooldown exercised. Verify exact wiring. |
+| C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
+| C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
+| C05 | Cabin pressure | A339 | Two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
+| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The C05 retest confirmed the isolated duct decays to zero on BLEED. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
+| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
+| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
+| C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
+| C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
+| C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |
+| C12 | Pedestal light and indications | A32X | Inherited | Identify lamp and cabin equipment indications. |
+| C13 | Aft centre cover | Structure | — | Verify maintenance plate boundaries. |
+
+### Right column
+
+| ID | Section | Layout | Systems | MSFS evidence and next check |
+| --- | --- | --- | --- | --- |
+| R01 | FO wiper · 212VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
+| R02 | Manual engine start | Mixed | Guarded starter requests and cutoff | ENG 2 motoring and cutoff checked. Verify ENG 1, wet cranking, ignition and feeds. |
+| R03 | Ventilation | A32X | Inputs traced | Check both cabin fans, power, extraction and failure feedback. |
+| R04 | Cargo smoke | A32X | Inherited | Verify forward and aft agent controls and indications. |
+| R05 | Cargo ventilation | A32X | Inherited | Check cooling, bulk heat, isolation valves and hot air. |
+| R06 | Flight controls right | A32X | Inherited | Map PRIM 2, SEC 2 and PRIM 3. |
+| R07 | Forward spare right | Structure | — | Check overhead radio management panel clearance. |
+| R08 | Spare below audio | Structure | — | Check boundary with the audio panel. |
+| R09 | Audio control | A32X | Inherited | Verify third audio control panel and radio integration. |
+| R10 | Aft spare right | Structure | — | Confirm passenger systems and SATCOM equipment fit. |
+| R11 | Data loading | A32X | Inherited | Identify installed data loading equipment and inactive functions. |
+| R12 | FO reading light | A32X | Inherited | Check lamp aim, location and dimming. |
+| R13 | Spare above reading light | Structure | — | Check right reset bank clearance. |
+| R14 | Aft right cover | Structure | — | Confirm aft layout and fasteners. |
+| R15 | Aft right filler | Structure | — | Confirm filler depth. |
+| R16 | APU and FADEC maintenance | A32X | Inherited | Check extinguishing test and reset separately from C02. |
+| R17 | Hydraulic maintenance | A32X | Inherited | Review maintenance controls independently of C09. |
+| R18 | Oxygen and services | A32X | Inherited | Verify service interphone and oxygen servicing. |
+| R19 | Headset | A32X | Inherited | Check headset jacks and CVR controls. |
 
 ## Progress
+
+The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 | Area | Implemented on this branch | Verification still needed |
 | --- | --- | --- |
@@ -280,86 +358,6 @@ These offline renders show the initial overhead change from [#164](https://githu
 | Original | Rescaled overhead |
 | --- | --- |
 | ![Original overhead](https://raw.githubusercontent.com/sodgaard/HW-A330-941-Aircraft/6a8bd844638770b35f8db731d35bb27284acb44e/Main-Cockpit.png) | ![Rescaled overhead](https://raw.githubusercontent.com/sodgaard/HW-A330-941-Aircraft/6a8bd844638770b35f8db731d35bb27284acb44e/Active235VU-Cockpit.png) |
-
-## Overhead panel register
-
-Updated with each Systems milestone. These 52 IDs follow the project survey from the windshield towards the rear. They include blanking plates and fittings. Airbus VU numbers are shown where identified. The ID stays with the surveyed position as its equipment changes.
-
-**A339** means the face has been adapted for the A330-941. **Mixed** means the controls have been revised on an inherited plate. **A32X** means the inherited layout remains, including where systems work has started. **Structure** covers fittings and blanking under review. The common rescale and lettering work apply across the overhead. Test results are limited to the cases listed.
-
-| Column | Positions | A339 | Mixed | A32X | Structure |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 1 | 1 | 11 | 7 |
-| [Centre · C01–C13](#centre-column) | 13 | 7 | 0 | 4 | 2 |
-| [Right · R01–R19](#right-column) | 19 | 1 | 1 | 11 | 6 |
-| **All positions** | 52 | 9 | 2 | 26 | 15 |
-
-### Left column
-
-| ID | Section | Layout | Systems | MSFS evidence and next check |
-| --- | --- | --- | --- | --- |
-| L01 | Captain wiper · 211VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| L02 | Calls | Mixed | Cabin destinations, MECH, ALL and EMER | Routing exercised. Cabin response, sound and mouse actions remain open. |
-| L03 | Oxygen | A32X | Inherited | Check passenger mask deployment, crew supply and shared recorder plate. |
-| L04 | Recorder | A32X | A339 recorder logic | Five-minute window and GND CTL tested. Check engine, flight and bus transitions. |
-| L05 | GPWS | A32X | Inherited | Marker moved above TERR, clear of the recorder. Reconcile GPWS control count and TERR function. |
-| L06 | Emergency electrical | A32X | Inherited | Check LAND RECOVERY and emergency generation independently of C07. |
-| L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
-| L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
-| L09 | Forward spare left | Structure | — | Check space for inner tank split and ADIRS. |
-| L10 | ADIRS | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
-| L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
-| L12 | Upper filler left | Structure | — | Check the door backup boundary. |
-| L13 | Aft spare left | Structure | — | Check ELT and reset bank locations. |
-| L14 | Left twin fittings | Structure | — | Identify both fittings. |
-| L15 | Captain reading light | A32X | Inherited | Check lamp aim, location and dimming. |
-| L16 | Aft spare above reading light | Structure | — | Confirm aft blanking. |
-| L17 | Cockpit door communications | A32X | Inherited | Check door communications against backup and video controls. |
-| L18 | Emergency locator | A32X | Inherited | Verify ELT guard, ON and TEST. |
-| L19 | Rear spare left | Structure | — | Check reset bank coverage. |
-| L20 | Rear closure left | Structure | — | Confirm rear seam and perimeter. |
-
-### Centre column
-
-| ID | Section | Layout | Systems | MSFS evidence and next check |
-| --- | --- | --- | --- | --- |
-| C01 | Exterior lights | A339 | Single LAND and separate RWY TURN OFF | Independent switching tested. Check alternate NAV lamp feeds and exterior effects. |
-| C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on and bleed cooldown exercised. Verify exact wiring. |
-| C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
-| C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
-| C05 | Cabin pressure | A339 | Two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
-| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The C05 retest confirmed the isolated duct decays to zero on BLEED. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
-| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
-| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
-| C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
-| C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
-| C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |
-| C12 | Pedestal light and indications | A32X | Inherited | Identify lamp and cabin equipment indications. |
-| C13 | Aft centre cover | Structure | — | Verify maintenance plate boundaries. |
-
-### Right column
-
-| ID | Section | Layout | Systems | MSFS evidence and next check |
-| --- | --- | --- | --- | --- |
-| R01 | FO wiper · 212VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| R02 | Manual engine start | Mixed | Guarded starter requests and cutoff | ENG 2 motoring and cutoff checked. Verify ENG 1, wet cranking, ignition and feeds. |
-| R03 | Ventilation | A32X | Inputs traced | Check both cabin fans, power, extraction and failure feedback. |
-| R04 | Cargo smoke | A32X | Inherited | Verify forward and aft agent controls and indications. |
-| R05 | Cargo ventilation | A32X | Inherited | Check cooling, bulk heat, isolation valves and hot air. |
-| R06 | Flight controls right | A32X | Inherited | Map PRIM 2, SEC 2 and PRIM 3. |
-| R07 | Forward spare right | Structure | — | Check overhead radio management panel clearance. |
-| R08 | Spare below audio | Structure | — | Check boundary with the audio panel. |
-| R09 | Audio control | A32X | Inherited | Verify third audio control panel and radio integration. |
-| R10 | Aft spare right | Structure | — | Confirm passenger systems and SATCOM equipment fit. |
-| R11 | Data loading | A32X | Inherited | Identify installed data loading equipment and inactive functions. |
-| R12 | FO reading light | A32X | Inherited | Check lamp aim, location and dimming. |
-| R13 | Spare above reading light | Structure | — | Check right reset bank clearance. |
-| R14 | Aft right cover | Structure | — | Confirm aft layout and fasteners. |
-| R15 | Aft right filler | Structure | — | Confirm filler depth. |
-| R16 | APU and FADEC maintenance | A32X | Inherited | Check extinguishing test and reset separately from C02. |
-| R17 | Hydraulic maintenance | A32X | Inherited | Review maintenance controls independently of C09. |
-| R18 | Oxygen and services | A32X | Inherited | Verify service interphone and oxygen servicing. |
-| R19 | Headset | A32X | Inherited | Check headset jacks and CVR controls. |
 
 ## How to help
 
