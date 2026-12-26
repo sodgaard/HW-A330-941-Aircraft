@@ -1060,7 +1060,17 @@ impl Schedule {
             } else {
                 self.low_point = altitude;
             }
-            if self.air_vs.abs() < 100. {
+            // Short static pressure changes at constant indicated altitude
+            // can exceed 100 ft/min. Confirm level flight by height stability
+            // after capture, so those spikes cannot keep rearming takeoff abort.
+            if self.level == 0. && self.phase != Phase::Cruise {
+                self.level_alt = altitude;
+            }
+            let holding = self.phase != Phase::Cruise
+                && self.level > 0.
+                && (altitude - self.level_alt).abs() <= 20.
+                && self.air_vs.abs() < 800.;
+            if self.air_vs.abs() < 100. || holding {
                 self.level += dt;
                 if self.level >= 30. && self.phase != Phase::Cruise {
                     self.level_alt = altitude;
@@ -3188,6 +3198,30 @@ mod tests {
             s.air_vs = -600.;
             s.set_target(20., false, false, false, 500., 0.3, 2000.);
             assert_eq!(s.phase, Phase::Abort);
+            assert!(s.target < 0.);
+        }
+
+        #[test]
+        fn low_cruise_tolerates_static_pressure_variation() {
+            let mut s = Schedule {
+                previous_alt: Some(350.),
+                ..Default::default()
+            };
+            s.set_target(1., true, true, false, 350., 0., 350.);
+            s.air_vs = 2200.;
+            s.previous_alt = Some(7000.);
+            s.set_target(180., false, false, false, 1000., 2.85, 350.);
+            for i in 0..40 {
+                let sign = if i % 2 == 0 { 1. } else { -1. };
+                s.air_vs = if i % 5 == 0 { 0. } else { sign * 160. };
+                s.previous_alt = Some(7000. + sign * 6.);
+                s.set_target(1., false, false, false, 1000., 2.85, 350.);
+            }
+            assert_eq!(s.phase, Phase::Cruise);
+            s.previous_alt = Some(6930.);
+            s.air_vs = -600.;
+            s.set_target(7., false, false, false, 1000., 2.85, 350.);
+            assert_eq!(s.phase, Phase::Descent);
             assert!(s.target < 0.);
         }
 
