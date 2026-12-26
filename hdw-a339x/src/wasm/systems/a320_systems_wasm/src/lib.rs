@@ -339,6 +339,7 @@ async fn systems(mut gauge: msfs::Gauge) -> Result<(), Box<dyn Error>> {
     .provides_aircraft_variable("INTERACTIVE POINT OPEN", "Percent", 1)?
     .provides_aircraft_variable("INTERACTIVE POINT OPEN", "Percent", 2)?
     .provides_aircraft_variable("INTERACTIVE POINT OPEN", "Percent", 3)?
+    .provides_aircraft_variable("INTERACTIVE POINT OPEN", "Position", 4)?
     .provides_aircraft_variable("KOHLSMAN SETTING MB", "Millibars", 1)?
     .provides_aircraft_variable("LIGHT BEACON", "Bool", 0)?
     .provides_aircraft_variable("LIGHT BEACON ON", "Bool", 0)?
@@ -443,7 +444,8 @@ async fn systems(mut gauge: msfs::Gauge) -> Result<(), Box<dyn Error>> {
 
         builder.map(
             ExecuteOn::PreTick,
-            Variable::aircraft("INTERACTIVE POINT OPEN", "Position", 2),
+            // Headwind A339 flight_model.cfg defines point 4 as cargo. Point 2 is aft right.
+            Variable::aircraft("INTERACTIVE POINT OPEN", "Position", 4),
             |value| if value > 0. { 1. } else { 0. },
             Variable::aspect("FWD_DOOR_CARGO_OPEN_REQ"),
         );
