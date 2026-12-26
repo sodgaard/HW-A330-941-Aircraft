@@ -30,7 +30,8 @@ function Dial({ x, title, unit, value, min, max, ticks, colour, pulse, valid, li
   const arc = (a: number, b: number) =>
     'M' + point(a, 69) + ' A69 69 0 ' + (angle(b) - angle(a) > 180 ? 1 : 0) + ' 1 ' + point(b, 69);
   return (
-    <g transform={'translate(' + x + ' 181)'}>
+    <g transform={'translate(' + x + ' 172)'}>
+      {title === 'P' && <path d="M-46 -98 L-39 -113 L-32 -98 Z" style={line(white, 2)} />}
       <text y={-97} style={ink()}>{title}<tspan style={ink(cyan, 16)}> {unit}</tspan></text>
       <path d={arc(min, max)} style={line()} />
       {limits.map((v, i) => <path key={v} d={i === 0 && limits.length > 1 ? arc(min, v) : arc(v, max)}
@@ -42,7 +43,7 @@ function Dial({ x, title, unit, value, min, max, ticks, colour, pulse, valid, li
         </g>
       ))}
       {valid && <path d={'M0 0 L' + point(value, 73)} style={line(colour, 4)} />}
-      <text y={23} className={valid && pulse ? 'GreenTextPulse' : ''} style={ink(valid ? colour : amber, 26)}>
+      <text y={54} className={valid && pulse ? 'GreenTextPulse' : ''} style={ink(valid ? colour : amber, 26)}>
         {!valid ? 'XX' : unit === 'PSI' ? value.toFixed(1) : nearest(value)}
       </text>
     </g>
@@ -119,7 +120,7 @@ export const PressPage = () => {
         <text x={494} y={23} style={ink(missing ? amber : green, 23)}>{missing ? 'XX' : nearest(landing)}</text>
         <text x={566} y={23} style={ink(cyan, 17)}>FT</text>
       </g>}
-      <Dial x={98} title="ΔP" unit="PSI" min={-1} max={10} ticks={[0, 5, 10]} value={pressure}
+      <Dial x={98} title="P" unit="PSI" min={-1} max={10} ticks={[0, 5, 10]} value={pressure}
         valid={valid} colour={dpAmber ? amber : green} pulse={!dpAmber && approach} limits={[-0.2, 8.85]} />
       <Dial x={300} title="V/S" unit="FT/MIN" min={-2000} max={2000} ticks={[-2000, 0, 2000]} value={rate}
         valid={both || vs.isNormalOperation()} colour={green} pulse={Math.abs(rate) > 1800} />

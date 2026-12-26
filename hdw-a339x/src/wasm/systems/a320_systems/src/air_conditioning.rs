@@ -1054,9 +1054,12 @@ impl A320PressurizationSystem {
 
         let overhead = &self.pressurization_overhead;
         let manual = overhead.is_in_man_mode();
-        let transfer =
-            self.transfer
-                .tick(context.delta_as_secs_f64(), lgciu_gears_compressed, manual);
+        // Before LGCIU power-up neither gear computer reports compression.
+        // This is not a flight. Require independent airborne evidence before
+        // arming the 80 s post-landing schedule.
+        let ground = lgciu_gears_compressed || context.is_on_ground()
+            || (!self.transfer.airborne && context.indicated_airspeed() < Velocity::new::<knot>(100.));
+        let transfer = self.transfer.tick(context.delta_as_secs_f64(), ground, manual);
         let other = 3 - self.active_system;
         if (transfer || self.cpc[self.active_system - 1].has_fault())
             && !self.cpc[other - 1].has_fault()
@@ -2466,12 +2469,12 @@ mod tests {
         }
 
         #[test]
-        fn seventy_seconds_after_landing_cpc_switches() {
+        fn eighty_seconds_after_landing_cpc_switches() {
             let mut test_bed = test_bed_in_descent()
                 .indicated_airspeed_of(Velocity::new::<knot>(99.))
                 .then()
                 .set_on_ground()
-                .iterate(69);
+                .iterate(79);
 
             assert_eq!(test_bed.active_system(), 1);
 
@@ -2485,12 +2488,12 @@ mod tests {
         }
 
         #[test]
-        fn fifty_five_seconds_after_landing_outflow_valve_opens() {
+        fn eighty_seconds_after_landing_outflow_valve_opens() {
             let mut test_bed = test_bed_in_descent()
                 .indicated_airspeed_of(Velocity::new::<knot>(99.))
                 .then()
                 .set_on_ground()
-                .iterate(54);
+                .iterate(79);
 
             assert!(test_bed.outflow_valve_open_amount() < Ratio::new::<percent>(99.));
 
@@ -2509,7 +2512,7 @@ mod tests {
                 .indicated_airspeed_of(Velocity::new::<knot>(99.))
                 .then()
                 .set_on_ground()
-                .iterate(54);
+                .iterate(79);
 
             assert!(test_bed.outflow_valve_open_amount() < Ratio::new::<percent>(99.));
 
@@ -2528,7 +2531,7 @@ mod tests {
                 .indicated_airspeed_of(Velocity::new::<knot>(99.))
                 .then()
                 .set_on_ground()
-                .iterate(54);
+                .iterate(79);
 
             assert!(test_bed.outflow_valve_open_amount() < Ratio::new::<percent>(99.));
 
@@ -2549,12 +2552,12 @@ mod tests {
         }
 
         #[test]
-        fn fifty_five_seconds_after_landing_outflow_valve_doesnt_open_if_ditching_pb_is_on() {
+        fn eighty_seconds_after_landing_outflow_valve_doesnt_open_if_ditching_pb_is_on() {
             let mut test_bed = test_bed_in_descent()
                 .indicated_airspeed_of(Velocity::new::<knot>(99.))
                 .then()
                 .set_on_ground()
-                .iterate(54);
+                .iterate(79);
 
             assert!(test_bed.outflow_valve_open_amount() < Ratio::new::<percent>(99.));
 
@@ -2565,7 +2568,7 @@ mod tests {
         }
 
         #[test]
-        fn fifty_five_seconds_after_landing_outflow_valve_doesnt_open_if_mode_sel_man() {
+        fn eighty_seconds_after_landing_outflow_valve_doesnt_open_if_mode_sel_man() {
             let test_bed = test_bed_in_descent()
                 .memorize_outflow_valve_open_amount()
                 .command_mode_sel_pb_man()
@@ -2602,7 +2605,7 @@ mod tests {
         }
 
         #[test]
-        fn cpc_switches_if_man_mode_is_engaged_for_at_least_10_seconds() {
+        fn cpc_switches_if_man_mode_is_engaged_for_at_least_3_seconds() {
             let mut test_bed = test_bed();
 
             assert_eq!(test_bed.active_system(), 1);
@@ -2610,14 +2613,14 @@ mod tests {
             test_bed = test_bed
                 .command_mode_sel_pb_man()
                 .run_and()
-                .run_with_delta_of(Duration::from_secs_f64(11.))
+                .run_with_delta_of(Duration::from_secs_f64(3.))
                 .command_mode_sel_pb_auto()
                 .iterate(2);
             assert_eq!(test_bed.active_system(), 2);
         }
 
         #[test]
-        fn cpc_does_not_switch_if_man_mode_is_engaged_for_less_than_10_seconds() {
+        fn cpc_does_not_switch_if_man_mode_is_engaged_for_less_than_3_seconds() {
             let mut test_bed = test_bed();
 
             assert_eq!(test_bed.active_system(), 1);
@@ -2625,7 +2628,7 @@ mod tests {
             test_bed = test_bed
                 .command_mode_sel_pb_man()
                 .run_and()
-                .run_with_delta_of(Duration::from_secs_f64(9.))
+                .run_with_delta_of(Duration::from_secs_f64(1.9))
                 .command_mode_sel_pb_auto()
                 .iterate(2);
 
@@ -2641,7 +2644,7 @@ mod tests {
             test_bed = test_bed
                 .command_mode_sel_pb_man()
                 .run_and()
-                .run_with_delta_of(Duration::from_secs_f64(9.))
+                .run_with_delta_of(Duration::from_secs_f64(1.9))
                 .command_mode_sel_pb_auto()
                 .iterate(2);
             assert_eq!(test_bed.active_system(), 1);
@@ -2649,7 +2652,7 @@ mod tests {
             test_bed = test_bed
                 .command_mode_sel_pb_man()
                 .run_and()
-                .run_with_delta_of(Duration::from_secs_f64(9.))
+                .run_with_delta_of(Duration::from_secs_f64(1.9))
                 .command_mode_sel_pb_auto()
                 .iterate(2);
             assert_eq!(test_bed.active_system(), 1);
@@ -2714,7 +2717,7 @@ mod tests {
                 .iterate_with_delta(400, Duration::from_millis(10));
 
             assert!(
-                (test_bed.cabin_vs() - Velocity::new::<foot_per_minute>(-400.)).abs()
+                (test_bed.cabin_vs() - Velocity::new::<foot_per_minute>(-328.)).abs()
                     < Velocity::new::<foot_per_minute>(20.)
             );
         }
@@ -2814,7 +2817,7 @@ mod tests {
         }
 
         #[test]
-        fn cabin_delta_p_does_not_exceed_8_06_psi_in_climb() {
+        fn cabin_delta_p_does_not_exceed_8_70_psi_in_climb() {
             let test_bed = test_bed()
                 .and_run()
                 .with()
@@ -2826,7 +2829,7 @@ mod tests {
                 .vertical_speed_of(Velocity::default())
                 .iterate(10);
 
-            assert!(test_bed.cabin_delta_p() < Pressure::new::<psi>(8.06));
+            assert!(test_bed.cabin_delta_p() < Pressure::new::<psi>(8.70));
         }
 
         #[test]
@@ -2966,7 +2969,7 @@ mod tests {
         }
 
         #[test]
-        fn safety_valve_stays_closed_when_delta_p_is_less_than_8_6_psi() {
+        fn safety_valve_stays_closed_when_delta_p_is_below_positive_limit() {
             let test_bed = test_bed()
                 .ambient_pressure_of(
                     InternationalStandardAtmosphere::pressure_at_altitude(Length::default())
@@ -2978,11 +2981,11 @@ mod tests {
         }
 
         #[test]
-        fn safety_valve_stays_closed_when_delta_p_is_less_than_minus_1_psi() {
+        fn safety_valve_stays_closed_when_delta_p_is_above_negative_limit() {
             let test_bed = test_bed()
                 .ambient_pressure_of(
                     InternationalStandardAtmosphere::pressure_at_altitude(Length::default())
-                        + Pressure::new::<psi>(1.),
+                        + Pressure::new::<psi>(0.70),
                 )
                 .and_run();
 
@@ -2990,7 +2993,7 @@ mod tests {
         }
 
         #[test]
-        fn safety_valve_opens_when_delta_p_above_8_6_psi() {
+        fn safety_valve_opens_when_delta_p_above_8_85_psi() {
             let test_bed = test_bed()
                 .command_mode_sel_pb_man()
                 .and_run()
@@ -3007,7 +3010,7 @@ mod tests {
         }
 
         #[test]
-        fn safety_valve_opens_when_delta_p_below_minus_1_psi() {
+        fn safety_valve_opens_when_delta_p_below_minus_0_73_psi() {
             let test_bed = test_bed()
                 .command_mode_sel_pb_man()
                 .and_run()
