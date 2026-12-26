@@ -2,17 +2,17 @@
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [92bb3feb](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/92bb3febc36b76ada56d8d25dea7aaf71a479fea)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [7a24d14a](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748)** · [Open full resolution](Overhead.jpg)
 
-Yellow **A32X** stickers mark the 25 inherited panel positions awaiting panel conversion. This straight-on model render omits stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
+Yellow **A32X** stickers mark the 25 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/92bb3febc36b76ada56d8d25dea7aaf71a479fea)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 [Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
 
-The visual revision above corrects the scales on the three ADIRS selectors, PACK FLOW, X BLEED and the three temperature knobs. It also tones down the ten 235VU fasteners. The scales were fitted to their shaft centres and checked in an offline render. The MSFS fuel tests below used 93e3d4bc, before these visual changes. The image filters survey markers for clarity. This does not change the in-sim marker set.
+[7a24d14a](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748) adds the round seats and four edge screws on 235VU shown above. The model now has 10 left, 4 centre and 11 right A32X markers. Of the 26 positions with inherited layouts, only L04 has no marker because its recorder logic has been revised. A missing sticker does not imply a complete system. See [overhead lighting checks](#overhead-lighting-checks) for the latest visual test.
 
 ## Progress
 
@@ -25,6 +25,28 @@ The visual revision above corrects the scales on the three ADIRS selectors, PACK
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Overhead lighting checks
+
+The overhead now has rounded cutouts around 114 full edge seats and two partial seats at a joint. The ten former 235VU face screws are gone. Four edge fasteners use the same geometry, material and texture coordinates as their centre-column neighbours. [Compare the adjacent panels](Overhead-235VU.png). The cutouts follow the screw heads on the 620 mm model. Their dimensions are estimates pending a measured A330-941 panel. The conversion retains 25 non-emissive A32X markers, 823 animations and the existing lighting controls.
+
+**MSFS 2024 · Frankfurt D1 · external power A · engines stopped**
+
+In MSFS 2024 1.9.37.0 on [7a24d14a](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748), the four replacements matched the adjacent hardware in daylight. At full brightness the lettering was amber, with no visible glow along the new recesses. The four screw centres measured 7–9 on the same 0–255 scale as the lettering below. The mouse wheel zoomed the view and did not change the setting. Direct mouse adjustment still needs verification.
+
+[Daylight](Overhead-Day-0.jpg) · [Upper overhead](Overhead-UpperDay.jpg) · [Night 0%](Overhead-Night-0.jpg) · [Night 50%](Overhead-Night-50.jpg) · [Night 100%](Overhead-Night-100.jpg)
+
+The previous build [ed39d7dd](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ed39d7ddf92bb86464807e35c0f0ccbed19332da) confirmed the marker positions after moving the GPWS sticker off the recorder panel. The new five-point sweep on 7a24d14a used SimConnect to set the overhead integral light potentiometer (86). FCU and MIP were held at zero.
+
+| Night setting | 0% | 25% | 50% | 75% | 100% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ELEC lettering | 30 | 104 | 132 | 151 | 162 |
+| HYD lettering | 29 | 98 | 126 | 146 | 156 |
+| FUEL lettering | 29 | 100 | 127 | 143 | 156 |
+| Green bus line | 26 | 163 | 188 | 201 | 208 |
+| Temperature scale | 26 | 113 | 143 | 162 | 176 |
+
+Values are the 99th percentile of screenshot luma in fixed areas on a 0–255 scale. They show a consistent response under these conditions. Camera exposure affects the result. ELEC had the same amber appearance as the neighbouring legends. The battery voltages and live annunciators stayed visible at minimum, while the yellow stickers remained dark at night. Bright reflections on the wiper knobs and EVAC guard, and partial overlap at PACK 1, need a separate review.
 
 ### C08 ground refuelling
 
@@ -138,12 +160,12 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | L02 | Calls | Mixed | Cabin destinations, MECH, ALL and EMER | Routing exercised. Cabin response, sound and mouse actions remain open. |
 | L03 | Oxygen | A32X | Inherited | Check passenger mask deployment, crew supply and shared recorder plate. |
 | L04 | Recorder | A32X | A339 recorder logic | Five-minute window and GND CTL tested. Check engine, flight and bus transitions. |
-| L05 | GPWS | A32X | Inherited | Reconcile GPWS control count and TERR function. |
+| L05 | GPWS | A32X | Inherited | Marker moved above TERR, clear of the recorder. Reconcile GPWS control count and TERR function. |
 | L06 | Emergency electrical | A32X | Inherited | Check LAND RECOVERY and emergency generation independently of C07. |
 | L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
 | L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
 | L09 | Forward spare left | Structure | — | Check space for inner tank split and ADIRS. |
-| L10 | ADIRS | A32X | Inherited | Check all IR selectors and ADR and IR pushbuttons. |
+| L10 | ADIRS | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
 | L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
 | L12 | Upper filler left | Structure | — | Check the door backup boundary. |
 | L13 | Aft spare left | Structure | — | Check ELT and reset bank locations. |
@@ -164,8 +186,8 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
-| C06 | Air conditioning | A32X | APU bleed exercised | Review zones, foot heaters, both hot-air paths and crossbleed. |
-| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Ground transitions tested. Check emergency states and service loads. |
+| C06 | Air conditioning | A32X | APU bleed exercised | PACK FLOW, X BLEED and three temperature scales re-centred. Review zones, foot heaters, both hot-air paths and crossbleed. |
+| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
