@@ -20,6 +20,7 @@ struct WingControl {
     double dt{}, kgPerGal{}, center{};
     bool ctrManual{}, outerManual{}, autoFailed{}, trimPipeOpen{}, cold{};
     Side wing[2]{};
+    bool refuelling{};
   };
   struct Status {
     Symbol symbol{};
@@ -62,7 +63,7 @@ struct WingControl {
     const bool outerFuel = in.wing[0].outer > 0 || in.wing[1].outer > 0;
     out.outerFault = in.cold;
     double supply = 0., requested = 0.;
-    bool pressureLost = true, need = false;
+    bool pressureLost = true, need = false, pumpCommanded = false;
     for (int i = 0; i < 2; ++i) {
       auto& m = state[i];
       auto& d = out.side[i];
@@ -81,6 +82,17 @@ struct WingControl {
       d.feed |= d.standby.run && backup;
       const bool pressure = in.center > 0 && w.ctr.good();
       d.ctr = status(m.delay[3], in.dt, w.ctrSelected, in.ctrManual || in.center > 0, pressure, warn);
+      // DSC-28-20: keep monitoring the selected pumps and actual low levels.
+      // During service the refuel controller owns the inlets and all six quantities.
+      out.ctrFault |= in.center > 0 && (d.low || centerAutoLost);
+      out.outerFault |= outerFuel && d.low;
+      if (in.refuelling) {
+        m.filling = m.draining = false;
+        m.empty = 0.;
+        outerStarted = false;
+        continue;
+      }
+      pumpCommanded |= d.ctr.run;
       if (d.ctr.run && pressure) supply += electric * in.dt;
       if (d.ctr.run && d.ctr.symbol != LowPressure) pressureLost = false;
 
@@ -89,7 +101,7 @@ struct WingControl {
       const bool want = in.ctrManual || in.outerManual || m.filling;
       d.inlet = w.inletOpen || (!w.inletShut && (in.ctrManual || in.outerManual || (m.filling && !centerAutoLost)));
       need |= want && w.inner < full;
-      out.ctrFault |= in.center > 0 && (d.low || centerAutoLost || (want && !d.inlet));
+      out.ctrFault |= in.center > 0 && want && !d.inlet;
       // Shared manifold. Manual OUTR with CTR pumps left on exposes outer inlets too.
       const bool exposed = in.outerManual || w.outerInletOpen;
       const double room = exposed ? std::max(0., 964. * in.kgPerGal - w.outer) : 0.;
@@ -101,9 +113,11 @@ struct WingControl {
       if (w.inner >= 4000 || m.empty >= 300) m.draining = false;
       else if (w.inner <= 3500 && w.outer > 0) m.draining = true;
       d.outerValve = (in.outerManual || m.draining) && !w.outerShut;
-      out.outerFault |= (outerFuel && d.low) || (w.outer > 0 && (m.draining || in.outerManual) && !d.outerValve);
+      out.outerFault |= w.outer > 0 && (m.draining || in.outerManual) && !d.outerValve;
     }
-    out.ctrFault |= in.center > 0 && need && pressureLost && !in.outerManual;
+    // Intentional OFF alone is not a failed transfer. Keep the independent
+    // low-level, automatic control and blocked-inlet checks above.
+    out.ctrFault |= in.center > 0 && need && pumpCommanded && pressureLost && !in.outerManual;
     const double share = requested > 0 ? std::min(1., std::min(in.center, supply) / requested) : 0.;
     for (int i = 0; i < 2; ++i) {
       auto& d = out.side[i];

@@ -83,9 +83,36 @@ describe('A339X refuel completion', () => {
     controller.update(150);
     expect(values[center]).toBe(before);
     expect(values['L:A32NX_A339_REFUEL_CENTER_OPEN']).toBe(0);
+    expect(values[started]).toBe(0);
     values['L:A32NX_ELEC_DC_HOT_1_BUS_IS_POWERED'] = 1;
     controller.update(150);
+    expect(values[center]).toBe(before);
+    values[started] = 1;
+    controller.update(150);
     expect(values[center]).toBeGreaterThan(before);
+  });
+
+  it.each([0, 1])('closes on manual stop and resumes only outstanding tanks at rate %i', (rate) => {
+    const { values, controller } = setup(rate);
+    vi.mocked(SimVar.SetSimVarValue).mockImplementation((name, _, v) => {
+      values[name] = Number(v);
+      return Promise.resolve();
+    });
+    values['L:A32NX_FUEL_CENTER_DESIRED'] = 100;
+    values['L:A32NX_FUEL_TRIM_DESIRED'] = 0.1;
+    controller.update(150);
+    const before = values[center];
+    values[started] = 0;
+    controller.update(150);
+    expect(values['L:A32NX_A339_REFUEL_CENTER_OPEN']).toBe(0);
+    expect(values['L:A32NX_A339_REFUEL_TRIM_OPEN']).toBe(0);
+    expect(values[center]).toBe(before);
+    values[started] = 1;
+    controller.update(150);
+    expect(values['L:A32NX_A339_REFUEL_TRIM_OPEN']).toBe(0);
+    expect(values['L:A32NX_A339_REFUEL_CENTER_OPEN']).toBe(1);
+    expect(values[center]).toBeGreaterThan(before);
+    expect(values['L:A32NX_FUEL_CENTER_DESIRED']).toBe(100);
   });
 
   it('does not acknowledge an unconfirmed trim write', () => {

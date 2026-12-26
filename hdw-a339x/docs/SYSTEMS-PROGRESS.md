@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/82be67728c1662b04e874deb664b64a8d5b67ddd)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3e0aa07e65ea8429cdef1a63cf3943be7bf8c5ae)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
@@ -55,7 +55,27 @@ In MSFS 2024 at Frankfurt D1, both engines stopped on external power, we used Fa
 
 The flyPad uses 1 kg, ECAM tanks 10 kg and ECAM total 20 kg in this build. Each display rounds the total separately. The trim symbol opened during filling and closed at the stop. After restart the trim inlet shut first, followed by both outers, the centre and finally both inners. No intertank transfer arrows appeared. In a separate replay of 22,133 MSFS samples through the compiled FUEL page, all six quantities and FOB matched the rounding rules. All 3,588 trim-open samples indicated open.
 
-**Outstanding** — With centre pumps selected off, the manual stop triggered FUEL CTR TK XFR FAULT. The caution persisted and REFUEL IN PROCESS did not return on restart. The fuel quantity signal briefly rose by 48 kg at the stop and returned to the previous reading within 33 ms. Check the ground inhibition and transfer demand logic against aircraft data. Independent valve feedback and failure cases remain unverified.
+**Observed on 82be6772** — With centre pumps selected off, the manual stop triggered FUEL CTR TK XFR FAULT. The caution persisted and REFUEL IN PROCESS did not return on restart. The fuel quantity signal briefly rose by 48 kg at the stop and returned to the previous reading within 33 ms. Independent valve feedback and failure cases remain unverified.
+
+### Interrupted refuelling with centre pumps OFF and ON
+
+[3e0aa07e](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3e0aa07e65ea8429cdef1a63cf3943be7bf8c5ae) separates pump selection, low pressure and transfer demand. The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) describes these separately in DSC-28-10-70 and DSC-28-20 pp. 2–9 and 21. We treat an intentional OFF selection alone as insufficient evidence of failed delivery. Low inner level with fuel in the centre, control failure, a blocked inlet and failed commanded delivery retain separate checks. The memo is limited to flight phases 1 and 10. Simulated panel and service state stand in for the actual panel switch positions.
+
+The simulator hands the tanks back to the transfer controller after one 150 ms refuelling update so a late batch can settle. This timing and the use of flyPad stop as the panel OFF command are implementation choices. The controller stops delivery if required power or ground conditions are lost. The preselection survives the stop.
+
+**MSFS 2024 · Frankfurt D1** — Both runs started at 9,999 kg on external power with engines stopped. We used flyPad Fast with two hoses, stopped while all six inlets were open, then restarted without changing the 79,282 kg target. The following readings are from the last recorded frame before each restart and the settled load. Quantities in kg are rounded individually.
+
+| Centre pumps | Point | Left outer | Left inner | Centre | Right inner | Right outer | Trim | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| OFF | After 15.0 s stopped | 1,693 | 6,693 | 1,693 | 6,693 | 1,693 | 1,693 | 20,159 |
+| ON | After 52.6 s stopped | 1,325 | 6,586 | 800 | 6,586 | 1,325 | 1,325 | 17,948 |
+| Both runs | Complete | 2,930 | 32,200 | 6,257 | 32,200 | 2,930 | 2,765 | 79,282 |
+
+- **OFF** — All six refuel inlet signals closed within 0.18 s. No tank quantity changed during the stop.
+- **ON** — The signals closed within 0.12 s. Both centre pumps ran. ECAM showed green arrows to the inner tanks. The centre lost 524.35 kg and each inner gained 262.18 kg. Total variation was below 0.002 kg. The simulated 5 kg/s per side is a model setting.
+- **Restart** — The ON transfer arrows cleared. In both runs the memo returned within 0.09 s and all six refuel inlets reopened within 0.17 s. Neither the prior 47.7 kg stop transient nor the transfer caution recurred. ECAM displayed 79,280 kg at completion.
+
+Controller tests cover single-pump operation, power loss, blocked transfer and pressure failures. Independent valve feedback, injected failures in MSFS and a fresh GSX disconnect test remain open. Five individual samples after pump startup showed zero pressure on one or both lines. Each recovered the next frame with both motors still running and no fault. The cause remains open.
 
 ### Hydraulic checks
 
@@ -118,7 +138,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
 | C06 | Air conditioning | A32X | APU bleed exercised | Review zones, foot heaters, both hot-air paths and crossbleed. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Ground transitions tested. Check emergency states and service loads. |
-| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL and ground refuelling | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. Resolve centre transfer caution on restart. Validate CG schedule, emergency supply and abnormal indications. |
+| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. Validate CG schedule, emergency supply and abnormal indications. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
 | C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |
