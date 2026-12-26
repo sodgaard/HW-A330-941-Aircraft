@@ -3859,6 +3859,33 @@
                             </UseTemplate>
                         </Component>
 
+                        <!-- DSC-23-10-40 / DSC-31-60-10. Simulated recorder run signals only.
+                             AC 1 is the provisional feed. Keep manual indication separate. -->
+                        <Component ID="A339_RECORDER_LOGIC">
+                            <Update Frequency="4">
+                                (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (&gt;O:Power)
+                                (A:ENG COMBUSTION:1, Bool) (A:ENG COMBUSTION:2, Bool) or (&gt;O:Running)
+                                (E:SIMULATION TIME, seconds) (&gt;O:Now)
+                                (O:Power) ! if{
+                                    0 (&gt;O:Until)
+                                    0 (&gt;L:A32NX_RCDR_GROUND_CONTROL_ON, Bool)
+                                } els{
+                                    (O:HadPower) ! (O:HadEngine) (O:Running) ! and or if{
+                                        (O:Now) 300 + (&gt;O:Until)
+                                    }
+                                    (O:Running) (A:SIM ON GROUND, Bool) ! or if{
+                                        0 (&gt;L:A32NX_RCDR_GROUND_CONTROL_ON, Bool)
+                                    }
+                                }
+                                (O:Power) (&gt;O:HadPower)
+                                (O:Running) (&gt;O:HadEngine)
+                                (O:Until) (O:Now) - 0 max (&gt;L:A32NX_A339_RCDR_TIMER, Number)
+                                (O:Running) (A:SIM ON GROUND, Bool) ! or (O:Now) (O:Until) &lt; or
+                                (L:A32NX_RCDR_GROUND_CONTROL_ON, Bool) or (O:Power) and (&gt;O:Active)
+                                (O:Active) (&gt;L:A32NX_A339_CVR_ACTIVE, Bool)
+                                (O:Active) (&gt;L:A32NX_A339_DFDR_ACTIVE, Bool)
+                            </Update>
+                        </Component>
                         <Component ID="RCDR">
                             <!-- RCDR GND CTL -->
                             <UseTemplate Name="FBW_Anim_Interactions">
