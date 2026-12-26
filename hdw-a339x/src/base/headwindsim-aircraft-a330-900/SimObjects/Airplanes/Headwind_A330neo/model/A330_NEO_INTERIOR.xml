@@ -2264,6 +2264,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C09_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_C08_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2895,37 +2901,102 @@
                 </Component>
 
                 <Component ID="Center_Column">
-                    <!-- HYD ENG 1 PUMP -->
+                    <!-- A330 HYD -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_ELECPUMP</NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_G_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_G_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_G_OFF, Bool)</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>GREEN ELEC PUMP AUTO / OFF</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_HYD_ENG1PUMP</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO, Bool) !</SEQ2_CODE>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_ENG1PUMP</LOCK_NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_G1_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_G1_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_G1_OFF, Bool)</SEQ2_CODE>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO, Bool))%{if}Turn OFF eng 1 hyd pump%{else}Turn ON eng 1 hyd pump%{end}</TOOLTIPID>
+                        <TOOLTIPID>GREEN ENG 1 PUMP ON / OFF</TOOLTIPID>
                     </UseTemplate>
-
-                    <!-- HYD ENG 2 PUMP -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_ENG2PUMP</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO, Bool) !</SEQ2_CODE>
+                        <NODE_ID>PUSH_OVHD_HYD_B_AUTO</NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_B_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_B_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_B_OFF, Bool)</SEQ2_CODE>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO, Bool))%{if}Turn OFF eng 2 hyd pump%{else}Turn ON eng 2 hyd pump%{end}</TOOLTIPID>
+                        <TOOLTIPID>BLUE ELEC PUMP AUTO / OFF</TOOLTIPID>
                     </UseTemplate>
-
-                    <!-- HYD RAT MAN ON -->
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_B1</NODE_ID>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_B1</LOCK_NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_B1_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_B1_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_B1_OFF, Bool)</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>BLUE ENG 1 PUMP ON / OFF</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_Y_AUTO</NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_Y_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_Y_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_Y_OFF, Bool)</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>YELLOW ELEC PUMP AUTO / OFF</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_ENG2PUMP</NODE_ID>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_ENG2PUMP</LOCK_NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_Y2_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_Y2_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_Y2_OFF, Bool)</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>YELLOW ENG 2 PUMP ON / OFF</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_PTU</NODE_ID>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_PTU</LOCK_NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_A339_HYD_G2_OFF</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_A339_HYD_G2_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_G2_OFF, Bool)</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>GREEN ENG 2 PUMP ON / OFF</TOOLTIPID>
+                    </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
@@ -2938,52 +3009,53 @@
                         <NO_SEQ1 />
                         <NO_SEQ2 />
                     </UseTemplate>
-
-                    <!-- HYD BLUE ELEC PUMP -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_ELECPUMP</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_HYD_ELECPUMP</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OVHD_HYD_EPUMPB_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO, Bool) !</SEQ2_CODE>
+                        <NODE_ID>PUSH_OVHD_HYD_G_ON</NODE_ID>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_G_ON</LOCK_NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_HYD_G_PRESS, Bool)</LEFT_SINGLE_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_HYD_G_PRESS, Bool)</LEFT_LEAVE_CODE>
+                        <MOMENTARY/>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>0</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_G_RUN, Bool)</SEQ2_CODE>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO, Bool))%{if}Turn OFF elec hyd pump%{else}Turn ON elec hyd pump%{end}</TOOLTIPID>
+                        <TOOLTIPID>GREEN ELEC PUMP ON</TOOLTIPID>
                     </UseTemplate>
-
-                    <!-- HYD PTU -->
                     <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_PTU</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_PTU_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OVHD_HYD_PTU_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_PTU_PB_IS_AUTO, Bool) !</SEQ2_CODE>
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_B_ON</NODE_ID>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_B_ON</LOCK_NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_HYD_B_PRESS, Bool)</LEFT_SINGLE_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_HYD_B_PRESS, Bool)</LEFT_LEAVE_CODE>
+                        <MOMENTARY/>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>0</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_B_RUN, Bool)</SEQ2_CODE>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_HYD_PTU_PB_IS_AUTO, Bool))%{if}Turn OFF PTU%{else}Turn ON PTU%{end}</TOOLTIPID>
+                        <TOOLTIPID>BLUE ELEC PUMP ON</TOOLTIPID>
                     </UseTemplate>
-
-                    <!-- HYD ELEC PUMP -->
                     <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_HYD_ELECPUMPY</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OVHD_HYD_EPUMPY_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO, Bool) !</SEQ2_CODE>
+                        <LOCK_NODE_ID>LOCK_OVHD_HYD_ELECPUMPY</LOCK_NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_HYD_Y_PRESS, Bool)</LEFT_SINGLE_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_HYD_Y_PRESS, Bool)</LEFT_LEAVE_CODE>
+                        <MOMENTARY/>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>0</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_A339_HYD_Y_RUN, Bool)</SEQ2_CODE>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <MOMENTARY />
-                        <TOOLTIPID>%((L:A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO, Bool))%{if}Turn ON yellow elec hyd pump%{else}Turn OFF yellow elec hyd pump%{end}</TOOLTIPID>
+                        <TOOLTIPID>YELLOW ELEC PUMP ON</TOOLTIPID>
                     </UseTemplate>
 
                     <!-- AIR COND PACK 1 -->
@@ -4249,6 +4321,7 @@
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                         <INVERTED/>
+                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO, Bool) ! (L:A32NX_A339_HYD_CARGO, Bool) or</SEQ2_CODE>
                     </UseTemplate>
 
                     <!-- ENG FADEC GND PWR 1 -->

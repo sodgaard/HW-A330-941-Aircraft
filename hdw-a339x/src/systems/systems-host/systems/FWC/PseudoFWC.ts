@@ -972,7 +972,6 @@ export class PseudoFWC {
 
   /* HYDRAULICS */
 
-  private readonly blueElecPumpPBAuto = Subject.create(false);
 
   private readonly blueLP = Subject.create(false);
 
@@ -990,9 +989,15 @@ export class PseudoFWC {
 
   private readonly greenRvrOvht = Subject.create(false);
 
-  private readonly hydPTU = Subject.create(false);
+  private readonly hydG1Fault = Subject.create(false);
+  private readonly hydG2Fault = Subject.create(false);
+  private readonly hydB1Fault = Subject.create(false);
+  private readonly hydY2Fault = Subject.create(false);
+  private readonly hydGFault = Subject.create(false);
+  private readonly hydBFault = Subject.create(false);
+  private readonly hydYFault = Subject.create(false);
+  private readonly hydElecPump = Subject.create(false);
 
-  private readonly ptuAuto = Subject.create(false);
 
   private readonly ratDeployed = Subject.create(0);
 
@@ -1000,7 +1005,6 @@ export class PseudoFWC {
 
   private readonly yellowRvrOvht = Subject.create(false);
 
-  private readonly yepumpPBisAuto = Subject.create(false);
 
   /* 31 - FWS */
 
@@ -2108,24 +2112,29 @@ export class PseudoFWC {
     this.masterCautionCancelPulseUp = masterCautionPbLeftPulse || masterCautionPbRightPulse;
 
     /* HYDRAULICS acquisition */
-    this.blueElecPumpPBAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO', 'bool'));
-    this.blueLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_EDPUMP_LOW_PRESS', 'bool'));
+    const hydFlag = (key: string) => !!SimVar.GetSimVarValue('L:A32NX_A339_HYD_' + key, 'bool');
     this.blueRvrLow.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_RESERVOIR_LEVEL_IS_LOW', 'bool'));
     this.blueRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_RESERVOIR_OVHT', 'bool'));
-    this.eng1pumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO', 'bool'));
-    this.eng2pumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO', 'bool'));
-    this.greenLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_EDPUMP_LOW_PRESS', 'bool'));
     this.greenRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_RESERVOIR_OVHT', 'bool'));
-    this.hydPTU.set(SimVar.GetSimVarValue('L:A32NX_HYD_PTU_ON_ECAM_MEMO', 'Bool'));
-    this.ptuAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_PTU_PB_IS_AUTO', 'bool'));
-    this.ratDeployed.set(SimVar.GetSimVarValue('L:A32NX_RAT_STOW_POSITION', 'percent over 100'));
-    this.yellowLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_EDPUMP_LOW_PRESS', 'bool'));
     this.yellowRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_RESERVOIR_OVHT', 'bool'));
-    this.yepumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO', 'bool'));
-
+    this.eng1pumpPBisAuto.set(!hydFlag('G1_OFF') && !hydFlag('B1_OFF'));
+    this.eng2pumpPBisAuto.set(!hydFlag('G2_OFF') && !hydFlag('Y2_OFF'));
+    this.hydElecPump.set(hydFlag('G_RUN') || hydFlag('B_RUN') || hydFlag('Y_RUN'));
+    this.ratDeployed.set(SimVar.GetSimVarValue('L:A32NX_RAT_STOW_POSITION', 'percent over 100'));
+    this.hydG1Fault.set(hydFlag('G1_FAULT') && !this.greenRvrOvht.get());
+    this.hydG2Fault.set(hydFlag('G2_FAULT') && !this.greenRvrOvht.get());
+    this.hydB1Fault.set(hydFlag('B1_FAULT') && !this.blueRvrOvht.get());
+    this.hydY2Fault.set(hydFlag('Y2_FAULT') && !this.yellowRvrOvht.get());
+    this.hydGFault.set(hydFlag('G_FAULT') && !this.greenRvrOvht.get());
+    this.hydBFault.set(hydFlag('B_FAULT') && !this.blueRvrOvht.get());
+    this.hydYFault.set(hydFlag('Y_FAULT') && !this.yellowRvrOvht.get());
     const blueSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
     const greenSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
     const yellowSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
+
+    this.greenLP.set(!greenSysPressurised);
+    this.blueLP.set(!blueSysPressurised);
+    this.yellowLP.set(!yellowSysPressurised);
 
     /* ADIRS acquisition */
     const adr1PressureAltitude = this.adr1PressureAlt.get();
@@ -6130,12 +6139,82 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    2900200: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydG1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900201: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydG2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020101'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900202: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydB1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020201'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900203: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydY2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020301'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900204: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydGFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020401'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900205: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydBFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020501'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900206: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydYFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020601'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
     2900126: {
       // *HYD  - Blue reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.blueRvrOvht,
-      whichCodeToReturn: () => [0, this.blueElecPumpPBAuto.get() ? 1 : null],
-      codesToReturn: ['290012601', '290012602'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012601'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
@@ -6145,13 +6224,8 @@ export class PseudoFWC {
       // *HYD  - Yellow reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.yellowRvrOvht,
-      whichCodeToReturn: () => [
-        0,
-        this.ptuAuto.get() ? 1 : null,
-        this.eng2pumpPBisAuto.get() ? 2 : null,
-        !this.yepumpPBisAuto.get() ? 3 : null,
-      ],
-      codesToReturn: ['290012701', '290012702', '290012703', '290012704'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012701'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
@@ -6161,8 +6235,8 @@ export class PseudoFWC {
       // *HYD  - Green reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.greenRvrOvht,
-      whichCodeToReturn: () => [0, this.ptuAuto.get() ? 1 : null, this.eng1pumpPBisAuto.get() ? 2 : null],
-      codesToReturn: ['290012801', '290012802', '290012803'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012801'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
@@ -6690,9 +6764,9 @@ export class PseudoFWC {
       side: 'RIGHT',
     },
     '0000160': {
-      // PTU ON
+      // HYD ELEC PUMP
       flightPhaseInhib: [],
-      simVarIsActive: this.hydPTU,
+      simVarIsActive: this.hydElecPump,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000016001'],
       memoInhibit: () => false,

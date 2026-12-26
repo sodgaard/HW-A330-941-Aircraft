@@ -78,6 +78,7 @@ use systems::{
     },
 };
 
+mod hsmu;
 mod sfcc;
 use sfcc::SlatFlapComplex;
 
@@ -211,7 +212,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Green,
-            1,
+            3,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(10.),
             reservoir,
@@ -219,7 +220,7 @@ impl A320HydraulicCircuitFactory {
             Pressure::new::<psi>(Self::MIN_PRESS_PRESSURISED_HI_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_LO_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_HI_HYST),
-            true,
+            false,
             false,
             false,
             Pressure::new::<psi>(Self::HYDRAULIC_TARGET_PRESSURE_PSI),
@@ -237,7 +238,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Blue,
-            1,
+            2,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(8.),
             reservoir,
@@ -269,7 +270,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Yellow,
-            1,
+            2,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(10.),
             reservoir,
@@ -278,7 +279,7 @@ impl A320HydraulicCircuitFactory {
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_LO_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_HI_HYST),
             false,
-            true,
+            false,
             false,
             Pressure::new::<psi>(Self::HYDRAULIC_TARGET_PRESSURE_PSI),
             PriorityValve::new(
@@ -1537,6 +1538,10 @@ pub(super) struct A320Hydraulic {
     yellow_circuit: HydraulicCircuit,
     yellow_circuit_controller: A320HydraulicCircuitController,
 
+    hsmu: hsmu::Hsmu,
+    green_2: EngineDrivenPump,
+    blue_1: EngineDrivenPump,
+    green_electric_pump: ElectricPump,
     engine_driven_pump_1: EngineDrivenPump,
     engine_driven_pump_1_controller: A320EngineDrivenPumpController,
 
@@ -1629,6 +1634,8 @@ impl A320Hydraulic {
     const AFT_CARGO_DOOR_ID: &'static str = "AFT";
 
     const ELECTRIC_PUMP_MAX_CURRENT_AMPERE: f64 = 45.;
+    const GREEN_ELEC_PUMP_SUPPLY_POWER_BUS: ElectricalBusType =
+        ElectricalBusType::AlternatingCurrent(2);
     const BLUE_ELEC_PUMP_CONTROL_POWER_BUS: ElectricalBusType =
         ElectricalBusType::DirectCurrentEssential;
     const BLUE_ELEC_PUMP_SUPPLY_POWER_BUS: ElectricalBusType =
@@ -1699,7 +1706,7 @@ impl A320Hydraulic {
 
             blue_circuit: A320HydraulicCircuitFactory::new_blue_circuit(context),
             blue_circuit_controller: A320HydraulicCircuitController::new(
-                None,
+                Some(1),
                 HydraulicColor::Blue,
             ),
             green_circuit: A320HydraulicCircuitFactory::new_green_circuit(context),
@@ -1716,6 +1723,17 @@ impl A320Hydraulic {
                 HydraulicColor::Yellow,
             ),
 
+            hsmu: hsmu::Hsmu::new(context),
+            // Separate pump IDs for the extra physics models. Shared enum has no Blue EDP.
+            green_2: EngineDrivenPump::new(context, AirbusEngineDrivenPumpId::Edp2a, PumpCharacteristics::a320_edp()),
+            blue_1: EngineDrivenPump::new(context, AirbusEngineDrivenPumpId::Edp1b, PumpCharacteristics::a320_edp()),
+            green_electric_pump: ElectricPump::new(
+                context,
+                AirbusElectricPumpId::Green,
+                Self::GREEN_ELEC_PUMP_SUPPLY_POWER_BUS,
+                ElectricCurrent::new::<ampere>(Self::ELECTRIC_PUMP_MAX_CURRENT_AMPERE),
+                PumpCharacteristics::a320_electric_pump(),
+            ),
             engine_driven_pump_1: EngineDrivenPump::new(
                 context,
                 AirbusEngineDrivenPumpId::Green,
@@ -2090,12 +2108,12 @@ impl A320Hydraulic {
         );
 
         self.ram_air_turbine
-            .update_physics(context, self.blue_circuit.system_section());
+            .update_physics(context, self.green_circuit.system_section());
 
         self.gcu.update(
             context,
             &self.emergency_gen,
-            self.blue_circuit.system_section(),
+            self.green_circuit.system_section(),
             emergency_elec,
             rat_and_emer_gen_man_on,
             lgcius.lgciu1(),
@@ -2103,7 +2121,7 @@ impl A320Hydraulic {
 
         self.emergency_gen.update(
             context,
-            self.blue_circuit.system_section(),
+            self.green_circuit.system_section(),
             &self.gcu,
             emergency_elec,
         );
@@ -2196,7 +2214,7 @@ impl A320Hydraulic {
         autobrake_panel: &AutobrakePanel,
         brake_fan_panel: &BrakeFanPanel,
         rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
-        emergency_elec_state: &impl EmergencyElectricalState,
+        _emergency_elec_state: &impl EmergencyElectricalState,
         lgciu1: &impl LgciuInterface,
         lgciu2: &impl LgciuInterface,
         engine1: &impl Engine,
@@ -2236,7 +2254,7 @@ impl A320Hydraulic {
             context,
             overhead_panel,
             rat_and_emer_gen_man_on,
-            emergency_elec_state,
+            self.hsmu.deploy(),
         );
 
         self.pushback_tug.update(context);
@@ -2291,7 +2309,9 @@ impl A320Hydraulic {
             self.slats_flaps_complex.flap_pcu(0),
             self.slats_flaps_complex.flap_pcu(1),
             self.green_circuit.system_section(),
-            self.yellow_circuit.system_section(),
+            &hsmu::FlapSupply(if self.hsmu.cargo { Pressure::new::<psi>(0.) } else {
+                self.yellow_circuit.system_section().pressure_downstream_priority_valve()
+            }),
         );
 
         self.slat_system.update(
@@ -2430,7 +2450,7 @@ impl A320Hydraulic {
     fn update_blue_actuators_volume(&mut self) {
         self.blue_circuit
             .update_system_actuator_volumes(self.slat_system.left_motor());
-        self.blue_circuit
+        self.green_circuit
             .update_system_actuator_volumes(&mut self.emergency_gen);
 
         self.blue_circuit.update_system_actuator_volumes(
@@ -2504,15 +2524,6 @@ impl A320Hydraulic {
             self.green_circuit.reservoir(),
         );
 
-        self.engine_driven_pump_1.update(
-            context,
-            self.green_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.green_circuit.reservoir(),
-            engine1.hydraulic_pump_output_speed(),
-            &self.engine_driven_pump_1_controller,
-        );
-
         self.engine_driven_pump_2_controller.update(
             overhead_panel,
             engine_fire_push_buttons,
@@ -2520,15 +2531,6 @@ impl A320Hydraulic {
             &self.yellow_circuit,
             lgciu2,
             self.yellow_circuit.reservoir(),
-        );
-
-        self.engine_driven_pump_2.update(
-            context,
-            self.yellow_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.yellow_circuit.reservoir(),
-            engine2.hydraulic_pump_output_speed(),
-            &self.engine_driven_pump_2_controller,
         );
 
         self.blue_electric_pump_controller.update(
@@ -2541,14 +2543,6 @@ impl A320Hydraulic {
             self.blue_circuit.reservoir(),
             &self.blue_electric_pump,
         );
-        self.blue_electric_pump.update(
-            context,
-            self.blue_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.blue_circuit.reservoir(),
-            &self.blue_electric_pump_controller,
-        );
-
         self.yellow_electric_pump_controller.update(
             context,
             overhead_panel,
@@ -2558,66 +2552,60 @@ impl A320Hydraulic {
             self.yellow_circuit.reservoir(),
             &self.yellow_electric_pump,
         );
-        self.yellow_electric_pump.update(
-            context,
-            self.yellow_circuit.system_section(),
-            self.yellow_circuit.reservoir(),
-            &self.yellow_electric_pump_controller,
-        );
 
-        self.ram_air_turbine.update(
+        let fire = [engine_fire_push_buttons.is_released(1), engine_fire_push_buttons.is_released(2)];
+        let cargo = self.forward_cargo_door_controller.should_pressurise_hydraulics()
+            || self.aft_cargo_door_controller.should_pressurise_hydraulics();
+        self.hsmu.update(
             context,
-            self.blue_circuit.system_section(),
-            self.blue_circuit.reservoir(),
-            &self.ram_air_turbine_controller,
+            [engine1.is_above_minimum_idle(), engine2.is_above_minimum_idle()],
+            !lgciu1.gear_handle_is_down(),
+            fire, cargo,
+            [&self.green_circuit, &self.blue_circuit, &self.yellow_circuit],
+            [&self.green_electric_pump, &self.blue_electric_pump, &self.yellow_electric_pump],
         );
+        let p = &self.hsmu.pumps;
+        self.engine_driven_pump_1.update(context, self.green_circuit.pump_section(0),
+            self.green_circuit.reservoir(), engine1.hydraulic_pump_output_speed(), &p[0]);
+        self.green_2.update(context, self.green_circuit.pump_section(1),
+            self.green_circuit.reservoir(), engine2.hydraulic_pump_output_speed(), &p[1]);
+        self.blue_1.update(context, self.blue_circuit.pump_section(0),
+            self.blue_circuit.reservoir(), engine1.hydraulic_pump_output_speed(), &p[2]);
+        self.engine_driven_pump_2.update(context, self.yellow_circuit.pump_section(0),
+            self.yellow_circuit.reservoir(), engine2.hydraulic_pump_output_speed(), &p[3]);
+        self.green_electric_pump.update(context, self.green_circuit.pump_section(2),
+            self.green_circuit.reservoir(), &p[4]);
+        self.blue_electric_pump.update(context, self.blue_circuit.pump_section(1),
+            self.blue_circuit.reservoir(), &p[5]);
+        self.yellow_electric_pump.update(context, self.yellow_circuit.pump_section(1),
+            self.yellow_circuit.reservoir(), &p[6]);
+        self.ram_air_turbine.update(context, self.green_circuit.system_section(),
+            self.green_circuit.reservoir(), &self.ram_air_turbine_controller);
 
-        self.green_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
-        );
+        for controller in [&mut self.green_circuit_controller, &mut self.blue_circuit_controller,
+                           &mut self.yellow_circuit_controller] {
+            controller.update(context, engine_fire_push_buttons, overhead_panel,
+                &self.yellow_electric_pump_controller);
+        }
+        self.green_circuit_controller.should_open_fire_shutoff_valve = !fire[0] && !self.hsmu.isolate();
+        self.green_circuit_controller.green_2_open = !fire[1] && !self.hsmu.isolate();
         self.green_circuit.update(
             context,
-            &mut [&mut self.engine_driven_pump_1],
-            None::<&mut ElectricPump>,
-            None::<&mut ElectricPump>,
-            Some(&self.power_transfer_unit),
-            &self.green_circuit_controller,
-            reservoir_pneumatics.green_reservoir_pressure(),
-        );
-
-        self.yellow_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
-        );
-        self.yellow_circuit.update(
-            context,
-            &mut [&mut self.engine_driven_pump_2],
-            Some(&mut self.yellow_electric_pump),
-            None::<&mut ElectricPump>,
-            Some(&self.power_transfer_unit),
-            &self.yellow_circuit_controller,
-            reservoir_pneumatics.yellow_reservoir_pressure(),
-        );
-
-        self.blue_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
+            &mut [&mut self.engine_driven_pump_1, &mut self.green_2, &mut self.green_electric_pump],
+            Some(&mut self.ram_air_turbine), None::<&mut ElectricPump>, None,
+            &self.green_circuit_controller, reservoir_pneumatics.green_reservoir_pressure(),
         );
         self.blue_circuit.update(
             context,
-            &mut [&mut self.blue_electric_pump],
-            Some(&mut self.ram_air_turbine),
-            None::<&mut ElectricPump>,
-            None,
-            &self.blue_circuit_controller,
-            reservoir_pneumatics.blue_reservoir_pressure(),
+            &mut [&mut self.blue_1, &mut self.blue_electric_pump],
+            None::<&mut ElectricPump>, None::<&mut ElectricPump>, None,
+            &self.blue_circuit_controller, reservoir_pneumatics.blue_reservoir_pressure(),
+        );
+        self.yellow_circuit.update(
+            context,
+            &mut [&mut self.engine_driven_pump_2, &mut self.yellow_electric_pump],
+            None::<&mut ElectricPump>, None::<&mut ElectricPump>, None,
+            &self.yellow_circuit_controller, reservoir_pneumatics.yellow_reservoir_pressure(),
         );
 
         self.braking_circuit_norm.update(
@@ -2713,6 +2701,10 @@ impl A320Hydraulic {
 }
 impl SimulationElement for A320Hydraulic {
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
+        self.hsmu.accept(visitor);
+        self.green_2.accept(visitor);
+        self.blue_1.accept(visitor);
+        self.green_electric_pump.accept(visitor);
         self.engine_driven_pump_1.accept(visitor);
         self.engine_driven_pump_1_controller.accept(visitor);
 
@@ -2922,6 +2914,7 @@ struct A320HydraulicCircuitController {
     circuit_id: HydraulicColor,
     engine_number: Option<usize>,
     should_open_fire_shutoff_valve: bool,
+    green_2_open: bool,
     should_open_leak_measurement_valve: bool,
     cargo_door_in_use: DelayedFalseLogicGate,
 }
@@ -2933,6 +2926,7 @@ impl A320HydraulicCircuitController {
             circuit_id,
             engine_number,
             should_open_fire_shutoff_valve: true,
+            green_2_open: true,
             should_open_leak_measurement_valve: true,
             cargo_door_in_use: DelayedFalseLogicGate::new(
                 Self::DELAY_TO_REOPEN_LEAK_VALVE_AFTER_CARGO_DOOR_USE,
@@ -2978,13 +2972,17 @@ impl A320HydraulicCircuitController {
     }
 
     fn plane_state_disables_leak_valve_closing(&self, context: &UpdateContext) -> bool {
-        context.indicated_airspeed() >= Velocity::new::<knot>(100.)
+        context.is_in_flight() || context.indicated_airspeed() > Velocity::new::<knot>(100.)
     }
 }
 impl HydraulicCircuitController for A320HydraulicCircuitController {
-    fn should_open_fire_shutoff_valve(&self, _: usize) -> bool {
-        // A320 only has one main pump per pump section thus index not useful
-        self.should_open_fire_shutoff_valve
+    fn should_open_fire_shutoff_valve(&self, section: usize) -> bool {
+        // The shared circuit uses one-based section numbers. Never isolate an electric pump.
+        match (&self.circuit_id, section) {
+            (_, 1) => self.should_open_fire_shutoff_valve,
+            (HydraulicColor::Green, 2) => self.green_2_open,
+            _ => true,
+        }
     }
 
     fn should_open_leak_measurement_valve(&self) -> bool {
@@ -3592,7 +3590,7 @@ impl A320PowerTransferUnitController {
 }
 impl PowerTransferUnitController for A320PowerTransferUnitController {
     fn should_enable(&self) -> bool {
-        self.should_enable
+        false // The A330 has no PTU. Keep legacy sound and panel interfaces inactive.
     }
 }
 impl SimulationElement for A320PowerTransferUnitController {
@@ -3634,13 +3632,13 @@ impl A320RamAirTurbineController {
         context: &UpdateContext,
         overhead_panel: &A320HydraulicOverheadPanel,
         rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
-        emergency_elec_state: &impl EmergencyElectricalState,
+        deploy: bool,
     ) {
         let solenoid_1_should_trigger_deployment_if_powered =
             overhead_panel.rat_man_on_push_button_is_pressed();
 
         let solenoid_2_should_trigger_deployment_if_powered =
-            emergency_elec_state.is_in_emergency_elec() || rat_and_emer_gen_man_on.is_pressed();
+            deploy || rat_and_emer_gen_man_on.is_pressed();
 
         // due to initialization issues the RAT will not deployed in any case when simulation has just started
         self.should_deploy = context.is_sim_ready()
