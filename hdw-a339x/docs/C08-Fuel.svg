@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="750" viewBox="0 0 1360 750" font-family="Arial, sans-serif" fill="#e2ecf6" color="#e2ecf6">
+<title>flyPad fuel schematic at 79,282 kg</title>
+<rect width="1360" height="750" fill="#141e2b" rx="20"/>
+<text x="46" y="58" font-size="29" font-weight="bold">A330-941  /  Fuel distribution</text><text x="1310" y="58" text-anchor="end" font-size="33" fill="#f6a43b" font-weight="bold">79,282 kg</text>
+<text x="46" y="114" font-size="20" fill="#b9cada">Left inner</text><text x="46" y="142" font-size="25" font-weight="bold">32,200<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 33,719 kg</tspan></text>
+<text x="536" y="114" font-size="20" fill="#b9cada">Centre</text><text x="536" y="142" font-size="25" font-weight="bold">6,257<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 33,366 kg</tspan></text>
+<text x="1008" y="114" font-size="20" fill="#b9cada">Right inner</text><text x="1008" y="142" font-size="25" font-weight="bold">32,200<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 33,719 kg</tspan></text>
+<text x="46" y="179" font-size="20" fill="#b9cada">Left outer</text><text x="46" y="207" font-size="25" font-weight="bold">2,930<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 2,930 kg</tspan></text>
+<text x="536" y="179" font-size="20" fill="#b9cada">Trim tank</text><text x="536" y="207" font-size="25" font-weight="bold">2,765<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 5,002 kg</tspan></text>
+<text x="1008" y="179" font-size="20" fill="#b9cada">Right outer</text><text x="1008" y="207" font-size="25" font-weight="bold">2,930<tspan font-size="21" font-weight="normal" fill="#b9cada"> / 2,930 kg</tspan></text>
+<g transform="translate(40 234)"><g transform="translate(640 0)">
+<g transform="scale(-1 1)">
+<g stroke="currentColor" fill="none" stroke-width="2.4" stroke-linejoin="round" opacity="0.8">
+<path d="M60 2 V42 L592 266 L617 278 L629 308 L604 295 L398 240 L232 193 L60 160 C60 244 47 281 29 317 L190 407 L207 427 L18 387 L7 426 L0 434">
+</path>
+<path d="M60 42 V160 M402 186 L402 241 M483 220 L483 263 M29 317 L18 387" opacity="0.56">
+</path>
+<path d="M208 104 L205 54 Q205 43 217 43 H258 Q269 43 269 54 L266 128 M206 59 H268 M220 191 L225 214 L248 214 L254 199">
+</path>
+<path d="M312 216 l9 25 6 -21 M399 241 l8 20 5 -17 M486 264 l7 15 5 -12">
+</path>
+</g>
+<g>
+<path d="M68 55 L398 194 L398 232.9068386754879 L68 155 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M68 59.50359905797867 L398 195.75220802007854 L398 232.9068386754879 L68 155 Z" fill="#f6a43b">
+</path>
+</g>
+<g>
+<path d="M406 198 L478 228 L478 249.31651334365608 L406 232 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M406 198 L478 228 L478 249.31651334365608 L406 232 Z" fill="#f6a43b">
+</path>
+</g>
+<g>
+<path d="M0 322 L70 361 L70 377.57491574824667 L0 354 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M0 336.3092534025466 L70 368.41170842398503 L70 377.57491574824667 L0 354 Z" fill="#f6a43b">
+</path>
+</g>
+</g>
+<g>
+<g stroke="currentColor" fill="none" stroke-width="2.4" stroke-linejoin="round" opacity="0.8">
+<path d="M60 2 V42 L592 266 L617 278 L629 308 L604 295 L398 240 L232 193 L60 160 C60 244 47 281 29 317 L190 407 L207 427 L18 387 L7 426 L0 434">
+</path>
+<path d="M60 42 V160 M402 186 L402 241 M483 220 L483 263 M29 317 L18 387" opacity="0.56">
+</path>
+<path d="M208 104 L205 54 Q205 43 217 43 H258 Q269 43 269 54 L266 128 M206 59 H268 M220 191 L225 214 L248 214 L254 199">
+</path>
+<path d="M312 216 l9 25 6 -21 M399 241 l8 20 5 -17 M486 264 l7 15 5 -12">
+</path>
+</g>
+<g>
+<path d="M68 55 L398 194 L398 232.9068386754879 L68 155 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M68 59.50359905797867 L398 195.75220802007854 L398 232.9068386754879 L68 155 Z" fill="#f6a43b">
+</path>
+</g>
+<g>
+<path d="M406 198 L478 228 L478 249.31651334365608 L406 232 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M406 198 L478 228 L478 249.31651334365608 L406 232 Z" fill="#f6a43b">
+</path>
+</g>
+<g>
+<path d="M0 322 L70 361 L70 377.57491574824667 L0 354 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M0 336.3092534025466 L70 368.41170842398503 L70 377.57491574824667 L0 354 Z" fill="#f6a43b">
+</path>
+</g>
+</g>
+<g>
+<path d="M-54 9 L54 9 L54 219 L-54 219 Z" fill="currentColor" fill-opacity="0.15">
+</path>
+<path d="M-54 179.6182508215548 L54 179.6182508215548 L54 219 L-54 219 Z" fill="#f6a43b">
+</path>
+</g>
+<path d="M0 228 V312 M0 363 V420" stroke="currentColor" stroke-dasharray="6 6" opacity="0.42">
+</path>
+<path d="M72 369 H154 L181 385 H280" stroke="currentColor" stroke-width="2" fill="none" opacity="0.65">
+</path>
+<circle cx="72" cy="369" r="4" fill="currentColor">
+</circle>
+</g></g>
+<text x="980" y="627" font-size="21">Trim tank · 55%</text>
+<text x="46" y="718" font-size="19" fill="#b9cada">C08 development preview   /   Tank areas proportional to volume   /   0.803 kg/L</text></svg>

@@ -4,12 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePersistentNumberProperty, useSimVar } from '@flybywiresim/fbw-sdk';
 
 function useTankAtTarget(tank: string) {
-  const [quantity] = useSimVar('FUEL TANK ' + tank + ' QUANTITY', 'gallons', 500);
+  const source = tank === 'TRIM' ? 'FUELSYSTEM TANK QUANTITY:6' : 'FUEL TANK ' + tank + ' QUANTITY';
+  const [quantity] = useSimVar(source, 'gallons', 500);
   const [target] = useSimVar('L:A32NX_FUEL_' + tank.replace(' ', '_') + '_DESIRED', 'number', 500);
   return Math.abs(quantity - target) < 0.001;
 }
 
 export const GsxPage = () => {
+  const [fuelSync, setFuelSync] = usePersistentNumberProperty('GSX_FUEL_SYNC', 0);
   const [doors, setDoors] = usePersistentNumberProperty('GSX_DOOR_SYNC', 0);
   const [port, setPort] = usePersistentNumberProperty('GSX_REMOTE_PORT', 8744);
   const [running] = useSimVar('L:FSDT_GSX_COUATL_STARTED', 'number', 1000);
@@ -20,7 +22,7 @@ export const GsxPage = () => {
   const [hose] = useSimVar('L:FSDT_GSX_FUELHOSE_CONNECTED', 'number', 500);
   const fuelAtTarget = [
     useTankAtTarget('LEFT MAIN'), useTankAtTarget('RIGHT MAIN'),
-    useTankAtTarget('LEFT AUX'), useTankAtTarget('RIGHT AUX'), useTankAtTarget('CENTER'),
+    useTankAtTarget('LEFT AUX'), useTankAtTarget('RIGHT AUX'), useTankAtTarget('CENTER'), useTankAtTarget('TRIM'),
   ].every(Boolean);
   const [connected, setConnected] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -83,6 +85,9 @@ export const GsxPage = () => {
         {fuelAtTarget && (
           <span className="text-theme-highlight">{hose ? 'Fuel already at target · Complete now if needed' : 'Fuel already at target'}</span>
         )}
+        <button className={button} onClick={() => setFuelSync(fuelSync ? 0 : 1)}>
+          Fuel sync · {fuelSync ? 'ON' : 'OFF'}
+        </button>
         <button className={button} onClick={() => setDoors(doors ? 0 : 1)}>
           Automatic doors · {doors ? 'ON' : 'OFF'}
         </button>

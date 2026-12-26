@@ -22,7 +22,6 @@ import {
   SelectItem,
   ProgressBar,
   SimpleInput,
-  OverWingOutline,
   setFuelImported,
 } from '@flybywiresim/flypad';
 
@@ -72,6 +71,58 @@ const TankReadoutWidget = ({
   );
 };
 
+// The airframe is schematic. Each polygon has the same area per US gallon.
+// Linear interpolation along both vertical edges scales a trapezoid's area
+// exactly, including where the wing narrows. The two tail halves share one tank.
+const AREA_PER_GALLON = (108 * 210) / 10979;
+
+function tankShape(x: number, y: number, span: number, sweep: number, rootDepth: number,
+  gallons: number, fraction: number) {
+  const tipDepth = (2 * gallons * AREA_PER_GALLON) / span - rootDepth;
+  const empty = 1 - Math.min(1, Math.max(0, fraction));
+  return 'M' + x + ' ' + (y + rootDepth * empty) +
+    ' L' + (x + span) + ' ' + (y + sweep + tipDepth * empty) +
+    ' L' + (x + span) + ' ' + (y + sweep + tipDepth) + ' L' + x + ' ' + (y + rootDepth) + ' Z';
+}
+
+function FuelPlanform({ left, right, center, trim }: {
+  left: number[]; right: number[]; center: number; trim: number;
+}) {
+  const tank = (x: number, y: number, span: number, sweep: number, depth: number, capacity: number, quantity: number) => (
+    <g>
+      <path d={tankShape(x, y, span, sweep, depth, capacity, 1)} fill="currentColor" fillOpacity="0.15" />
+      {quantity > 0 && (
+        <path d={tankShape(x, y, span, sweep, depth, capacity, quantity / capacity)} fill="var(--color-highlight)" />
+      )}
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 1280 460" width="100%" role="img" aria-label="Fuel on board by volume, including the tail trim tank">
+      <g transform="translate(640 0)">
+        {[left, right].map(([inner, outer], i) => (
+          <g key={i} transform={i === 0 ? 'scale(-1 1)' : undefined}>
+            <g stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" opacity="0.8">
+              <path d="M60 2 V42 L592 266 L617 278 L629 308 L604 295 L398 240 L232 193 L60 160
+                       C60 244 47 281 29 317 L190 407 L207 427 L18 387 L7 426 L0 434" />
+              <path d="M60 42 V160 M402 186 L402 241 M483 220 L483 263 M29 317 L18 387" opacity="0.56" />
+              <path d="M208 104 L205 54 Q205 43 217 43 H258 Q269 43 269 54 L266 128 M206 59 H268
+                       M220 191 L225 214 L248 214 L254 199" />
+              <path d="M312 216 l9 25 6 -21 M399 241 l8 20 5 -17 M486 264 l7 15 5 -12" />
+            </g>
+            {tank(68, 55, 330, 139, 100, 11095, inner)}
+            {tank(406, 198, 72, 30, 34, 964, outer)}
+            {tank(0, 322, 70, 39, 32, 823, trim / 2)}
+          </g>
+        ))}
+        {tank(-54, 9, 108, 0, 210, 10979, center)}
+        <path d="M0 228 V312 M0 363 V420" stroke="currentColor" strokeDasharray="6 6" opacity="0.42" />
+        <path d="M72 369 H154 L181 385 H280" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.65" />
+        <circle cx="72" cy="369" r="4" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
+
 enum RefuelRateSetting {
   REAL = '0',
   FAST = '1',
@@ -113,7 +164,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [eng2Running] = useSimVar('ENG COMBUSTION:2', 'Bool', 1_000);
   const [refuelRate, setRefuelRate] = usePersistentProperty('REFUEL_RATE_SETTING');
   const [sliderValue, setSliderValue] = useSimVar('L:A32NX_FUEL_DESIRED_PERCENT', 'Number');
-  const [inputValue, setInputValue] = useSimVar('L:A32NX_FUEL_DESIRED', 'Number');
+  const [, setInputValue] = useSimVar('L:A32NX_FUEL_DESIRED', 'Number');
   const [totalTarget, setTotalTarget] = useSimVar('L:A32NX_FUEL_TOTAL_DESIRED', 'Number');
   const [refuelStartedByUser, setRefuelStartedByUser] = useSimVar('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
   const [centerTarget, setCenterTarget] = useSimVar('L:A32NX_FUEL_CENTER_DESIRED', 'Number');
@@ -147,7 +198,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
 
   const showSimbriefButton = useCallback(() => {
     return simbriefDataLoaded && !(isDesiredEqualTo(getSimbriefPlanRamp()) || refuelStartedByUser);
-  }, [simbriefDataLoaded, simbriefPlanRamp, totalTarget, refuelStartedByUser]);
+  }, [simbriefDataLoaded, simbriefPlanRamp, totalTarget, refuelStartedByUser, galToKg, convertUnit, simbriefUnits]);
 
   const gsxRefuelActive = () =>
     gsxRefuelState === GsxServiceStates.REQUESTED || gsxRefuelState === GsxServiceStates.ACTIVE;
@@ -176,7 +227,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const isDesiredEqualTo = (targetFuel: number): boolean => {
-    return isFuelEqualTo(totalTarget, targetFuel);
+    return isFuelEqualTo(totalTarget * galToKg * convertUnit, targetFuel);
   };
 
   const convertToGallon = (curr: number) => curr * (1 / convertUnit) * (1 / galToKg);
@@ -231,11 +282,6 @@ export const A330Fuel: React.FC<FuelProps> = ({
   );
 
   const getFuelMultiplier = () => galToKg * convertUnit;
-
-  const formatFuelFilling = (curr: number, max: number) => {
-    const percent = (Math.max(curr, 0) / max) * 100;
-    return `linear-gradient(to top, var(--color-highlight) ${percent}%,#ffffff00 0%)`;
-  };
 
   // Convert the unrounded tank quantity once. Do not substitute the requested load for a readback.
   const convertFuelValue = (curr: number) => round(Math.max(curr, 0) * getFuelMultiplier());
@@ -372,23 +418,14 @@ export const A330Fuel: React.FC<FuelProps> = ({
             inlinedTitle
             width={420}
           />
-            <TankReadoutWidget
-              title="Trim"
-              current={trimCurrent}
-              target={trimTarget}
-              capacity={TRIM_CAPACITY}
-              currentUnit={massUnitForDisplay}
-              tankValue={TRIM_CAPACITY * galToKg * convertUnit}
-              convertedFuelValue={convertFuelValue(trimCurrent)}
-              className="overflow-hidden rounded-2xl border-2 border-theme-accent"
-              inlinedTitle
-              width={420}
-            />
+
         </div>
-        <div className="absolute inset-x-0 top-40 flex flex-row justify-between">
+        <div className="absolute inset-x-0 top-0 flex flex-row justify-between">
           <div className="w-min divide-y divide-theme-accent overflow-hidden rounded-2xl border-2 border-theme-accent">
             <TankReadoutWidget
               title={t('Ground.Fuel.LeftInnerTank')}
+              inlinedTitle
+              width={390}
               current={LInnCurrent}
               target={LInnTarget}
               capacity={INNER_CELL_GALLONS}
@@ -398,6 +435,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
             />
             <TankReadoutWidget
               title={t('Ground.Fuel.LeftOuterTank')}
+              inlinedTitle
+              width={390}
               current={LOutCurrent}
               target={LOutTarget}
               capacity={OUTER_CELL_GALLONS}
@@ -409,6 +448,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
           <div className="w-min divide-y divide-theme-accent overflow-hidden rounded-2xl border-2 border-theme-accent">
             <TankReadoutWidget
               title={t('Ground.Fuel.RightInnerTank')}
+              inlinedTitle
+              width={390}
               current={RInnCurrent}
               target={RInnTarget}
               capacity={INNER_CELL_GALLONS}
@@ -418,6 +459,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
             />
             <TankReadoutWidget
               title={t('Ground.Fuel.RightOuterTank')}
+              inlinedTitle
+              width={390}
               current={ROutCurrent}
               target={ROutTarget}
               capacity={OUTER_CELL_GALLONS}
@@ -429,83 +472,30 @@ export const A330Fuel: React.FC<FuelProps> = ({
         </div>
       </div>
       <div className="flex flex-col items-center justify-end">
-        {/* FIXME TODO: Replace with Tailwind JIT values later */}
-        <div className="absolute inset-x-0 bottom-0" style={{ transform: 'translate(0px, -150px)' }}>
-          <OverWingOutline className="absolute bottom-0 left-0 z-20" />
-
-          <div
-            className="absolute z-20"
-            style={{
-              width: '137px',
-              height: '110px',
-              bottom: '243px',
-              left: '572px',
-              background: formatFuelFilling(centerCurrent, CENTER_TANK_GALLONS),
-            }}
+        <div className="absolute inset-x-0" style={{ bottom: '124px' }}>
+          <FuelPlanform
+            left={[LInnCurrent, LOutCurrent]}
+            right={[RInnCurrent, ROutCurrent]}
+            center={centerCurrent}
+            trim={trimCurrent}
           />
-          <div
-            className="absolute z-0"
-            style={{
-              width: '310px',
-              height: '215px',
-              bottom: '140px',
-              left: '260px',
-              background: formatFuelFilling(LInnCurrent, INNER_CELL_GALLONS),
-            }}
-          />
-          <div
-            className="absolute z-0"
-            style={{
-              width: '310px',
-              height: '215px',
-              bottom: '140px',
-              right: '260px',
-              background: formatFuelFilling(RInnCurrent, INNER_CELL_GALLONS),
-            }}
-          />
-          <div
-            className="absolute z-0"
-            style={{
-              width: '122px',
-              height: '98px',
-              bottom: '100px',
-              left: '138px',
-              background: formatFuelFilling(LOutCurrent, OUTER_CELL_GALLONS),
-            }}
-          />
-          <div
-            className="absolute z-0"
-            style={{
-              width: '122px',
-              height: '98px',
-              bottom: '100px',
-              right: '138px',
-              background: formatFuelFilling(ROutCurrent, OUTER_CELL_GALLONS),
-            }}
-          />
-          {/* tl overlay */}
-          <div
-            className="absolute bottom-overlay-t-y left-overlay-tl z-10 -rotate-26.5 bg-theme-body"
-            style={{ transform: 'rotate(-26.5deg)', width: '490px', height: '140px', bottom: '240px', left: '82px' }}
-          />
-          {/* tr overlay */}
-          <div
-            className="absolute bottom-overlay-t-y right-overlay-tr z-10 rotate-26.5 bg-theme-body"
-            style={{ transform: 'rotate(26.5deg)', width: '490px', height: '140px', bottom: '240px', right: '82px' }}
-          />
-          {/* bl overlay */}
-          <div
-            className="absolute bottom-overlay-b-y left-overlay-bl z-10 -rotate-18.5 bg-theme-body"
-            style={{ transform: 'rotate(-18.5deg)', width: '484px', height: '101px', bottom: '78px', left: '144px' }}
-          />
-          {/* br overlay */}
-          <div
-            className="absolute bottom-overlay-b-y right-overlay-br z-10 rotate-18.5 bg-theme-body"
-            style={{ transform: 'rotate(18.5deg)', width: '484px', height: '101px', bottom: '78px', right: '144px' }}
-          />
+          <div className="absolute right-0" style={{ top: '72%' }}>
+            <TankReadoutWidget
+              title="Trim Tank"
+              current={trimCurrent}
+              target={trimTarget}
+              capacity={TRIM_CAPACITY}
+              currentUnit={massUnitForDisplay}
+              tankValue={TRIM_CAPACITY * galToKg * convertUnit}
+              convertedFuelValue={convertFuelValue(trimCurrent)}
+              className="overflow-hidden rounded-2xl border-2 border-theme-accent"
+              inlinedTitle
+              width={350}
+            />
+          </div>
         </div>
 
-        <div className="border-theme-accentborder-2 absolute bottom-0 left-0 z-10 flex max-w-4xl flex-row overflow-x-hidden rounded-2xl border">
+        <div className="border-theme-accent absolute bottom-0 left-0 z-10 flex max-w-4xl flex-row overflow-x-hidden rounded-2xl border">
           <div className="space-y-4 px-5 py-3">
             <div className="flex flex-row items-center justify-between">
               <div className="flex flex-row items-center space-x-3">
@@ -533,7 +523,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
                     number
                     min={0}
                     max={round(totalFuel())}
-                    value={inputValue}
+                    value={convertFuelValue(totalTarget)}
                     onChange={(x) => updateDesiredFuel(x)}
                   />
                   <div className="absolute right-4 top-2 text-lg text-gray-400">{massUnitForDisplay}</div>
