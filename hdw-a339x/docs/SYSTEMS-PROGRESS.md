@@ -6,13 +6,13 @@
 
 Yellow **A32X** stickers mark the 23 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 [Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
 
-[C05 CABIN PRESS](#c05-cabin-pressure-and-c06-isolation) now controls two outflow valves. [C06 AIR](#c06-air-and-ecam-bleed) drives the pneumatic system shown on ECAM BLEED. The model now has 10 left, 2 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
+[C05 CABIN PRESS](#c05-flight-schedule-and-cabin-protection) controls two outflow valves and models separate pressure relief valves. [C06 AIR](#c06-air-and-ecam-bleed) drives the pneumatic system shown on ECAM BLEED. The model now has 10 left, 2 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
 
 ## Progress
 
@@ -20,12 +20,75 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
-| C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Verify airborne regulation, landing schedule, decay timing and circuit assignments. |
+| C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### C05 flight schedule and cabin protection
+
+[Aircraft f123d324](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157) uses the [Cebu Pacific FCOM, DSC-21-20](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) as the reference for the following checks.
+
+| Phase | Reference behaviour |
+| --- | --- |
+| Takeoff | Command −328 ft/min until the cabin is 0.1 psi above ambient |
+| Climb | Limit cabin climb to 1,000 ft/min. Use FL410 if the planned cruise level is unavailable |
+| Cruise | Hold top-of-climb cabin altitude, normally limited to 7,460 ft above 2.5 h and 8,000 ft for shorter flights. Observe the high-elevation exceptions |
+| Descent | Limit descent to 750 ft/min and approach field pressure plus 0.1 psi |
+| Landing | Release remaining overpressure at +500 ft/min. Command full opening and change controllers at 80 s |
+
+**Native verification** · 64 of 64 air-conditioning tests passed. The wider pressure suite now powers and visits both pack sensors, uses the revised C06 exhaust and resolves feedback at 40 ms or faster. The door temperature test allows 40 minutes to cool the larger cabin. The pack-loss test requires an initially open valve to close fully. Its previous threshold required more travel than the 4.19% available. The takeoff check measures the command and initial response at four seconds and the filtered indication at eight seconds.
+
+Five tests cover local static pressure with all ADRs invalid, controller power transfer, a jammed safety valve with negative relief, schedule limits and a continuous 24,000 ft pressure profile. The three safety valves now have separate travel and jam inputs. An additional relief valve assists at negative differential pressure. The backup pressure calculation uses local static pressure when air data is missing. The normal CPC output retains its invalid-data status.
+
+**Model limits** · The climb curve, automatic gains, valve areas, relief timing and the negative valve cracking pressure are approximations. The [A330 training electrical supply table, page 152](https://cockpitseeker.com/wp-content/uploads/goodies/ac/A330/330FCOM1.pdf#page=152) supports DC ESS for CPC 1, DC 2 for CPC 2 and DC BAT for manual control. The table predates the -941 and does not establish individual circuit breakers or wiring. The residual pressure unit retains the previous pressure threshold and delay, and uses engine N1 and three valid airspeeds as proxies. The internal schedule uses the cruise altitude and estimated time remaining for the long-flight limit. Full external FMGES scheduling remains open.
+
+**First MSFS flight and replay** · [9acc0276](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/9acc0276d77053ac2730657c85a3de03e322efc9) ran from Frankfurt D1 with both engines, automatic pressurisation and LDG ELEV set to 350 ft. The taxi preset needed APU assistance and a reset of ENG 2 BLEED. With the ADRs off and both valves open, the settled ground differential improved from −0.22 to +0.006 psi. At 18,000 ft indicated, cabin altitude stayed within 2,745–2,748 ft. With pack 2 off for 25 s, the aft outflow valve closed and the forward valve opened to about 9%. The active controller changed 79.94 s after touchdown.
+
+The [first flight trace](C05-First.svg) exposed three false entries into ABORT after small altitude corrections around 3,000 ft. Returning to the departure field masked the error in the pressure reading. A native replay of 6,452 recorded samples reproduced all three entries on 9acc0276 and none on 52d4d001. The new schedule disarms takeoff abort once established in cruise or 8,000 ft above departure. A climb from descent requires more than 100 ft of altitude gain. These transition thresholds are simulator tuning. Separate tests check an early return, a higher destination and a go-around.
+
+**High-altitude checks on 52d4d001** · The native test harness climbed at 1,800 ft/min from sea level, then held altitude for three minutes. Each run used a fixed time-to-destination input. These exercise the pressure model independently of the flight simulator and FMS.
+
+| Aircraft | Time input | Cabin limit | Settled cabin | Peak ΔP |
+| --- | ---: | ---: | ---: | ---: |
+| FL390 | 200 min | 7,460 ft | 7,336 ft | 8.348 psi |
+| FL410 | 180 min | 7,460 ft | 7,412 ft | 8.586 psi |
+| FL415 | 180 min | 7,460 ft | 7,412 ft | 8.650 psi |
+| FL410 | 90 min | 8,000 ft | 7,913 ft | 8.375 psi |
+| FL415 | 90 min | 8,000 ft | 7,949 ft | 8.424 psi |
+
+Peak cabin climb across these runs was 545 ft/min. The maximum measured differential stayed below 8.70 psi, so these runs do not prove operation of the limiter.
+
+**MSFS 2024 1.9.37.0 on [52d4d001](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/52d4d001ee08da202a93931239cf6f69cb3e0ce6)** · Frankfurt D1, both engines, automatic pressurisation, LDG ELEV 350 ft. The cold taxi preset stopped at 19% until external power and APU start were requested. The second flight needed no bleed reset.
+
+[![Second flight showing altitude, rates, differential and valve travel](C05-Profile.svg)](C05-Profile.svg)
+
+| Phase | Recorded result |
+| --- | --- |
+| [Takeoff](C05-Roll.jpg) | −328 ft/min commanded, −324 measured. The 19.4 s roll reached 0.078 psi before liftoff. ECAM showed 0.1 psi |
+| [Climb](C05-Climb.jpg) | Peak +513 ft/min. Cabin reached 2,747 ft |
+| [18,000 ft indicated](C05-Cruise.jpg) | Cabin 2,745–2,748 ft. The controller’s 0.075 psi reporting increments and display rounding yielded 5.9 psi for a raw 5.96 psi |
+| [Pack 2 off for 24 s](C05-Single.jpg) | AFT closed, FWD reached 8.95%, pack 1 flow reached 124%. Both valves returned to 6.13% after reselection |
+| [Descent](C05-Descent.jpg) and [level-off](C05-Approach.jpg) | Peak −286 ft/min, no false abort during altitude corrections. The controller stayed in descent through [short final](C05-Short.jpg) |
+| [Landing and transfer](C05-Transfer.jpg) | 0.146 psi at touchdown with 1013 hPa set. +500 ft/min commanded, +484 measured peak. Both valves reached 100% in 22.9 s. SYS 1 transferred to SYS 2 after 80.09 s. The remaining 0.027 psi with both packs flowing displayed as 0.0 psi |
+
+These were assisted SimConnect flight tests. The aircraft flew the roll, climb, descent and touchdown. The test briefly held position near 450 ft AGL for autopilot engagement, used 2× speed for part of the climb and descent and repositioned horizontally onto a 12 NM final with lateral corrections. The controller used the simulated ambient pressure throughout. No cabin pressure, mode or valve position was injected.
+
+**Local pressure cross-check** · A further [SYS 2 approach](C05-QNH.jpg) on the same aircraft used 1010.81 hPa against simulator QNH 1010.84. Raw touchdown differential fell from 0.146 to 0.116 psi. The FCOM target refers to landing-field pressure. For each run, subtracting ISA pressure at 350 ft using the selected barometric reference from the measured cabin pressure gives +0.102 and +0.104 psi respectively. These are estimates based on sampled pressure and selected reference. Aircraft differential is measured relative to local ambient pressure at the aircraft. Both valves reached full travel after 16.1 s on the local pressure run. [SYS 2 transferred to SYS 1](C05-Reverse.jpg) after 79.85 s. Sampling was approximately every 0.2 s.
+
+On the repeated takeoff the rate briefly reached −369 ft/min before settling near −320 against the −328 command. A separate [7,000 ft level-off](C05-LocalCruise.jpg) exposed a mode issue. The cabin held 1,008 ft but the controller remained in climb when small static pressure changes repeatedly reset the level-flight timer. The aircraft climbed again to about 9,800 ft before descending to Frankfurt.
+
+**Low-level cruise correction on [f123d324](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157)** · After initial capture near zero vertical speed, the controller accepts brief pressure variations while the altitude stays within 20 ft of the captured level and the filtered rate stays below 800 ft/min. This preserves the 30 s level check. A replay of 5,213 samples from the local QNH flight missed the 7,000 ft cruise on 52d4d001 and detected it on f123d324. The original 6,452-sample approach replay also passed on f123d324.
+
+**MSFS confirmation on f123d324** · [Full profile](C05-Low.svg) · [Takeoff](C05-Limit.jpg) · [Cruise](C05-LowCruise.jpg) · [Final](C05-Final.jpg) · [After landing](C05-LowTransfer.jpg)
+
+With both packs operating and local QNH selected, the test included an extended simulator-only brake hold to observe the pressure limit. Prepressurisation lasted 29.8 s. The command began at −328 ft/min, the cabin reached −325 ft/min and the raw differential peaked at 0.09999 psi. The controller reduced the rate as pressure reached the target.
+
+This test ran at normal simulator speed with the same position holds and approach assistance. It captured cruise at 7,000 ft, with the cabin at 996 ft and 2.86 psi. It entered descent directly, levelled at 3,000 ft with the cabin near 453 ft and resumed descent without entering ABORT. Measured peak climb and descent rates were +415 and −207 ft/min. Raw touchdown differential was 0.116 psi, approximately +0.104 psi relative to the selected field pressure. At the selected 350 ft landing elevation, field pressure plus 0.1 psi corresponds to about 160 ft of cabin altitude. The 162 ft sample at touchdown displays as 150 ft on ECAM. The release command was +500 ft/min and the measured peak was +479 ft/min. Both outflow valves reached 100% in 16.4 s. SYS 1 transferred to SYS 2 at 80.05 s.
+
+**Open items** · The cold taxi preset again needed power assistance at 19%. Review the startup sequence separately. Confirm the takeoff transient, the real -941 actuator and relief calibration and the electrical feeds. External FMGES scheduling and long-haul operation in MSFS remain unverified.
 
 ### C05 cabin pressure and C06 isolation
 
@@ -70,7 +133,7 @@ With both valves open, cabin ΔP telemetry read −0.22 psi with ADIRS off and +
 
 **Offline tests** · All 25 build tests and the compiled PRESS and BLEED checks passed. Both new C05 controller tests passed. The wider native run passed 46 of 54 cases. The same eight cases failed on the preceding C06 baseline, covering decompression, takeoff rate and differential, cruise transition and stability, descent, open-door temperature and pack loss. A separate diagnostic run powered the pack sensors, revised the test exhaust and reduced the time step to 40 ms. It passed 51 of 54. Takeoff cabin rate, open-door temperature and the valve response to pack loss still failed. These diagnostic changes are outside the aircraft commit. Investigate these cases before relying on airborne behaviour.
 
-**Remaining work** · The isolated duct decay rate is an estimate. The two outflow valves share the previous total effective area and DC supply assumptions. Three safety valves use a common effective opening. The negative relief valve has no separate model. The residual cabin pressure controller uses indicated speed and engine speed proxies, with the inherited pressure threshold and delay. The full long-haul climb and cruise schedule, independent valve wiring, cargo and avionics ventilation, and backup sensor resolution still need work. Ground tests cannot validate flight behaviour or landing timing. The 80-second changeover, split-valve logic, high-altitude and differential-pressure cases have offline coverage.
+**Limits on c153db01** · See the [subsequent C05 milestone](#c05-flight-schedule-and-cabin-protection) for updated status. The isolated duct decay rate is an estimate. The two outflow valves share the previous total effective area and DC supply assumptions. Three safety valves use a common effective opening. The negative relief valve has no separate model. The residual cabin pressure controller uses indicated speed and engine speed proxies, with the inherited pressure threshold and delay. The full long-haul climb and cruise schedule, independent valve wiring, cargo and avionics ventilation, and backup sensor resolution still need work. Ground tests cannot validate flight behaviour or landing timing. The 80-second changeover, split-valve logic, high-altitude and differential-pressure cases have offline coverage.
 
 ### C06 AIR and ECAM BLEED
 
@@ -264,7 +327,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on and bleed cooldown exercised. Verify exact wiring. |
 | C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
-| C05 | Cabin pressure | A339 | Two outflow valves, manual and split control, CPC transfer, pressure limits and ECAM CAB PRESS | D1 ground checks covered split control, manual travel, valve jam, DITCHING, RAM AIR and CPC transfer. Check flight scheduling, independent relief and electrical feeds. |
+| C05 | Cabin pressure | A339 | Two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
 | C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The C05 retest confirmed the isolated duct decays to zero on BLEED. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
