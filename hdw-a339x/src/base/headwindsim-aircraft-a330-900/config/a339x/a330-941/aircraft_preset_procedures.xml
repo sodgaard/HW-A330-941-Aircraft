@@ -504,6 +504,19 @@ The StepType also defines if the step is executed in normal mode, expedited mode
             </Condition>
         </Step>
 
+        <Step Name="Spoiler Arm" Type="STEP" Delay="2000">
+            <Condition>(L:A32NX_SPOILERS_ARMED) 1 ==</Condition>
+            <Action>1 (&gt;K:SPOILERS_ARM_SET)</Action>
+        </Step>
+        <Step Name="Rudder Trim Reset" Type="STEP" Delay="2000">
+            <Condition>(A:RUDDER TRIM, Radians) 0 ==</Condition>
+            <Action>0 (&gt;K:RUDDER_TRIM_SET)</Action>
+        </Step>
+        <Step Name="Flaps 1" Type="STEP" Delay="3000">
+            <Condition>(L:A32NX_FLAPS_HANDLE_INDEX) 1 ==</Condition>
+            <Action>1 (&gt;L:A32NX_FLAPS_HANDLE_INDEX)</Action>
+        </Step>
+
         <!-- SOP: TAXI -->
         <Step Name="NOSE Lt Taxi" Type="STEP" Delay="1000">
             <Condition>(A:CIRCUIT SWITCH ON:20, Bool)</Condition>
