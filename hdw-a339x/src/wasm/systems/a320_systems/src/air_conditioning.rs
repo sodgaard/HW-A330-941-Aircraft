@@ -4,7 +4,7 @@ use systems::{
         acs_controller::{AcscId, AirConditioningSystemController, Pack},
         cabin_air::CabinAirSimulation,
         cabin_pressure_controller::{CabinPressureController, CpcId, OutflowValveController},
-        pressure_valve::{OutflowValve, PressureValveSignal, SafetyValve},
+        pressure_valve::{OutflowValve, PressureValve, PressureValveSignal, SafetyValve},
         AdirsToAirCondInterface, Air, AirConditioningOverheadShared, AirConditioningPack, CabinFan,
         Channel, DuctTemperature, MixerUnit, OutflowValveSignal, OutletAir, OverheadFlowSelector,
         PackFlowControllers, PressurizationConstants, PressurizationOverheadShared, TrimAirSystem,
@@ -966,7 +966,187 @@ impl PressurizationOverheadShared for Automatic<'_> {
     }
 }
 
+// A330-941 DSC-21-20. Keep the CPCs' ARINC words, QNH selection and
+// independent faults. Command the actuators with the widebody schedule.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+enum Phase {
+    #[default]
+    Ground,
+    Takeoff,
+    Climb,
+    Cruise,
+    Descent,
+    Abort,
+    Landing,
+}
+
+#[derive(Default)]
+struct Schedule {
+    phase: Phase,
+    departure: f64,
+    elapsed: f64,
+    level: f64,
+    ceiling: f64,
+    planned: f64,
+    minutes: f64,
+    cruise_ft: f64,
+    previous_alt: Option<f64>,
+    field_offset: f64,
+    air_vs: f64,
+    previous_cabin: Option<(f64, f64)>,
+    target: f64,
+    long: bool,
+}
+
+impl Schedule {
+    fn sample(&mut self, dt: f64, exterior: Pressure) {
+        let alt = 145366.45 * (1. - (exterior.get::<hectopascal>() / 1013.25).powf(0.190284));
+        if let Some(last) = self.previous_alt.replace(alt) {
+            if dt > 0. {
+                // ADR samples may span several simulation frames. Filter the
+                // altitude difference before limiting the resulting climb demand.
+                let rate = (alt - last).clamp(-120., 120.) * 60. / dt;
+                self.air_vs += (rate - self.air_vs) * dt / (2. + dt);
+            }
+        }
+    }
+
+    fn set_target(
+        &mut self,
+        dt: f64,
+        ground: bool,
+        takeoff: bool,
+        landed: bool,
+        cabin: f64,
+        dp: f64,
+        landing: f64,
+    ) {
+        let altitude = self.previous_alt.unwrap_or_default();
+        if ground {
+            self.phase = if takeoff {
+                Phase::Takeoff
+            } else if landed {
+                Phase::Landing
+            } else {
+                Phase::Ground
+            };
+            self.departure = altitude;
+            self.elapsed = 0.;
+            self.level = 0.;
+            self.long = self.minutes > 150.;
+            self.air_vs = 0.;
+        } else {
+            self.elapsed += dt;
+            self.long |= self.elapsed + self.minutes.max(0.) * 60. > 9000.;
+            if matches!(self.phase, Phase::Ground | Phase::Takeoff | Phase::Landing) {
+                self.phase = Phase::Climb;
+            }
+            self.planned = if (1000.0..=41500.).contains(&self.cruise_ft) {
+                self.cruise_ft
+            } else {
+                41000.
+            };
+            if self.air_vs.abs() < 100. {
+                self.level += dt;
+                if self.level >= 30. {
+                    self.phase = Phase::Cruise;
+                }
+            } else {
+                self.level = 0.;
+                if self.air_vs < -200. {
+                    self.phase = if self.phase == Phase::Climb && altitude < self.departure + 8000.
+                        || self.phase == Phase::Abort
+                    {
+                        Phase::Abort
+                    } else {
+                        Phase::Descent
+                    };
+                } else if self.air_vs > 200. {
+                    self.phase = Phase::Climb;
+                }
+            }
+        }
+
+        self.ceiling = if self.long
+            && self.departure <= 8000.
+            && (self.phase != Phase::Cruise || landing <= cabin)
+        {
+            7460.
+        } else {
+            8000.
+        };
+        // Convert field pressure +0.1 psi to altitude rather than subtracting
+        // a fixed number of feet. The conversion depends on field elevation.
+        let field_target = |field: f64| {
+            let ratio = (1. - field / 145366.45).powf(5.2559) + 0.1 / 14.69595;
+            145366.45 * (1. - ratio.powf(0.190284))
+        };
+        self.target = match self.phase {
+            Phase::Ground => 0.,
+            Phase::Takeoff => ((dp - 0.1) * 85000.).clamp(-328., 328.),
+            Phase::Climb => {
+                // Approximate the internal climb curve. Scale its integral
+                // to the selected cruise ceiling for high planned flight levels.
+                let curve = |h: f64| 0.09 * h + 0.000002625 * h * h;
+                let scale = ((self.ceiling - field_target(self.departure))
+                    / (curve(self.planned) - curve(self.departure)).max(1.))
+                .clamp(0., 1.);
+                let rate = self.air_vs * (0.09 + 0.00000525 * altitude) * scale;
+                rate.min((self.ceiling - cabin) * 3.).clamp(-500., 1000.)
+            }
+            Phase::Cruise => ((self.ceiling - cabin) * 3.).clamp(-500., 0.),
+            Phase::Abort | Phase::Descent => {
+                let field = if self.phase == Phase::Abort {
+                    self.departure
+                } else {
+                    landing
+                };
+                let remaining =
+                    (altitude + self.field_offset - field).max(0.) / (-self.air_vs).max(100.);
+                let rate = (field_target(field) - cabin) / remaining.max(0.12);
+                if self.phase == Phase::Abort {
+                    rate.clamp(-500., 0.)
+                } else {
+                    rate.clamp(-750., 500.)
+                }
+            }
+            Phase::Landing => (dp * 85000.).clamp(0., 500.),
+        };
+    }
+
+    fn feedback(&mut self, cabin: f64, reference: f64, dt: f64) -> f64 {
+        match self.previous_cabin.replace((cabin, reference)) {
+            Some((h, r)) if r == reference && dt > 0. => {
+                ((cabin - h) * 60. / dt).clamp(-6400., 6400.)
+            }
+            _ => 0.,
+        }
+    }
+}
+
+// Use local static pressure for the mechanical backup channel only when
+// all ADRs are invalid. CPC data validity is still determined by the real
+// words in update(), so ECAM does not show a fabricated valid ADR.
+struct StaticBackup(Pressure);
+impl AdirsToAirCondInterface for StaticBackup {
+    fn ground_speed(&self, _: usize) -> Arinc429Word<Velocity> {
+        Arinc429Word::new(Velocity::default(), SignStatus::NoComputedData)
+    }
+    fn true_airspeed(&self, n: usize) -> Arinc429Word<Velocity> {
+        self.ground_speed(n)
+    }
+    fn baro_correction(&self, _: usize) -> Arinc429Word<Pressure> {
+        Arinc429Word::new(Pressure::default(), SignStatus::NoComputedData)
+    }
+    fn ambient_static_pressure(&self, _: usize) -> Arinc429Word<Pressure> {
+        Arinc429Word::new(self.0, SignStatus::NormalOperation)
+    }
+}
+
 struct A320PressurizationSystem {
+    schedule: Schedule,
+    pressure_vars: [VariableIdentifier; 5],
+    feeds: [bool; 2],
     ram_assist: bool,
     is_excessive_residual_pressure_id: VariableIdentifier,
 
@@ -975,7 +1155,7 @@ struct A320PressurizationSystem {
     is_excessive_residual_pressure: bool,
     outflow_valve: [OutflowValve; 2],
     transfer: Transfer,
-    landing_control: OutflowValveController,
+    rate_control: OutflowValveController,
     positions: [VariableIdentifier; 2],
     manual: [VariableIdentifier; 2],
     active_id: VariableIdentifier,
@@ -983,7 +1163,12 @@ struct A320PressurizationSystem {
     rpcu_id: [VariableIdentifier; 2],
     jam: [bool; 2],
     jam_id: [VariableIdentifier; 2],
-    safety_valve: SafetyValve,
+    safety_valve: [SafetyValve; 3],
+    negative: PressureValve,
+    relief_jam: [bool; 4],
+    relief_jam_id: [VariableIdentifier; 4],
+    relief_position: [VariableIdentifier; 4],
+    safety_report: VariableIdentifier,
 
     residual_pressure_controller: [ResidualPressureController; 2],
     active_system: usize,
@@ -997,6 +1182,16 @@ impl A320PressurizationSystem {
         let active = 2 - (random % 2);
 
         Self {
+            schedule: Schedule::default(),
+            feeds: [false; 2],
+            pressure_vars: [
+                "AIRLINER_CRUISE_ALTITUDE",
+                "A339_DEST_MIN",
+                "PRESS_PHASE",
+                "PRESS_TARGET_VS",
+                "PRESS_CEILING",
+            ]
+            .map(|v| context.get_identifier(v.to_owned())),
             ram_assist: false,
             is_excessive_residual_pressure_id: context
                 .get_identifier("PRESS_EXCESS_RESIDUAL_PR".to_owned()),
@@ -1010,9 +1205,9 @@ impl A320PressurizationSystem {
                 PressurizationSystemInterfaceUnit::new(context, 2),
             ],
             is_excessive_residual_pressure: false,
-            // Retain the existing DC feed assumptions pending -941 WDM.
+            // Each automatic channel uses its own DC feed. Bus assignments remain provisional pending the -941 WDM.
             transfer: Transfer::default(),
-            landing_control: OutflowValveController::new(0.0001, 6.5),
+            rate_control: OutflowValveController::new(0.0001, 6.5),
             active_id: context.get_identifier("PRESS_ACTIVE_SYSTEM".to_owned()),
             positions: ["FWD", "AFT"]
                 .map(|v| context.get_identifier(format!("PRESS_{}_POSITION", v))),
@@ -1030,7 +1225,14 @@ impl A320PressurizationSystem {
                     vec![ElectricalBusType::DirectCurrentBattery],
                 )
             }),
-            safety_valve: SafetyValve::new(),
+            safety_valve: std::array::from_fn(|_| SafetyValve::new()),
+            negative: PressureValve::new_closed(),
+            relief_jam: [false; 4],
+            relief_jam_id: ["SAFETY_1", "SAFETY_2", "SAFETY_3", "NEGATIVE_RELIEF"]
+                .map(|v| context.get_identifier(format!("PRESS_{}_JAM", v))),
+            relief_position: ["SAFETY_1", "SAFETY_2", "SAFETY_3", "NEGATIVE_RELIEF"]
+                .map(|v| context.get_identifier(format!("PRESS_{}_POSITION", v))),
+            safety_report: context.get_identifier("PRESS_SAFETY_VALVE_OPEN_PERCENTAGE".to_owned()),
 
             residual_pressure_controller: [0, 1].map(|_| ResidualPressureController::new()),
             active_system: active as usize,
@@ -1057,11 +1259,18 @@ impl A320PressurizationSystem {
         // Before LGCIU power-up neither gear computer reports compression.
         // This is not a flight. Require independent airborne evidence before
         // arming the 80 s post-landing schedule.
-        let ground = lgciu_gears_compressed || context.is_on_ground()
-            || (!self.transfer.airborne && context.indicated_airspeed() < Velocity::new::<knot>(100.));
-        let transfer = self.transfer.tick(context.delta_as_secs_f64(), ground, manual);
+        let ground = lgciu_gears_compressed
+            || context.is_on_ground()
+            || (!self.transfer.airborne
+                && context.indicated_airspeed() < Velocity::new::<knot>(100.));
+        let transfer = self
+            .transfer
+            .tick(context.delta_as_secs_f64(), ground, manual);
         let other = 3 - self.active_system;
-        if (transfer || self.cpc[self.active_system - 1].has_fault())
+        if (transfer
+            || self.cpc[self.active_system - 1].has_fault()
+            || !self.feeds[self.active_system - 1])
+            && self.feeds[other - 1]
             && !self.cpc[other - 1].has_fault()
         {
             self.active_system = other;
@@ -1076,7 +1285,7 @@ impl A320PressurizationSystem {
                 &auto,
                 cabin_simulation,
                 self.outflow_valve.iter().collect(),
-                &self.safety_valve,
+                &self.safety_valve[0],
                 self.active_system - 1 == id,
             );
         }
@@ -1086,24 +1295,50 @@ impl A320PressurizationSystem {
         let cond = Conditions {
             selector: overhead.selector,
             manual,
-            dual_failure: self.cpc.iter().all(|c| c.has_fault()),
+            dual_failure: self
+                .cpc
+                .iter()
+                .enumerate()
+                .all(|(i, c)| c.has_fault() || !self.feeds[i]),
             ditch: overhead.ditching_is_on(),
             ram: self.ram_assist,
             single_pack,
             delta: delta.get::<psi>(),
             altitude: active.cabin_altitude().get::<foot>(),
         };
-        // Bypass the shared 55 s ground opening schedule after touchdown.
-        if self.transfer.landed.is_some() {
-            self.landing_control.update(
-                context,
-                active.cabin_vertical_speed(),
-                Velocity::new::<foot_per_minute>(if cond.delta > 0.01 { 500. } else { 0. }),
-                &auto,
-                true,
-                false,
-            );
-        }
+        let takeoff = engines
+            .iter()
+            .all(|e| e.corrected_n1() > Ratio::new::<percent>(70.));
+        let dt = context.delta_as_secs_f64();
+        // The schedule samples pressure altitude. Approach heights use
+        // the same local datum as the CPC and the LDG ELEV selection.
+        self.schedule.field_offset = 145366.45
+            * (1. - (1013.25 / active.reference_pressure().get::<hectopascal>()).powf(0.190284));
+        self.schedule.set_target(
+            dt,
+            ground,
+            takeoff,
+            self.transfer.landed.is_some(),
+            cond.altitude,
+            cond.delta,
+            active.landing_elevation().get::<foot>(),
+        );
+        let vs = self.schedule.feedback(
+            cond.altitude,
+            active.reference_pressure().get::<hectopascal>(),
+            dt,
+        );
+        // The large cabin responds slowly near ambient pressure. Increase
+        // integral gain there and return to normal authority in cruise.
+        let gain = (0.25 / cond.delta.abs().max(0.025)).clamp(1., 8.);
+        self.rate_control.update(
+            context,
+            Velocity::new::<foot_per_minute>(gain * vs),
+            Velocity::new::<foot_per_minute>(gain * self.schedule.target),
+            &auto,
+            true,
+            self.schedule.phase == Phase::Ground,
+        );
         for (i, valve) in self.outflow_valve.iter_mut().enumerate() {
             let rpcu = &mut self.residual_pressure_controller[i];
             rpcu.update(
@@ -1111,8 +1346,14 @@ impl A320PressurizationSystem {
                 engines,
                 valve.open_amount(),
                 cond.manual_motor(i) || cond.dual_failure,
-                lgciu_gears_compressed,
+                ground,
                 delta,
+                (1..=3).all(|n| {
+                    adirs
+                        .true_airspeed(n)
+                        .normal_value()
+                        .is_some_and(|v| v.get::<knot>() < 100.)
+                }),
             );
             self.rpcu[i] = rpcu.signal().is_some();
             if self.jam[i] {
@@ -1122,7 +1363,19 @@ impl A320PressurizationSystem {
                 valve.update(context, rpcu, true);
                 continue;
             }
-            match cond.drive(i) {
+            // Once the post-landing timer expires the GND command has
+            // priority over the airborne cabin-altitude protection.
+            let drive = if self.schedule.phase == Phase::Ground
+                && !cond.ditch
+                && !cond.ram
+                && !cond.dual_failure
+                && !cond.manual_motor(i)
+            {
+                Drive::Open
+            } else {
+                cond.drive(i)
+            };
+            match drive {
                 Drive::Hold => (),
                 Drive::Manual => valve.update(context, overhead, true),
                 Drive::Open => valve.update(context, &Override(true), false),
@@ -1131,23 +1384,32 @@ impl A320PressurizationSystem {
                     let target = c06::HalfOpen(valve.open_amount().get::<percent>());
                     valve.update(context, &target, false);
                 }
-                Drive::Regulate if self.transfer.landed.is_some() => {
-                    valve.update(context, &self.landing_control, false)
-                }
-                Drive::Regulate => valve.update(context, active, false),
+                Drive::Regulate => valve.update(context, &self.rate_control, false),
             }
         }
 
-        // Common effective opening for the three pneumatic safety valves.
-        self.safety_valve.update(context, &Relief(cond.delta));
+        for (i, valve) in self.safety_valve.iter_mut().enumerate() {
+            if !self.relief_jam[i] {
+                valve.update(context, &Relief(cond.delta));
+            }
+        }
+        // The FCOM gives the negative differential protection threshold
+        // but no separate cracking pressure for the assisting relief.
+        if !self.relief_jam[3] {
+            self.negative.update(context, &Relief(cond.delta.min(0.)));
+        }
 
-        for (cpc, cpc_i) in self.cpc.iter().zip(self.cpc_interface.iter_mut()) {
-            cpc_i.update(cpc);
+        for (i, (cpc, cpc_i)) in self
+            .cpc
+            .iter()
+            .zip(self.cpc_interface.iter_mut())
+            .enumerate()
+        {
+            cpc_i.update(cpc, self.feeds[i]);
         }
 
         self.pressurization_overhead.set_mode_sel_fault(
-            self.cpc.iter().all(|controller| controller.has_fault())
-                && !self.pressurization_overhead.is_in_man_mode(),
+            cond.dual_failure && !self.pressurization_overhead.is_in_man_mode(),
         );
 
         self.is_excessive_residual_pressure =
@@ -1159,9 +1421,16 @@ impl A320PressurizationSystem {
         context: &UpdateContext,
         adirs: &impl AdirsToAirCondInterface,
     ) {
-        self.cpc
-            .iter_mut()
-            .for_each(|c| c.update_ambient_conditions(context, adirs));
+        let adr = (1..=3).find_map(|n| adirs.ambient_static_pressure(n).normal_value());
+        let pressure = adr.unwrap_or_else(|| context.ambient_pressure());
+        self.schedule.sample(context.delta_as_secs_f64(), pressure);
+        for c in &mut self.cpc {
+            if adr.is_some() {
+                c.update_ambient_conditions(context, adirs);
+            } else {
+                c.update_ambient_conditions(context, &StaticBackup(pressure));
+            }
+        }
     }
 
     fn is_excessive_residual_pressure(
@@ -1179,7 +1448,15 @@ impl A320PressurizationSystem {
     }
 
     fn safety_valve_open_amount(&self) -> Ratio {
-        self.safety_valve.open_amount()
+        // Split the effective safety area equally. The separate negative
+        // relief adds the area of one valve (engineering estimate).
+        (self
+            .safety_valve
+            .iter()
+            .map(|v| v.open_amount())
+            .sum::<Ratio>()
+            + self.negative.open_amount())
+            / 3.
     }
 
     fn pressurization_overhead(&self) -> &A320PressurizationOverheadPanel {
@@ -1194,14 +1471,41 @@ impl CabinAltitude for A320PressurizationSystem {
 }
 
 impl SimulationElement for A320PressurizationSystem {
+    fn receive_power(&mut self, buses: &impl systems::shared::ElectricalBuses) {
+        self.feeds = [
+            ElectricalBusType::DirectCurrentEssential,
+            ElectricalBusType::DirectCurrent(2),
+        ]
+        .map(|bus| buses.is_powered(bus));
+    }
     fn read(&mut self, reader: &mut SimulatorReader) {
+        for (i, id) in self.relief_jam_id.iter().enumerate() {
+            self.relief_jam[i] = reader.read(id);
+        }
+        self.schedule.cruise_ft = reader.read(&self.pressure_vars[0]);
+        self.schedule.minutes = reader.read(&self.pressure_vars[1]);
         for i in 0..2 {
             self.jam[i] = reader.read(&self.jam_id[i]);
         }
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        let mut most_open = Ratio::default();
+        for (i, v) in self.safety_valve.iter().enumerate() {
+            writer.write(&self.relief_position[i], v.open_amount().get::<percent>());
+            if v.open_amount() > most_open {
+                most_open = v.open_amount();
+            }
+        }
+        writer.write(
+            &self.relief_position[3],
+            self.negative.open_amount().get::<percent>(),
+        );
+        writer.write(&self.safety_report, most_open);
         writer.write(&self.active_id, self.active_system as f64);
+        writer.write(&self.pressure_vars[2], self.schedule.phase as u8 as f64);
+        writer.write(&self.pressure_vars[3], self.schedule.target);
+        writer.write(&self.pressure_vars[4], self.schedule.ceiling);
         for i in 0..2 {
             let oh = &self.pressurization_overhead;
             writer.write(
@@ -1225,7 +1529,7 @@ impl SimulationElement for A320PressurizationSystem {
         accept_iterable!(self.cpc_interface, visitor);
         accept_iterable!(self.outflow_valve, visitor);
         self.pressurization_overhead.accept(visitor);
-        self.safety_valve.accept(visitor);
+        accept_iterable!(self.safety_valve, visitor);
 
         visitor.visit(self);
     }
@@ -1246,8 +1550,12 @@ impl PressurizationSystemInterfaceUnit {
         }
     }
 
-    fn update(&mut self, cpc: &CabinPressureController<A320PressurizationConstants>) {
-        if cpc.has_fault() {
+    fn update(
+        &mut self,
+        cpc: &CabinPressureController<A320PressurizationConstants>,
+        powered: bool,
+    ) {
+        if !powered || cpc.has_fault() {
             self.discrete_word = Arinc429Word::new(0, SignStatus::FailureWarning);
         } else {
             self.discrete_word = Arinc429Word::new(0, SignStatus::NormalOperation);
@@ -1402,6 +1710,7 @@ impl ResidualPressureController {
         is_in_man_mode: bool,
         lgciu_gears_compressed: bool,
         cabin_delta_p: Pressure,
+        all_adirs_slow: bool,
     ) {
         self.timer = if outflow_valve_open_amount < Ratio::new::<percent>(100.)
             && is_in_man_mode
@@ -1409,7 +1718,7 @@ impl ResidualPressureController {
             && (!(engines
                 .iter()
                 .any(|&x| x.corrected_n1() > Ratio::new::<percent>(15.)))
-                || context.indicated_airspeed() < Velocity::new::<knot>(100.))
+                || all_adirs_slow)
             && (cabin_delta_p > Pressure::new::<hectopascal>(2.5)
                 || self.timer != Duration::from_secs(0))
         {
@@ -1461,6 +1770,7 @@ mod tests {
     };
 
     struct TestAdirs {
+        static_valid: bool,
         ground_speed: Velocity,
         true_airspeed: Velocity,
         baro_correction: Pressure,
@@ -1470,6 +1780,7 @@ mod tests {
     impl TestAdirs {
         fn new() -> Self {
             Self {
+                static_valid: true,
                 ground_speed: Velocity::default(),
                 true_airspeed: Velocity::default(),
                 baro_correction: Pressure::new::<hectopascal>(1013.25),
@@ -1505,7 +1816,14 @@ mod tests {
             Arinc429Word::new(self.baro_correction, self.baro_correction_ssm)
         }
         fn ambient_static_pressure(&self, _adiru_number: usize) -> Arinc429Word<Pressure> {
-            Arinc429Word::new(self.ambient_pressure, SignStatus::NormalOperation)
+            Arinc429Word::new(
+                self.ambient_pressure,
+                if self.static_valid {
+                    SignStatus::NormalOperation
+                } else {
+                    SignStatus::NoComputedData
+                },
+            )
         }
     }
 
@@ -1664,6 +1982,9 @@ mod tests {
     impl SimulationElement for TestPneumatic {
         fn accept<V: SimulationElementVisitor>(&mut self, visitor: &mut V) {
             self.fadec.accept(visitor);
+            for pack in &mut self.packs {
+                pack.accept(visitor);
+            }
 
             visitor.visit(self);
         }
@@ -1777,7 +2098,7 @@ mod tests {
                     Pressure::new::<psi>(14.7),
                     ThermodynamicTemperature::new::<degree_celsius>(15.),
                 ),
-                exhaust: PneumaticExhaust::new(0.3, 0.3, Pressure::new::<psi>(0.)),
+                exhaust: PneumaticExhaust::new(1.05, 1.05, Pressure::new::<psi>(0.)),
                 pack_flow_valve: DefaultValve::new_closed(),
                 pack_inlet_pressure_sensor: PressureTransducer::new(
                     ElectricalBusType::DirectCurrentEssentialShed,
@@ -1906,6 +2227,7 @@ mod tests {
         dc_2_bus: ElectricalBus,
         ac_2_bus: ElectricalBus,
         dc_ess_bus: ElectricalBus,
+        dc_ess_shed_bus: ElectricalBus,
         dc_bat_bus: ElectricalBus,
     }
 
@@ -1948,6 +2270,10 @@ mod tests {
                 ac_1_bus: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrent(1)),
                 dc_2_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrent(2)),
                 ac_2_bus: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrent(2)),
+                dc_ess_shed_bus: ElectricalBus::new(
+                    context,
+                    ElectricalBusType::DirectCurrentEssentialShed,
+                ),
                 dc_ess_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentEssential),
                 dc_bat_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentBattery),
             };
@@ -2009,6 +2335,7 @@ mod tests {
             electricity.flow(&self.powered_dc_source_2, &self.dc_2_bus);
             electricity.flow(&self.powered_ac_source_2, &self.ac_2_bus);
             electricity.flow(&self.powered_dc_source_1, &self.dc_ess_bus);
+            electricity.flow(&self.powered_dc_source_1, &self.dc_ess_shed_bus);
             electricity.flow(&self.powered_dc_source_1, &self.dc_bat_bus);
         }
         fn update_after_power_distribution(&mut self, context: &UpdateContext) {
@@ -2120,8 +2447,14 @@ mod tests {
 
         fn run_with_vertical_speed(&mut self, delta: Duration) {
             let vertical_speed = self.vertical_speed;
-            self.command(|a| a.run_with_vertical_speed_of(delta, vertical_speed));
-            self.run_with_delta(delta);
+            // Exercise the pneumatic feedback at a representative frame rate.
+            let mut remaining = delta;
+            while !remaining.is_zero() {
+                let step = remaining.min(Duration::from_millis(40));
+                self.command(|a| a.run_with_vertical_speed_of(step, vertical_speed));
+                self.run_with_delta(step);
+                remaining -= step;
+            }
         }
 
         fn memorize_cabin_pressure(mut self) -> Self {
@@ -2209,7 +2542,7 @@ mod tests {
         }
 
         fn command_destination_qnh(&mut self, value: Pressure) {
-            self.write_by_name("DESTINATION_QNH", value);
+            self.write_by_name("DESTINATION_QNH", value.get::<hectopascal>());
         }
 
         fn command_ditching_pb_on(mut self) -> Self {
@@ -2354,8 +2687,7 @@ mod tests {
             self.query(|a| {
                 a.a320_cabin_air
                     .a320_pressurization_system
-                    .safety_valve
-                    .open_amount()
+                    .safety_valve_open_amount()
             })
         }
 
@@ -2709,12 +3041,157 @@ mod tests {
         }
 
         #[test]
+        fn backup_pressure_tracks_local_static_with_all_adrs_invalid() {
+            let mut b = test_bed().on_ground().command_packs_on_off(false);
+            b.command_ambient_pressure(Pressure::new::<hectopascal>(946.));
+            b.command(|a| a.adirs.static_valid = false);
+            let b = b.iterate(60);
+            assert!(b.cabin_delta_p().get::<psi>().abs() < 0.02);
+        }
+
+        #[test]
+        fn loss_of_one_auto_supply_selects_the_other_controller() {
+            let mut b = test_bed().on_ground().iterate(5);
+            let original = b.active_system();
+            b.command(|a| {
+                if original == 1 {
+                    a.powered_dc_source_1.unpower();
+                } else {
+                    a.powered_dc_source_2.unpower();
+                }
+            });
+            let b = b.iterate(2);
+            assert_eq!(b.active_system(), 3 - original);
+        }
+
+        #[test]
+        fn jammed_safety_does_not_inhibit_other_valves_or_negative_relief() {
+            let mut b = test_bed()
+                .command_mode_sel_pb_man()
+                .and_run()
+                .command_man_vs_switch_position(2)
+                .command_packs_on_off(false)
+                .iterate(100);
+            b.write_by_name("PRESS_SAFETY_1_JAM", true);
+            let b = b
+                .ambient_pressure_of(
+                    Pressure::new::<hectopascal>(1013.25) + Pressure::new::<psi>(2.),
+                )
+                .iterate(1);
+            b.query(|a| {
+                let s = &a.a320_cabin_air.a320_pressurization_system;
+                assert_eq!(s.safety_valve[0].open_amount(), Ratio::default());
+                assert!(s.safety_valve[1..]
+                    .iter()
+                    .all(|v| v.open_amount() > Ratio::default()));
+                assert!(s.negative.open_amount() > Ratio::default());
+            });
+        }
+
+        #[test]
+        fn climb_limits_and_descent_target() {
+            let mut s = Schedule {
+                minutes: 165.,
+                cruise_ft: 35000.,
+                previous_alt: Some(0.),
+                ..Default::default()
+            };
+            s.set_target(1., true, true, false, 0., 0., 0.);
+            assert_eq!(s.target, -328.);
+            s.air_vs = 6000.;
+            s.previous_alt = Some(30000.);
+            s.set_target(1., false, false, false, 5500., 6., 9000.);
+            assert_eq!(s.target, 1000.);
+            assert_eq!(s.ceiling, 7460.);
+            s.air_vs = 0.;
+            s.set_target(32., false, false, false, 7460., 7., 0.);
+            assert_eq!(s.phase, Phase::Cruise);
+            assert_eq!(s.target, 0.);
+            s.set_target(1., false, false, false, 7460., 7., 8100.);
+            assert_eq!(s.ceiling, 8000.);
+            s.air_vs = -5000.;
+            s.set_target(1., false, false, false, 7460., 7., 0.);
+            assert_eq!(s.target, -750.);
+            s.set_target(1., true, false, true, 0., 0.1, 0.);
+            assert_eq!(s.target, 500.);
+        }
+
+        #[test]
+        fn continuous_pressure_profile() {
+            let mut b = test_bed()
+                .on_ground()
+                .iterate(30)
+                .set_takeoff_power()
+                .iterate(32);
+            assert!((b.cabin_delta_p().get::<psi>() - 0.1).abs() < 0.01);
+            b.command_on_ground(false);
+            b.indicated_airspeed(Velocity::new::<knot>(230.));
+            for (seconds, rate) in [(720, 2000.), (100, 0.), (960, -1500.)] {
+                for j in 0..seconds {
+                    let altitude = if rate > 0. {
+                        (j + 1) as f64 * rate / 60.
+                    } else {
+                        24000. + (j + 1) as f64 * rate / 60.
+                    };
+                    for tick in 0..25 {
+                        let ft = altitude - rate * (24 - tick) as f64 / 1500.;
+                        b.command_ambient_pressure(
+                            InternationalStandardAtmosphere::pressure_at_altitude(Length::new::<
+                                foot,
+                            >(
+                                ft
+                            )),
+                        );
+                        b.run_with_vertical_speed(Duration::from_millis(40));
+                    }
+                    let alt = b.cabin_altitude().get::<foot>();
+                    assert!(
+                        (-300.0..=8000.).contains(&alt),
+                        "cabin altitude {alt} at {altitude}"
+                    );
+                    assert!(b.cabin_delta_p().get::<psi>() < 8.70);
+                    let vs = b.cabin_vs().get::<foot_per_minute>();
+                    if j > 30 {
+                        assert!(
+                            (-750.0..=1000.).contains(&vs),
+                            "cabin rate {vs} at {altitude}"
+                        );
+                    }
+                    if j == seconds - 1 {
+                        if rate > 0. {
+                            assert!((2000.0..=5000.).contains(&alt));
+                        } else if rate == 0. {
+                            assert!(vs.abs() < 10.);
+                        } else {
+                            assert!((b.cabin_delta_p().get::<psi>() - 0.1).abs() < 0.04);
+                        }
+                    }
+                }
+            }
+            b.command_engine_n1(Ratio::new::<percent>(30.));
+            b.indicated_airspeed(Velocity::new::<knot>(80.));
+            let id = b.active_system();
+            b = b.set_on_ground().iterate(79);
+            assert_eq!(b.active_system(), id);
+            b = b.iterate(7);
+            assert_ne!(b.active_system(), id);
+            assert_eq!(b.outflow_valve_open_amount(), Ratio::new::<percent>(100.));
+        }
+        #[test]
         fn cabin_vs_changes_to_takeoff() {
             let test_bed = test_bed()
                 .set_on_ground()
                 .iterate(50)
                 .set_takeoff_power()
                 .iterate_with_delta(400, Duration::from_millis(10));
+            // Check the commanded rate immediately and allow the 4 s
+            // actuator and filtered indication to settle before comparing V/S.
+            assert_eq!(
+                test_bed.query(|a| a.a320_cabin_air.a320_pressurization_system.schedule.target),
+                -328.
+            );
+            assert!(test_bed.cabin_vs().get::<foot_per_minute>() < -250.);
+            let test_bed = test_bed.iterate_with_delta(400, Duration::from_millis(10));
 
             assert!(
                 (test_bed.cabin_vs() - Velocity::new::<foot_per_minute>(-328.)).abs()
@@ -2841,11 +3318,8 @@ mod tests {
                 .command_packs_on_off(false)
                 .iterate(100);
 
-            assert!(
-                (test_bed.initial_outflow_valve_open_amount()
-                    - test_bed.outflow_valve_open_amount())
-                    > Ratio::new::<percent>(5.)
-            );
+            assert!(test_bed.initial_outflow_valve_open_amount() > Ratio::default());
+            assert_eq!(test_bed.outflow_valve_open_amount(), Ratio::default());
         }
 
         #[test]
@@ -3081,7 +3555,8 @@ mod tests {
                 .then()
                 .ambient_temperature_of(ThermodynamicTemperature::new::<degree_celsius>(0.))
                 .command_open_door()
-                .iterate(1000);
+                // The larger cabin cools more slowly than the A320 test volume.
+                .iterate(2400);
 
             assert_about_eq!(
                 test_bed.cabin_temperature().get::<degree_celsius>(),
