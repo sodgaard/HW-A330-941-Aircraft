@@ -13,6 +13,8 @@ export const FuelPage = () => {
   const [tankLeftOuter] = useSimVar('FUEL TANK LEFT AUX QUANTITY', 'gallons', 500);
   const [tankLeftInner] = useSimVar('FUEL TANK LEFT MAIN QUANTITY', 'gallons', 500);
   const [tankCenter] = useSimVar('FUEL TANK CENTER QUANTITY', 'gallons', 500);
+  const [trimFlow] = useSimVar('L:A32NX_A339_TRIM_TO_CENTER_GPS', 'number', 250);
+  const [tankTrim] = useSimVar('FUELSYSTEM TANK QUANTITY:6', 'gallons', 500);
   const [tankRightInner] = useSimVar('FUEL TANK RIGHT MAIN QUANTITY', 'gallons', 500);
   const [tankRightOuter] = useSimVar('FUEL TANK RIGHT AUX QUANTITY', 'gallons', 500);
   const [leftOuterInnerValve] = useSimVar('FUELSYSTEM VALVE OPEN:4', 'bool', 500);
@@ -168,6 +170,16 @@ export const FuelPage = () => {
           °C
         </text>
       </>
+
+      {/* DSC-28-20. Quantity only until trim valve and pump feedback are available. */}
+      <g>
+        {trimFlow > 0 && <path d="M296 386 V367 H289 L300 350 L311 367 H304 V386 Z" fill="green" className="Green" />}
+        <text className="White" x={300} y={408} textAnchor="middle">TRIM</text>
+        <path className="FlowShape" d="M240 419 H360 L347 455 H253 Z" />
+        <text className="TankQuantity" x={332} y={446}>
+          {fuelInTanksForDisplay(tankTrim, useMetric, fuelWeightPerGallon)}
+        </text>
+      </g>
 
       {/* F. FLOW */}
       <FuelFlow useMetric={useMetric} />

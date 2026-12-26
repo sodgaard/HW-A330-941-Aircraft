@@ -21,12 +21,13 @@ export class A32NX_Refuel {
     const totalFuelGallons = 36743;
     const fuelWeight = SimVar.GetSimVarValue('FUEL WEIGHT PER GALLON', 'kilograms');
     const centerCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons');
+    const trimCurrentSimVar = SimVar.GetSimVarValue('FUELSYSTEM TANK QUANTITY:6', 'Gallons');
     const LInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons');
     const LOutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons');
     const RInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons');
     const ROutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons');
     const total = Math.round(
-      Math.max(LInnCurrentSimVar + LOutCurrentSimVar + RInnCurrentSimVar + ROutCurrentSimVar + centerCurrentSimVar, 0),
+      Math.max(LInnCurrentSimVar + LOutCurrentSimVar + RInnCurrentSimVar + ROutCurrentSimVar + centerCurrentSimVar + trimCurrentSimVar, 0),
     );
     const totalConverted = Math.round(NXUnits.kgToUser(total * fuelWeight));
     SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
@@ -34,6 +35,7 @@ export class A32NX_Refuel {
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED', 'Number', totalConverted); // TODO this looks sus... should not be user units in simvars
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED_PERCENT', 'Number', Math.round((total / totalFuelGallons) * 100));
     SimVar.SetSimVarValue('L:A32NX_FUEL_CENTER_DESIRED', 'Number', centerCurrentSimVar);
+    SimVar.SetSimVarValue('L:A32NX_FUEL_TRIM_DESIRED', 'Number', trimCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_LEFT_MAIN_DESIRED', 'Number', LInnCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_LEFT_AUX_DESIRED', 'Number', LOutCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_RIGHT_MAIN_DESIRED', 'Number', RInnCurrentSimVar);
@@ -65,27 +67,32 @@ export class A32NX_Refuel {
       }
     }
     const centerTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_CENTER_DESIRED', 'Number');
+    const trimTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_TRIM_DESIRED', 'Number');
     const LInnTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_LEFT_MAIN_DESIRED', 'Number');
     const LOutTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_LEFT_AUX_DESIRED', 'Number');
     const RInnTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_RIGHT_MAIN_DESIRED', 'Number');
     const ROutTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_RIGHT_AUX_DESIRED', 'Number');
     const centerCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons');
+    const trimCurrentSimVar = SimVar.GetSimVarValue('FUELSYSTEM TANK QUANTITY:6', 'Gallons');
     const LInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons');
     const LOutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons');
     const RInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons');
     const ROutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons');
     let centerCurrent = centerCurrentSimVar;
+    let trimCurrent = trimCurrentSimVar;
     let LInnCurrent = LInnCurrentSimVar;
     let LOutCurrent = LOutCurrentSimVar;
     let RInnCurrent = RInnCurrentSimVar;
     let ROutCurrent = ROutCurrentSimVar;
     const centerTarget = centerTargetSimVar;
+    const trimTarget = trimTargetSimVar;
     const LInnTarget = LInnTargetSimVar;
     const LOutTarget = LOutTargetSimVar;
     const RInnTarget = RInnTargetSimVar;
     const ROutTarget = ROutTargetSimVar;
     if (refuelRate === RefuelRateNumeric.INSTANT) {
       SimVar.SetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons', centerTarget);
+      SimVar.SetSimVarValue('FUELSYSTEM TANK QUANTITY:6', 'Gallons', trimTarget);
       SimVar.SetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons', LInnTarget);
       SimVar.SetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons', LOutTarget);
       SimVar.SetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons', RInnTarget);
@@ -96,6 +103,13 @@ export class A32NX_Refuel {
         multiplier = 5;
       }
       multiplier *= _deltaTime / 1000;
+      // Meter the trim tank separately. Do not spend the same flow budget twice.
+      if (Math.abs(trimTarget - trimCurrent) > 0.001) {
+        const step = this.refuelTank(multiplier) * CENTER_MODIFIER;
+        trimCurrent += Math.min(step, Math.max(-step, trimTarget - trimCurrent));
+        SimVar.SetSimVarValue('FUELSYSTEM TANK QUANTITY:6', 'Gallons', trimCurrent);
+        return;
+      }
       //DEFUELING (center tank first, then main, then aux)
       if (centerCurrent > centerTarget) {
         centerCurrent += this.defuelTank(multiplier) * CENTER_MODIFIER;
@@ -175,6 +189,7 @@ export class A32NX_Refuel {
     }
 
     if (
+      Math.abs(trimCurrent - trimTarget) < 0.01 &&
       parseInt(centerCurrent) === parseInt(centerTarget) &&
       parseInt(LInnCurrent) === parseInt(LInnTarget) &&
       parseInt(LOutCurrent) === parseInt(LOutTarget) &&

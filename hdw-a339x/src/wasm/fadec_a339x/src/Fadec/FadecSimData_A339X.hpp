@@ -55,11 +55,13 @@ class FadecSimData_A339X {
 
   struct FuelTankData {
     FLOAT64 fuelCenter;    // Gallons
+    FLOAT64 fuelTrim;    // Gallons
     FLOAT64 fuelLeftAux;   // Gallons
     FLOAT64 fuelRightAux;  // Gallons
   };
   DataDefinitionVector fuelCandAuxDataDef = {
       {"FUEL TANK CENTER QUANTITY",    0, UNITS.Gallons}, //
+      {"FUELSYSTEM TANK QUANTITY",    6, UNITS.Gallons}, //
       {"FUEL TANK LEFT AUX QUANTITY",  0, UNITS.Gallons}, //
       {"FUEL TANK RIGHT AUX QUANTITY", 0, UNITS.Gallons}  //
   };
@@ -110,6 +112,7 @@ class FadecSimData_A339X {
     FLOAT64 fuelPump1[2];              // Number
     FLOAT64 fuelPump2[2];              // Number
     FLOAT64 fuelTankQuantityCenter;    // Gallons
+    FLOAT64 fuelTankQuantityTrim;    // Gallons
     FLOAT64 fuelTankQuantityLeft;      // Gallons
     FLOAT64 fuelTankQuantityLeftAux;   // Gallons
     FLOAT64 fuelTankQuantityRight;     // Gallons
@@ -145,6 +148,7 @@ class FadecSimData_A339X {
       {"FUELSYSTEM PUMP ACTIVE",       5,  UNITS.Number   }, // fuelPump2[0]
       {"FUELSYSTEM PUMP ACTIVE",       6,  UNITS.Number   }, // fuelPump2[1]
       {"FUELSYSTEM TANK QUANTITY",     1,  UNITS.Gallons  }, // fuelTankQuantityCenter
+      {"FUELSYSTEM TANK QUANTITY",     6,  UNITS.Gallons  }, // fuelTankQuantityTrim
       {"FUELSYSTEM TANK QUANTITY",     2,  UNITS.Gallons  }, // fuelTankQuantityLeft
       {"FUELSYSTEM TANK QUANTITY",     4,  UNITS.Gallons  }, // fuelTankQuantityLeftAux
       {"FUELSYSTEM TANK QUANTITY",     3,  UNITS.Gallons  }, // fuelTankQuantityRight
@@ -209,6 +213,10 @@ class FadecSimData_A339X {
   NamedVariablePtr fuelAuxLeftPre;   // Pounds
   NamedVariablePtr fuelAuxRightPre;  // Pounds
   NamedVariablePtr fuelCenterPre;    // Pounds
+  NamedVariablePtr trimManualFwd;
+  NamedVariablePtr trimFwdFlow;
+  NamedVariablePtr trimAC;
+  NamedVariablePtr fuelTrimPre;    // Pounds
   NamedVariablePtr fuelLeftPre;      // Pounds
   NamedVariablePtr fuelPumpState[2];
   NamedVariablePtr fuelRightPre;
@@ -345,6 +353,10 @@ class FadecSimData_A339X {
     fuelAuxLeftPre   = dm->make_named_var("A32NX_FUEL_AUX_LEFT_PRE", UNITS.Number, AUTO_READ_WRITE);
     fuelAuxRightPre  = dm->make_named_var("A32NX_FUEL_AUX_RIGHT_PRE", UNITS.Number, AUTO_READ_WRITE);
     fuelCenterPre    = dm->make_named_var("A32NX_FUEL_CENTER_PRE", UNITS.Number, AUTO_READ_WRITE);
+    trimManualFwd = dm->make_named_var("A32NX_A339_T_TANK_FWD", UNITS.Number, AUTO_READ);
+    trimAC = dm->make_named_var("A32NX_ELEC_AC_1_BUS_IS_POWERED", UNITS.Number, AUTO_READ);
+    trimFwdFlow = dm->make_named_var("A32NX_A339_TRIM_TO_CENTER_GPS", UNITS.Number, AUTO_WRITE);
+    fuelTrimPre    = dm->make_named_var("A32NX_FUEL_TRIM_PRE", UNITS.Number, AUTO_READ_WRITE);
     fuelLeftPre      = dm->make_named_var("A32NX_FUEL_LEFT_PRE", UNITS.Number, AUTO_READ_WRITE);
     fuelPumpState[L] = dm->make_named_var("A32NX_PUMP_STATE:1", UNITS.Number, AUTO_READ_WRITE);
     fuelPumpState[R] = dm->make_named_var("A32NX_PUMP_STATE:2", UNITS.Number, AUTO_READ_WRITE);
@@ -400,6 +412,7 @@ class FadecSimData_A339X {
     fuelAuxLeftPre->setAndWriteToSim(0);
     fuelAuxRightPre->setAndWriteToSim(0);
     fuelCenterPre->setAndWriteToSim(0);
+    fuelTrimPre->setAndWriteToSim(0);
     fuelLeftPre->setAndWriteToSim(0);
     fuelPumpState[L]->setAndWriteToSim(0);
     fuelPumpState[R]->setAndWriteToSim(0);

@@ -98,6 +98,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [OUTER_CELL_GALLONS] = useSimVar('FUEL TANK LEFT AUX CAPACITY', 'Gallons', 1_000);
   const [INNER_CELL_GALLONS] = useSimVar('FUEL TANK LEFT MAIN CAPACITY', 'Gallons', 1_000);
   const [CENTER_TANK_GALLONS] = useSimVar('FUEL TANK CENTER CAPACITY', 'Gallons', 1_000);
+  const TRIM_CAPACITY = 1646;
 
   const wingTotalRefuelTimeSeconds = 1300;
   const CenterTotalRefuelTimeSeconds = 1200;
@@ -108,7 +109,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const innerCell = () => INNER_CELL_GALLONS * galToKg * convertUnit;
   const innerCells = () => innerCell() * 2;
   const centerTank = () => CENTER_TANK_GALLONS * galToKg * convertUnit;
-  const totalFuel = () => centerTank() + innerCells() + outerCells();
+  const totalFuel = () => centerTank() + innerCells() + outerCells() + TRIM_CAPACITY * galToKg * convertUnit;
   const [eng1Running] = useSimVar('ENG COMBUSTION:1', 'Bool', 1_000);
   const [eng2Running] = useSimVar('ENG COMBUSTION:2', 'Bool', 1_000);
   const [refuelRate, setRefuelRate] = usePersistentProperty('REFUEL_RATE_SETTING');
@@ -122,6 +123,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [RInnTarget, setRInnTarget] = useSimVar('L:A32NX_FUEL_RIGHT_MAIN_DESIRED', 'Number');
   const [ROutTarget, setROutTarget] = useSimVar('L:A32NX_FUEL_RIGHT_AUX_DESIRED', 'Number');
   const [centerCurrent] = useSimVar('FUEL TANK CENTER QUANTITY', 'Gallons', 1_000);
+  const [trimTarget, setTrimTarget] = useSimVar('L:A32NX_FUEL_TRIM_DESIRED', 'Number');
+  const [trimCurrent] = useSimVar('FUELSYSTEM TANK QUANTITY:6', 'Gallons', 1_000);
   const [LInnCurrent] = useSimVar('FUEL TANK LEFT MAIN QUANTITY', 'Gallons', 1_000);
   const [LOutCurrent] = useSimVar('FUEL TANK LEFT AUX QUANTITY', 'Gallons', 1_000);
   const [RInnCurrent] = useSimVar('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons', 1_000);
@@ -180,7 +183,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const targetWingFuel = () => round(Math.max(LInnTarget + LOutTarget + RInnTarget + ROutTarget, 0));
   const convertToGallon = (curr: number) => curr * (1 / convertUnit) * (1 / galToKg);
   const totalCurrentGallon = () =>
-    round(Math.max(LInnCurrent + LOutCurrent + RInnCurrent + ROutCurrent + centerCurrent, 0));
+    round(Math.max(LInnCurrent + LOutCurrent + RInnCurrent + ROutCurrent + centerCurrent + trimCurrent, 0));
 
   const totalCurrent = () => {
     if (round(totalTarget) === totalCurrentGallon()) {
@@ -225,6 +228,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
     RInnCurrent,
     ROutCurrent,
     centerCurrent,
+    trimCurrent,
     refuelStartedByUser,
     gsxFuelSyncEnabled,
     gsxRefuelState,
@@ -242,7 +246,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
       }
     }
     return 'text-theme-accent';
-  }, [totalTarget, LInnCurrent, LOutCurrent, RInnCurrent, ROutCurrent, centerCurrent, refuelStartedByUser]);
+  }, [totalTarget, LInnCurrent, LOutCurrent, RInnCurrent, ROutCurrent, centerCurrent, trimCurrent, refuelStartedByUser]);
 
   const formatRefuelRateStatusClass = useCallback(
     (rate) => {
@@ -277,72 +281,29 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const setDesiredFuel = (fuel: number) => {
-  	let remainingFuel = fuel;
-
-    // DSC-28-10-110-00001467.0040001
-    // Source FCOM: A330 GENERAL - REFUEL DISTRIBUTION
-    // STEP 1: Fill each INNER cell up to 1480 gallons
-    // ------------------------------------------------
-    const firstInnerLimit = 1480;
-    // Each side can get up to 1480, so let's see how much we can allocate per side:
-    const firstInnerAllocation = Math.min(firstInnerLimit, remainingFuel / 2);
-    setLInnTarget(firstInnerAllocation);
-    setRInnTarget(firstInnerAllocation);
-
-		// Subtract what we allocated to both sides:
-    remainingFuel -= firstInnerAllocation * 2;
-    if (remainingFuel <= 0) {
-      // If we've used all fuel before outer or center, set everything else to 0
-      setLOutTarget(0);
-      setROutTarget(0);
-      setCenterTarget(0);
-      return;
-    }
-
-    // STEP 2: Fill each OUTER tank up to 964 gallons
-    // ------------------------------------------------
-    const outerLimit = OUTER_CELL_GALLONS;
-    const outerAllocation = Math.min(outerLimit, remainingFuel / 2);
-    setLOutTarget(outerAllocation);
-    setROutTarget(outerAllocation);
-
-    remainingFuel -= outerAllocation * 2;
-    if (remainingFuel <= 0) {
-      // If we've used all fuel, set the center to 0
-      setCenterTarget(0);
-      return;
-    }
-
-    // STEP 3: Return to INNER cell and fill up to 11095 gallons each
-    // ------------------------------------------------
-    // We've already put `firstInnerLimit` into each side. Each side can now get up to (11095 - 1480) more.
-    const secondInnerLimit = INNER_CELL_GALLONS - firstInnerLimit; // i.e. 11095 - 1480 = 9615
-    const secondInnerAllocation = Math.min(secondInnerLimit, remainingFuel / 2);
-
-    // The new total in each inner cell is what we already put in plus this new allocation
-    const finalInnerCell = firstInnerLimit + secondInnerAllocation;
-    setLInnTarget(finalInnerCell);
-    setRInnTarget(finalInnerCell);
-
-    remainingFuel -= secondInnerAllocation * 2;
-    if (remainingFuel <= 0) {
-      // No fuel left for center tank
-      setCenterTarget(0);
-      return;
-    }
-
-    // STEP 4: Fill the CENTER tank up to 12625 gallons
-    // ------------------------------------------------
-    const centerAllocation = Math.min(CENTER_TANK_GALLONS, remainingFuel);
-    setCenterTarget(centerAllocation);
-
-    remainingFuel -= centerAllocation;
-
-    // If there is still leftover (remainingFuel > 0), you may want to decide what to do:
-    // either ignore it, or log a warning, etc.
-    if (remainingFuel > 0) {
-      console.log(`Warning: Fuel remaining (${remainingFuel} gallons) beyond maximum tank capacities`);
-    }
+    // DSC-28-10-110, RP-C3900 group. The intermediate curve is an estimate,
+    // constrained by the 23,900 kg threshold and the 100 t loading example.
+    if (!(galToKg > 0) || !(TOTAL_FUEL_GALLONS > 0)) return;
+    const total = Math.min(TOTAL_FUEL_GALLONS, Math.max(0, fuel));
+    const kg = total * galToKg;
+    const trimAt100 = Math.min(TRIM_CAPACITY, 3800 / galToKg);
+    const fraction = Math.max(0, Math.min(1, (kg - 23900) / (100000 - 23900)));
+    const upper = Math.max(0, Math.min(1, (kg - 100000) / Math.max(1, TOTAL_FUEL_GALLONS * galToKg - 100000)));
+    const wingCapacity = 2 * (OUTER_CELL_GALLONS + INNER_CELL_GALLONS);
+    const trim = Math.min(TRIM_CAPACITY, Math.max(total - wingCapacity - CENTER_TANK_GALLONS,
+      fraction * trimAt100 + upper * (TRIM_CAPACITY - trimAt100)));
+    const remaining = total - trim;
+    const outer = Math.min(OUTER_CELL_GALLONS, Math.max(0, remaining / 2 - 1480));
+    const inboard = remaining - 2 * outer;
+    const innerAt100 = Math.min(INNER_CELL_GALLONS, 32200 / galToKg);
+    const innerLimit = innerAt100 + upper * (INNER_CELL_GALLONS - innerAt100);
+    const inner = Math.min(inboard / 2, Math.max(innerLimit, (inboard - CENTER_TANK_GALLONS) / 2));
+    setTrimTarget(trim);
+    setLOutTarget(outer);
+    setROutTarget(outer);
+    setLInnTarget(inner);
+    setRInnTarget(inner);
+    setCenterTarget(Math.max(0, inboard - 2 * inner));
   };
 
   const updateDesiredFuel = (value: string) => {
@@ -357,7 +318,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
       setInputValue(originalFuel);
     }
     if (fuel > TOTAL_FUEL_GALLONS) {
-      fuel = TOTAL_FUEL_GALLONS + 2;
+      fuel = TOTAL_FUEL_GALLONS;
     }
     setTotalTarget(fuel);
     setSliderValue((fuel / TOTAL_FUEL_GALLONS) * 100);
@@ -379,12 +340,13 @@ export const A330Fuel: React.FC<FuelProps> = ({
       return ' 0';
     }
     let estimatedTimeSeconds = 0;
-    const totalWingFuel = TOTAL_FUEL_GALLONS - CENTER_TANK_GALLONS;
+    const totalWingFuel = TOTAL_FUEL_GALLONS - CENTER_TANK_GALLONS - TRIM_CAPACITY;
     const differentialFuelWings = Math.abs(currentWingFuel() - targetWingFuel());
     const differentialFuelCenter = Math.abs(centerTarget - centerCurrent);
     const estimatedTimeSecondsWing = (differentialFuelWings / totalWingFuel) * wingTotalRefuelTimeSeconds;
     const estimatedTimeSecondsCenter = (differentialFuelCenter / CENTER_TANK_GALLONS) * CenterTotalRefuelTimeSeconds;
-    estimatedTimeSeconds = Math.max(estimatedTimeSecondsWing, estimatedTimeSecondsCenter);
+    estimatedTimeSeconds = Math.max(estimatedTimeSecondsWing, estimatedTimeSecondsCenter)
+      + Math.abs(trimTarget - trimCurrent) / 18.566;
     if (refuelRate === RefuelRateSetting.FAST) {
       // fast
       estimatedTimeSeconds /= 5;
@@ -449,6 +411,18 @@ export const A330Fuel: React.FC<FuelProps> = ({
             inlinedTitle
             width={420}
           />
+            <TankReadoutWidget
+              title="Trim"
+              current={trimCurrent}
+              target={trimTarget}
+              capacity={TRIM_CAPACITY}
+              currentUnit={massUnitForDisplay}
+              tankValue={TRIM_CAPACITY * galToKg * convertUnit}
+              convertedFuelValue={convertFuelValue(trimCurrent)}
+              className="overflow-hidden rounded-2xl border-2 border-theme-accent"
+              inlinedTitle
+              width={420}
+            />
         </div>
         <div className="absolute inset-x-0 top-40 flex flex-row justify-between">
           <div className="w-min divide-y divide-theme-accent overflow-hidden rounded-2xl border-2 border-theme-accent">

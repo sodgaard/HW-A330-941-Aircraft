@@ -277,6 +277,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
   const double fuelWeightGallon = simData.simVarsDataPtr->data().fuelWeightPerGallon;  // weight of gallon of jet A in lbs
 
   const double centerQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityCenter;    // gal
+  const double trimQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityTrim;    // gal
   const double leftQuantity     = simData.simVarsDataPtr->data().fuelTankQuantityLeft;      // gal
   const double rightQuantity    = simData.simVarsDataPtr->data().fuelTankQuantityRight;     // gal
   const double leftAuxQuantity  = simData.simVarsDataPtr->data().fuelTankQuantityLeftAux;   // gal
@@ -289,6 +290,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
     fuelConfiguration.loadConfigurationFromIni();
 
     simData.fuelCenterPre->set(fuelConfiguration.getFuelCenter() * fuelWeightGallon);      // in Pounds
+    simData.fuelTrimPre->set(fuelConfiguration.getFuelTrim() * fuelWeightGallon);      // in Pounds
     simData.fuelLeftPre->set(fuelConfiguration.getFuelLeft() * fuelWeightGallon);          // in Pounds
     simData.fuelRightPre->set(fuelConfiguration.getFuelRight() * fuelWeightGallon);        // in Pounds
     simData.fuelAuxLeftPre->set(fuelConfiguration.getFuelLeftAux() * fuelWeightGallon);    // in Pounds
@@ -299,6 +301,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
     simData.fuelFeedTankDataPtr->data().fuelRightMain = fuelConfiguration.getFuelRight();
     simData.fuelFeedTankDataPtr->writeDataToSim();
     simData.fuelCandAuxDataPtr->data().fuelCenter   = fuelConfiguration.getFuelCenter();
+    simData.fuelCandAuxDataPtr->data().fuelTrim   = fuelConfiguration.getFuelTrim();
     simData.fuelCandAuxDataPtr->data().fuelLeftAux  = fuelConfiguration.getFuelLeftAux();
     simData.fuelCandAuxDataPtr->data().fuelRightAux = fuelConfiguration.getFuelRightAux();
     simData.fuelCandAuxDataPtr->writeDataToSim();
@@ -306,6 +309,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
   // on a non C/D spawn, set fuel levels from the sim
   else {
     simData.fuelCenterPre->set(centerQuantity * fuelWeightGallon);      // in Pounds
+    simData.fuelTrimPre->set(trimQuantity * fuelWeightGallon);      // in Pounds
     simData.fuelLeftPre->set(leftQuantity * fuelWeightGallon);          // in Pounds
     simData.fuelRightPre->set(rightQuantity * fuelWeightGallon);        // in Pounds
     simData.fuelAuxLeftPre->set(leftAuxQuantity * fuelWeightGallon);    // in Pounds
@@ -765,15 +769,17 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   double fuelAuxLeftPre  = simData.fuelAuxLeftPre->get();
   double fuelAuxRightPre = simData.fuelAuxRightPre->get();
   double fuelCenterPre   = simData.fuelCenterPre->get();
+  double fuelTrimPre   = simData.fuelTrimPre->get();
 
   const double leftQuantity     = simData.simVarsDataPtr->data().fuelTankQuantityLeft * weightLbsPerGallon;      // Pounds
   const double rightQuantity    = simData.simVarsDataPtr->data().fuelTankQuantityRight * weightLbsPerGallon;     // Pounds
   const double leftAuxQuantity  = simData.simVarsDataPtr->data().fuelTankQuantityLeftAux * weightLbsPerGallon;   // Pounds
   const double rightAuxQuantity = simData.simVarsDataPtr->data().fuelTankQuantityRightAux * weightLbsPerGallon;  // Pounds
   const double centerQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityCenter * weightLbsPerGallon;    // Pounds
+  const double trimQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityTrim * weightLbsPerGallon;    // Pounds
 
-  const double fuelTotalActual = leftQuantity + rightQuantity + leftAuxQuantity + rightAuxQuantity + centerQuantity;    // Pounds
-  const double fuelTotalPre    = fuelLeftPre + fuelRightPre + fuelAuxLeftPre + fuelAuxRightPre + fuelCenterPre;         // Pounds
+  const double fuelTotalActual = leftQuantity + rightQuantity + leftAuxQuantity + rightAuxQuantity + centerQuantity + trimQuantity;    // Pounds
+  const double fuelTotalPre    = fuelLeftPre + fuelRightPre + fuelAuxLeftPre + fuelAuxRightPre + fuelCenterPre + fuelTrimPre;         // Pounds
   const double deltaFuelRate   = (std::abs)(fuelTotalActual - fuelTotalPre) / (weightLbsPerGallon * deltaTimeSeconds);  // Pounds/ sec
 
   const EngineState engine1State = static_cast<EngineState>(simData.engineState[L]->get());
@@ -845,18 +851,21 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
 
   const FLOAT64 aircraftDevelopmentStateVar = msfsHandlerPtr->getAircraftDevelopmentStateVar();
 
+  simData.trimFwdFlow->set(0);
   if (uiFuelTamper && aircraftDevelopmentStateVar == 0) {
     simData.fuelLeftPre->set(fuelLeftPre);          // in Pounds
     simData.fuelRightPre->set(fuelRightPre);        // in Pounds
     simData.fuelAuxLeftPre->set(fuelAuxLeftPre);    // in Pounds
     simData.fuelAuxRightPre->set(fuelAuxRightPre);  // in Pounds
     simData.fuelCenterPre->set(fuelCenterPre);      // in Pounds
+    simData.fuelTrimPre->set(fuelTrimPre);      // in Pounds
 
     simData.fuelFeedTankDataPtr->data().fuelLeftMain  = (fuelLeftPre / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->data().fuelRightMain = (fuelRightPre / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->writeDataToSim();
 
     simData.fuelCandAuxDataPtr->data().fuelCenter   = (fuelCenterPre / weightLbsPerGallon);
+    simData.fuelCandAuxDataPtr->data().fuelTrim   = (fuelTrimPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->data().fuelLeftAux  = (fuelAuxLeftPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->data().fuelRightAux = (fuelAuxRightPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->writeDataToSim();
@@ -869,6 +878,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.fuelAuxLeftPre->set(leftAuxQuantity);    // in Pounds
     simData.fuelAuxRightPre->set(rightAuxQuantity);  // in Pounds
     simData.fuelCenterPre->set(centerQuantity);      // in Pounds
+    simData.fuelTrimPre->set(trimQuantity);      // in Pounds
   } else {
     if (uiFuelTamper == 1) {
       fuelLeftPre     = leftQuantity;      // Pounds
@@ -876,6 +886,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       fuelAuxLeftPre  = leftAuxQuantity;   // Pounds
       fuelAuxRightPre = rightAuxQuantity;  // Pounds
       fuelCenterPre   = centerQuantity;    // Pounds
+      fuelTrimPre   = trimQuantity;    // Pounds
     }
     //-----------------------------------------------------------
     // Cross-feed Logic
@@ -1018,10 +1029,31 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.fuelAuxLeftPre->set(leftAuxQuantity);
     simData.fuelAuxRightPre->set(rightAuxQuantity);
     simData.fuelCenterPre->set(centerQuantity);
+    simData.fuelTrimPre->set(trimQuantity);
 
     simData.fuelLeftPre->set(fuelLeft);    // in Pounds
     simData.fuelRightPre->set(fuelRight);  // in Pounds
 
+    // DSC-28-10-90 manual T.TANK FWD, RP-C3900 group. The transfer is
+    // internal to this accounting frame. Do not send it to the wing pumps again.
+    // Provisional pump feed and flow. Cap at free volume until overflow is modelled.
+    if (simData.trimManualFwd->getAsBool() && simData.trimAC->getAsBool() &&
+        isReadyVar && !uiFuelTamper && !refuelStartedByUser && weightLbsPerGallon > 0) {
+      const double rateGalPerSecond = 1.0;
+      const double moved = std::min({trimQuantity, 10979.0 * weightLbsPerGallon - centerQuantity,
+                                     rateGalPerSecond * deltaTimeSeconds * weightLbsPerGallon});
+      if (moved > 0) {
+        simData.fuelCenterPre->set(centerQuantity + moved);
+        simData.fuelTrimPre->set(trimQuantity - moved);
+        auto& tanks = simData.fuelCandAuxDataPtr->data();
+        tanks.fuelCenter = (centerQuantity + moved) / weightLbsPerGallon;
+        tanks.fuelTrim = (trimQuantity - moved) / weightLbsPerGallon;
+        tanks.fuelLeftAux = leftAuxQuantity / weightLbsPerGallon;
+        tanks.fuelRightAux = rightAuxQuantity / weightLbsPerGallon;
+        simData.fuelCandAuxDataPtr->writeDataToSim();
+        simData.trimFwdFlow->set(moved / (weightLbsPerGallon * deltaTimeSeconds));
+      }
+    }
     simData.fuelFeedTankDataPtr->data().fuelLeftMain  = (fuelLeft / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->data().fuelRightMain = (fuelRight / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->writeDataToSim();
@@ -1038,6 +1070,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     fuelConfiguration.setFuelLeft(simData.fuelLeftPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelRight(simData.fuelRightPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelCenter(simData.fuelCenterPre->get() / weightLbsPerGallon);
+    fuelConfiguration.setFuelTrim(simData.fuelTrimPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelLeftAux(simData.fuelAuxLeftPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelRightAux(simData.fuelAuxRightPre->get() / weightLbsPerGallon);
 
