@@ -116,7 +116,7 @@ function FuelPlanform({ left, right, center, trim }: {
         ))}
         {tank(-96, 36, 192, 0, 158, 10979, center)}
         <path d="M0 204 V280 M0 345 V401" stroke="currentColor" strokeDasharray="6 6" opacity="0.42" />
-        <path d="M83 338 H157 L195 309 H268" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.65" />
+        <path d="M83 338 H157 L198 385 H280" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.65" />
         <circle cx="83" cy="338" r="4" fill="currentColor" />
       </g>
     </svg>
@@ -164,7 +164,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [eng2Running] = useSimVar('ENG COMBUSTION:2', 'Bool', 1_000);
   const [refuelRate, setRefuelRate] = usePersistentProperty('REFUEL_RATE_SETTING');
   const [sliderValue, setSliderValue] = useSimVar('L:A32NX_FUEL_DESIRED_PERCENT', 'Number');
-  const [inputValue, setInputValue] = useSimVar('L:A32NX_FUEL_DESIRED', 'Number');
+  const [, setInputValue] = useSimVar('L:A32NX_FUEL_DESIRED', 'Number');
   const [totalTarget, setTotalTarget] = useSimVar('L:A32NX_FUEL_TOTAL_DESIRED', 'Number');
   const [refuelStartedByUser, setRefuelStartedByUser] = useSimVar('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
   const [centerTarget, setCenterTarget] = useSimVar('L:A32NX_FUEL_CENTER_DESIRED', 'Number');
@@ -198,7 +198,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
 
   const showSimbriefButton = useCallback(() => {
     return simbriefDataLoaded && !(isDesiredEqualTo(getSimbriefPlanRamp()) || refuelStartedByUser);
-  }, [simbriefDataLoaded, simbriefPlanRamp, totalTarget, refuelStartedByUser]);
+  }, [simbriefDataLoaded, simbriefPlanRamp, totalTarget, refuelStartedByUser, galToKg, convertUnit, simbriefUnits]);
 
   const gsxRefuelActive = () =>
     gsxRefuelState === GsxServiceStates.REQUESTED || gsxRefuelState === GsxServiceStates.ACTIVE;
@@ -227,7 +227,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const isDesiredEqualTo = (targetFuel: number): boolean => {
-    return isFuelEqualTo(totalTarget, targetFuel);
+    return isFuelEqualTo(totalTarget * galToKg * convertUnit, targetFuel);
   };
 
   const convertToGallon = (curr: number) => curr * (1 / convertUnit) * (1 / galToKg);
@@ -479,7 +479,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
             center={centerCurrent}
             trim={trimCurrent}
           />
-          <div className="absolute right-0" style={{ top: '56%' }}>
+          <div className="absolute right-0" style={{ top: '72%' }}>
             <TankReadoutWidget
               title="Trim Tank"
               current={trimCurrent}
@@ -523,7 +523,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
                     number
                     min={0}
                     max={round(totalFuel())}
-                    value={inputValue}
+                    value={convertFuelValue(totalTarget)}
                     onChange={(x) => updateDesiredFuel(x)}
                   />
                   <div className="absolute right-4 top-2 text-lg text-gray-400">{massUnitForDisplay}</div>
