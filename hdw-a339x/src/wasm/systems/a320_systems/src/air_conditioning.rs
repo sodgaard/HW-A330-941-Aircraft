@@ -3,8 +3,8 @@ use systems::{
     air_conditioning::{
         acs_controller::{AcscId, AirConditioningSystemController, Pack},
         cabin_air::CabinAirSimulation,
-        cabin_pressure_controller::{CabinPressureController, CpcId},
-        pressure_valve::{OutflowValve, SafetyValve, SafetyValveSignal},
+        cabin_pressure_controller::{CabinPressureController, CpcId, OutflowValveController},
+        pressure_valve::{OutflowValve, PressureValveSignal, SafetyValve},
         AdirsToAirCondInterface, Air, AirConditioningOverheadShared, AirConditioningPack, CabinFan,
         Channel, DuctTemperature, MixerUnit, OutflowValveSignal, OutletAir, OverheadFlowSelector,
         PackFlowControllers, PressurizationConstants, PressurizationOverheadShared, TrimAirSystem,
@@ -33,10 +33,11 @@ use systems::{
 use std::time::Duration;
 use uom::si::{
     f64::*,
+    length::foot,
     pressure::{hectopascal, psi},
     ratio::percent,
     thermodynamic_temperature::degree_celsius,
-    velocity::knot,
+    velocity::{foot_per_minute, knot},
     volume::cubic_meter,
     volume_rate::liter_per_second,
 };
@@ -120,6 +121,7 @@ impl A320AirConditioning {
                 engines,
                 lgciu,
                 &self.a320_cabin,
+                pneumatic.pack_flow_valve_is_open(1) != pneumatic.pack_flow_valve_is_open(2),
             );
         }
     }
@@ -206,7 +208,9 @@ impl A320Cabin {
         self.cabin_air_simulation.update(
             context,
             air_conditioning_system,
-            pressurization.outflow_valve_open_amount(0),
+            (pressurization.outflow_valve_open_amount(0)
+                + pressurization.outflow_valve_open_amount(1))
+                / 2.,
             pressurization.safety_valve_open_amount(),
             lgciu_gears_compressed,
             self.number_of_passengers,
@@ -790,6 +794,179 @@ impl<const ZONES: usize> SimulationElement for A320AirConditioningSystemOverhead
     }
 }
 
+// A330-941, CEB DSC-21-20. The common CPC has A320 timers.
+// Keep the two CPC schedules and pressure sensors, but arbitrate the
+// motors and controller transfer at aircraft level.
+#[derive(Default)]
+struct Transfer {
+    manual: f64,
+    airborne: bool,
+    landed: Option<f64>,
+}
+
+impl Transfer {
+    fn tick(&mut self, dt: f64, ground: bool, manual: bool) -> bool {
+        let mut transfer = !manual && self.manual >= 3. - 1e-8;
+        self.manual = if manual { self.manual + dt } else { 0. };
+        if !ground {
+            self.airborne = true;
+            self.landed = None;
+        } else if self.airborne {
+            self.airborne = false;
+            self.landed = Some(0.);
+        }
+        if let Some(t) = self.landed.as_mut() {
+            *t += dt;
+            if *t >= 80. - 1e-8 {
+                self.landed = None;
+                transfer = true;
+            }
+        }
+        transfer
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Drive {
+    Manual,
+    Hold,
+    Open,
+    Close,
+    Ram,
+    Regulate,
+}
+
+#[derive(Default)]
+struct Conditions {
+    selector: usize, // 0 BOTH (cold default), 1 FWD, 2 AFT
+    manual: bool,
+    dual_failure: bool,
+    ditch: bool,
+    ram: bool,
+    single_pack: bool,
+    delta: f64,
+    altitude: f64,
+}
+
+impl Conditions {
+    fn manual_motor(&self, index: usize) -> bool {
+        self.manual && (self.selector == 0 || self.selector == index + 1)
+    }
+
+    fn drive(&self, index: usize) -> Drive {
+        if self.manual_motor(index) {
+            Drive::Manual
+        } else if self.dual_failure {
+            Drive::Hold
+        } else if self.ditch || self.altitude >= 15000. {
+            Drive::Close
+        } else if self.single_pack && index == 1 && self.delta > 4. {
+            Drive::Close
+        } else if self.delta > 8.70 {
+            Drive::Open
+        } else if self.ram && self.delta < 1. {
+            Drive::Ram
+        } else {
+            Drive::Regulate
+        }
+    }
+}
+
+#[cfg(test)]
+mod c05_tests {
+    use super::*;
+    #[test]
+    fn manual_transfer_and_landing_timing() {
+        let mut clock = Transfer::default();
+        assert!(!clock.tick(100., true, false));
+        clock.tick(2.99, true, true);
+        assert!(!clock.tick(0.01, true, false));
+        clock.tick(3., true, true);
+        assert!(clock.tick(0.01, true, false));
+        assert!(!clock.tick(0.01, false, false));
+        assert!(!clock.tick(79.99, true, false));
+        assert!(clock.tick(0.01, true, false));
+        assert!(!clock.tick(90., true, false));
+    }
+    #[test]
+    fn manual_priority_and_automatic_limits() {
+        let mut c = Conditions {
+            manual: true,
+            selector: 1,
+            ditch: true,
+            ..Default::default()
+        };
+        assert_eq!([0, 1].map(|i| c.drive(i)), [Drive::Manual, Drive::Close]);
+        c.selector = 2;
+        assert_eq!([0, 1].map(|i| c.drive(i)), [Drive::Close, Drive::Manual]);
+        c.selector = 0;
+        assert_eq!([0, 1].map(|i| c.drive(i)), [Drive::Manual; 2]);
+        c.manual = false;
+        c.ditch = false;
+        c.single_pack = true;
+        c.delta = 4.;
+        assert_eq!(c.drive(1), Drive::Regulate);
+        c.delta = 4.01;
+        assert_eq!([0, 1].map(|i| c.drive(i)), [Drive::Regulate, Drive::Close]);
+        c.delta = 8.71;
+        assert_eq!(c.drive(0), Drive::Open);
+        c.delta = 0.99;
+        c.ram = true;
+        assert_eq!(c.drive(1), Drive::Ram);
+        c.delta = 1.;
+        assert_eq!(c.drive(0), Drive::Regulate);
+        c.altitude = 15000.;
+        assert_eq!(c.drive(0), Drive::Close);
+        c.dual_failure = true;
+        assert_eq!(c.drive(0), Drive::Hold);
+    }
+}
+
+struct Override(bool);
+impl ControllerSignal<OutflowValveSignal> for Override {
+    fn signal(&self) -> Option<OutflowValveSignal> {
+        Some(if self.0 {
+            OutflowValveSignal::new_open()
+        } else {
+            OutflowValveSignal::new_closed()
+        })
+    }
+}
+
+struct Relief(f64);
+impl ControllerSignal<PressureValveSignal> for Relief {
+    fn signal(&self) -> Option<PressureValveSignal> {
+        let travel = Duration::from_secs(1);
+        Some(
+            if self.0 >= A320PressurizationConstants::MAX_SAFETY_DELTA_P
+                || self.0 <= A320PressurizationConstants::MIN_SAFETY_DELTA_P
+            {
+                PressureValveSignal::Open(Ratio::new::<percent>(100.), travel)
+            } else {
+                PressureValveSignal::Close(Ratio::default(), travel)
+            },
+        )
+    }
+}
+
+// Continue calculating the automatic channel in split control. Use the
+// manual partition only for full manual pressure (both valves).
+struct Automatic<'a>(&'a A320PressurizationOverheadPanel);
+impl PressurizationOverheadShared for Automatic<'_> {
+    fn is_in_man_mode(&self) -> bool {
+        self.0.is_in_man_mode() && self.0.selector == 0
+    }
+    fn ditching_is_on(&self) -> bool {
+        self.0.ditching_is_on()
+    }
+    fn ldg_elev_is_auto(&self) -> bool {
+        self.0.ldg_elev_is_auto()
+    }
+    fn ldg_elev_knob_value(&self) -> f64 {
+        self.0.ldg_elev_knob_value()
+    }
+}
+
 struct A320PressurizationSystem {
     ram_assist: bool,
     is_excessive_residual_pressure_id: VariableIdentifier,
@@ -797,10 +974,19 @@ struct A320PressurizationSystem {
     cpc: [CabinPressureController<A320PressurizationConstants>; 2],
     cpc_interface: [PressurizationSystemInterfaceUnit; 2],
     is_excessive_residual_pressure: bool,
-    outflow_valve: [OutflowValve; 1], // Array to prepare for more than 1 outflow valve in A380
+    outflow_valve: [OutflowValve; 2],
+    transfer: Transfer,
+    landing_control: OutflowValveController,
+    positions: [VariableIdentifier; 2],
+    manual: [VariableIdentifier; 2],
+    active_id: VariableIdentifier,
+    rpcu: [bool; 2],
+    rpcu_id: [VariableIdentifier; 2],
+    jam: [bool; 2],
+    jam_id: [VariableIdentifier; 2],
     safety_valve: SafetyValve,
-    safety_valve_signal: SafetyValveSignal<A320PressurizationConstants>,
-    residual_pressure_controller: ResidualPressureController,
+
+    residual_pressure_controller: [ResidualPressureController; 2],
     active_system: usize,
 
     pressurization_overhead: A320PressurizationOverheadPanel,
@@ -825,17 +1011,29 @@ impl A320PressurizationSystem {
                 PressurizationSystemInterfaceUnit::new(context, 2),
             ],
             is_excessive_residual_pressure: false,
-            // Sub-buses 206PP, 401PP (auto) and 301PP (manual)
-            outflow_valve: [OutflowValve::new(
-                vec![
-                    ElectricalBusType::DirectCurrentEssential,
-                    ElectricalBusType::DirectCurrent(2),
-                ],
-                vec![ElectricalBusType::DirectCurrentBattery],
-            )],
+            // Retain the existing DC feed assumptions pending -941 WDM.
+            transfer: Transfer::default(),
+            landing_control: OutflowValveController::new(0.0001, 6.5),
+            active_id: context.get_identifier("PRESS_ACTIVE_SYSTEM".to_owned()),
+            positions: ["FWD", "AFT"]
+                .map(|v| context.get_identifier(format!("PRESS_{}_POSITION", v))),
+            manual: ["FWD", "AFT"].map(|v| context.get_identifier(format!("PRESS_{}_MANUAL", v))),
+            rpcu: [false; 2],
+            rpcu_id: ["FWD", "AFT"].map(|v| context.get_identifier(format!("PRESS_{}_RPCU", v))),
+            jam: [false; 2],
+            jam_id: ["FWD", "AFT"].map(|v| context.get_identifier(format!("PRESS_{}_JAM", v))),
+            outflow_valve: [0, 1].map(|_| {
+                OutflowValve::new(
+                    vec![
+                        ElectricalBusType::DirectCurrentEssential,
+                        ElectricalBusType::DirectCurrent(2),
+                    ],
+                    vec![ElectricalBusType::DirectCurrentBattery],
+                )
+            }),
             safety_valve: SafetyValve::new(),
-            safety_valve_signal: SafetyValveSignal::new(),
-            residual_pressure_controller: ResidualPressureController::new(),
+
+            residual_pressure_controller: [0, 1].map(|_| ResidualPressureController::new()),
             active_system: active as usize,
 
             pressurization_overhead: A320PressurizationOverheadPanel::new(context),
@@ -849,18 +1047,31 @@ impl A320PressurizationSystem {
         engines: [&impl EngineCorrectedN1; 2],
         lgciu: [&impl LgciuWeightOnWheels; 2],
         cabin_simulation: &impl CabinSimulation,
+        single_pack: bool,
     ) {
         let lgciu_gears_compressed = lgciu
             .iter()
             .all(|&a| a.left_and_right_gear_compressed(true));
 
+        let overhead = &self.pressurization_overhead;
+        let manual = overhead.is_in_man_mode();
+        let transfer =
+            self.transfer
+                .tick(context.delta_as_secs_f64(), lgciu_gears_compressed, manual);
+        let other = 3 - self.active_system;
+        if (transfer || self.cpc[self.active_system - 1].has_fault())
+            && !self.cpc[other - 1].has_fault()
+        {
+            self.active_system = other;
+        }
+        let auto = Automatic(overhead);
         for (id, controller) in self.cpc.iter_mut().enumerate() {
             controller.update(
                 context,
                 adirs,
                 engines,
                 lgciu_gears_compressed,
-                &self.pressurization_overhead,
+                &auto,
                 cabin_simulation,
                 self.outflow_valve.iter().collect(),
                 &self.safety_valve,
@@ -868,55 +1079,65 @@ impl A320PressurizationSystem {
             );
         }
 
-        self.residual_pressure_controller.update(
-            context,
-            engines,
-            self.outflow_valve[0].open_amount(),
-            self.pressurization_overhead.is_in_man_mode(),
-            lgciu_gears_compressed,
-            self.cpc[self.active_system - 1].cabin_delta_p(),
-        );
-
-        // The outflow valve(s) is(are) controlled by either the CPC, the RCPU (both in auto) or the overhead (manual)
-        if self.ram_assist && !self.pressurization_overhead.is_in_man_mode() {
-            for valve in &mut self.outflow_valve {
-                let target = c06::HalfOpen(valve.open_amount().get::<percent>());
-                valve.update(context, &target, false);
+        let active = &self.cpc[self.active_system - 1];
+        let delta = cabin_simulation.cabin_pressure() - context.ambient_pressure();
+        let cond = Conditions {
+            selector: overhead.selector,
+            manual,
+            dual_failure: self.cpc.iter().all(|c| c.has_fault()),
+            ditch: overhead.ditching_is_on(),
+            ram: self.ram_assist,
+            single_pack,
+            delta: delta.get::<psi>(),
+            altitude: active.cabin_altitude().get::<foot>(),
+        };
+        // Bypass the shared 55 s ground opening schedule after touchdown.
+        if self.transfer.landed.is_some() {
+            self.landing_control.update(
+                context,
+                active.cabin_vertical_speed(),
+                Velocity::new::<foot_per_minute>(if cond.delta > 0.01 { 500. } else { 0. }),
+                &auto,
+                true,
+                false,
+            );
+        }
+        for (i, valve) in self.outflow_valve.iter_mut().enumerate() {
+            let rpcu = &mut self.residual_pressure_controller[i];
+            rpcu.update(
+                context,
+                engines,
+                valve.open_amount(),
+                cond.manual_motor(i) || cond.dual_failure,
+                lgciu_gears_compressed,
+                delta,
+            );
+            self.rpcu[i] = rpcu.signal().is_some();
+            if self.jam[i] {
+                continue;
             }
-        } else if self.residual_pressure_controller.signal().is_some() {
-            self.outflow_valve.iter_mut().for_each(|valve| {
-                valve.update(
-                    context,
-                    &self.residual_pressure_controller,
-                    self.pressurization_overhead.is_in_man_mode(),
-                )
-            })
-        } else if self.pressurization_overhead.is_in_man_mode() {
-            self.outflow_valve.iter_mut().for_each(|valve| {
-                valve.update(
-                    context,
-                    &self.pressurization_overhead,
-                    self.pressurization_overhead.is_in_man_mode(),
-                )
-            })
-        } else {
-            self.outflow_valve.iter_mut().for_each(|valve| {
-                valve.update(
-                    context,
-                    &self.cpc[self.active_system - 1],
-                    self.pressurization_overhead.is_in_man_mode(),
-                )
-            });
+            if self.rpcu[i] {
+                valve.update(context, rpcu, true);
+                continue;
+            }
+            match cond.drive(i) {
+                Drive::Hold => (),
+                Drive::Manual => valve.update(context, overhead, true),
+                Drive::Open => valve.update(context, &Override(true), false),
+                Drive::Close => valve.update(context, &Override(false), false),
+                Drive::Ram => {
+                    let target = c06::HalfOpen(valve.open_amount().get::<percent>());
+                    valve.update(context, &target, false);
+                }
+                Drive::Regulate if self.transfer.landed.is_some() => {
+                    valve.update(context, &self.landing_control, false)
+                }
+                Drive::Regulate => valve.update(context, active, false),
+            }
         }
 
-        self.safety_valve_signal.update(
-            context,
-            cabin_simulation.cabin_pressure(),
-            self.safety_valve.open_amount(),
-        );
-        self.safety_valve.update(context, &self.safety_valve_signal);
-
-        self.switch_active_system();
+        // Common effective opening for the three pneumatic safety valves.
+        self.safety_valve.update(context, &Relief(cond.delta));
 
         for (cpc, cpc_i) in self.cpc.iter().zip(self.cpc_interface.iter_mut()) {
             cpc_i.update(cpc);
@@ -929,22 +1150,6 @@ impl A320PressurizationSystem {
 
         self.is_excessive_residual_pressure =
             self.is_excessive_residual_pressure(context, cabin_simulation);
-    }
-
-    fn switch_active_system(&mut self) {
-        // If both CPCs are failed we don't need to swap the system
-        if !self.cpc.iter().all(|controller| controller.has_fault()) {
-            if self.cpc[self.active_system - 1].should_switch_cpc()
-                || self.cpc[self.active_system - 1].has_fault()
-            {
-                self.active_system = if self.active_system == 1 { 2 } else { 1 };
-            }
-            for controller in &mut self.cpc {
-                if controller.should_switch_cpc() {
-                    controller.reset_cpc_switch()
-                }
-            }
-        }
     }
 
     fn update_ambient_conditions(
@@ -961,6 +1166,7 @@ impl A320PressurizationSystem {
         &self,
         context: &UpdateContext,
         cabin_simulation: &impl CabinSimulation,
+        single_pack: bool,
     ) -> bool {
         // This signal comes from a dedicated pressure switch and is transmitted directly to the FWC
         (cabin_simulation.cabin_pressure() - context.ambient_pressure())
@@ -987,7 +1193,26 @@ impl CabinAltitude for A320PressurizationSystem {
 }
 
 impl SimulationElement for A320PressurizationSystem {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        for i in 0..2 {
+            self.jam[i] = reader.read(&self.jam_id[i]);
+        }
+    }
+
     fn write(&self, writer: &mut SimulatorWriter) {
+        writer.write(&self.active_id, self.active_system as f64);
+        for i in 0..2 {
+            let oh = &self.pressurization_overhead;
+            writer.write(
+                &self.positions[i],
+                self.outflow_valve_open_amount(i).get::<percent>(),
+            );
+            writer.write(
+                &self.manual[i],
+                oh.is_in_man_mode() && (oh.selector == 0 || oh.selector == i + 1),
+            );
+            writer.write(&self.rpcu_id[i], self.rpcu[i]);
+        }
         writer.write(
             &self.is_excessive_residual_pressure_id,
             self.is_excessive_residual_pressure,
@@ -1057,16 +1282,16 @@ impl PressurizationConstants for A320PressurizationConstants {
     const DOOR_OPENING_AREA: f64 = 1.5; // m2
     const HULL_BREACH_AREA: f64 = 0.02; // m2
 
-    const MAX_CLIMB_RATE: f64 = 750.; // fpm
+    const MAX_CLIMB_RATE: f64 = 1000.; // fpm
     const MAX_CLIMB_RATE_IN_DESCENT: f64 = 500.; // fpm
     const MAX_DESCENT_RATE: f64 = -750.; // fpm
     const MAX_ABORT_DESCENT_RATE: f64 = -500.; //fpm
     const MAX_TAKEOFF_DELTA_P: f64 = 0.1; // PSI
-    const MAX_CLIMB_DELTA_P: f64 = 8.06; // PSI
-    const MAX_CLIMB_CABIN_ALTITUDE: f64 = 8050.; // feet
-    const MAX_SAFETY_DELTA_P: f64 = 8.1; // PSI
-    const MIN_SAFETY_DELTA_P: f64 = -0.5; // PSI
-    const TAKEOFF_RATE: f64 = -400.;
+    const MAX_CLIMB_DELTA_P: f64 = 8.70; // PSI
+    const MAX_CLIMB_CABIN_ALTITUDE: f64 = 8000.; // feet
+    const MAX_SAFETY_DELTA_P: f64 = 8.85; // PSI
+    const MIN_SAFETY_DELTA_P: f64 = -0.73; // PSI
+    const TAKEOFF_RATE: f64 = -328.;
     const DEPRESS_RATE: f64 = 500.;
     const EXCESSIVE_ALT_WARNING: f64 = 9550.; // feet
     const EXCESSIVE_RESIDUAL_PRESSURE_WARNING: f64 = 0.036; // PSI
@@ -1074,6 +1299,8 @@ impl PressurizationConstants for A320PressurizationConstants {
 }
 
 pub struct A320PressurizationOverheadPanel {
+    selector: usize,
+    selector_id: VariableIdentifier,
     mode_sel: AutoManFaultPushButton,
     man_vs_ctl_switch: SpringLoadedSwitch,
     ldg_elev_knob: ValueKnob,
@@ -1083,6 +1310,8 @@ pub struct A320PressurizationOverheadPanel {
 impl A320PressurizationOverheadPanel {
     pub fn new(context: &mut InitContext) -> Self {
         Self {
+            selector: 0,
+            selector_id: context.get_identifier("OVHD_PRESS_VALVE_SEL".to_owned()),
             mode_sel: AutoManFaultPushButton::new_auto(context, "PRESS_MODE_SEL"),
             man_vs_ctl_switch: SpringLoadedSwitch::new(context, "PRESS_MAN_VS_CTL"),
             ldg_elev_knob: ValueKnob::new_with_value(context, "PRESS_LDG_ELEV", -4000.),
@@ -1100,6 +1329,15 @@ impl A320PressurizationOverheadPanel {
 }
 
 impl SimulationElement for A320PressurizationOverheadPanel {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        let position: f64 = reader.read(&self.selector_id);
+        self.selector = match position as usize {
+            1 => 1,
+            2 => 2,
+            _ => 0,
+        };
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.mode_sel.accept(visitor);
         self.man_vs_ctl_switch.accept(visitor);
@@ -1140,7 +1378,7 @@ impl PressurizationOverheadShared for A320PressurizationOverheadPanel {
     }
 
     fn ldg_elev_knob_value(&self) -> f64 {
-        self.ldg_elev_knob.value()
+        self.ldg_elev_knob.value().clamp(-2000., 14000.)
     }
 }
 
@@ -1170,7 +1408,7 @@ impl ResidualPressureController {
             && (!(engines
                 .iter()
                 .any(|&x| x.corrected_n1() > Ratio::new::<percent>(15.)))
-                || context.indicated_airspeed() < Velocity::new::<knot>(70.))
+                || context.indicated_airspeed() < Velocity::new::<knot>(100.))
             && (cabin_delta_p > Pressure::new::<hectopascal>(2.5)
                 || self.timer != Duration::from_secs(0))
         {
