@@ -2512,7 +2512,7 @@
                 <UseTemplate Name="ASOBO_GT_Switch_Code">
                     <NODE_ID>LOCK_OVHD_FUEL_TTANK</NODE_ID>
                     <ANIM_NAME>LOCK_OVHD_FUEL_TTANK</ANIM_NAME>
-                    <ANIM_CODE>(L:A32NX_A339_T_TANK_FWD_LOCK, Bool) 100 *</ANIM_CODE>
+                    <ANIM_CODE>(L:A32NX_A339_T_TANK_FWD_LOCK, Bool) 68 *</ANIM_CODE>
                     <ANIM_LAG>400</ANIM_LAG>
                     <LEFT_SINGLE_CODE>
                         (L:A32NX_A339_T_TANK_FWD, Bool) ! if{

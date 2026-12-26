@@ -392,10 +392,11 @@ const Pump = ({ x, y, pumpNumber, centreTank }: PumpProps) => {
 
 const TrimArrow = ({ x, flow, manual }: { x: number; flow: number; manual?: boolean }) => {
   if (!flow) return null;
-  const angle = x === 300 ? 0 : x < 300 ? -60 : 60;
+  // Point towards the receiving tank. A 60° roll reverses the apparent tip of a near-equilateral symbol.
+  const arrow = flow > 0 ? 'M0 -12 L10 8 H-10 Z' : 'M0 12 L10 -8 H-10 Z';
   return (
-    <g transform={`translate(${x} 351) rotate(${angle + (flow < 0 ? 180 : 0)})`}>
-      <path d="M0 -11 L11 9 H-11 Z" stroke="lime" strokeWidth={2.4} fill={manual ? 'lime' : 'none'} />
+    <g transform={`translate(${x} 351)`}>
+      <path d={arrow} stroke="lime" strokeWidth={2.4} fill={manual ? 'lime' : 'none'} />
     </g>
   );
 };
