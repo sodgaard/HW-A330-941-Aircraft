@@ -2509,12 +2509,30 @@
                         (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TRIM_EMER, Number)
                     </Update>
                 </Component>
+                <UseTemplate Name="ASOBO_GT_Switch_Code">
+                    <NODE_ID>LOCK_OVHD_FUEL_TTANK</NODE_ID>
+                    <ANIM_NAME>LOCK_OVHD_FUEL_TTANK</ANIM_NAME>
+                    <ANIM_CODE>(L:A32NX_A339_T_TANK_FWD_LOCK, Bool) 100 *</ANIM_CODE>
+                    <ANIM_LAG>400</ANIM_LAG>
+                    <LEFT_SINGLE_CODE>
+                        (L:A32NX_A339_T_TANK_FWD, Bool) ! if{
+                            (L:A32NX_A339_T_TANK_FWD_LOCK, Bool) ! (&gt;L:A32NX_A339_T_TANK_FWD_LOCK, Bool)
+                        }
+                    </LEFT_SINGLE_CODE>
+                    <TOOLTIPID>T TANK MODE guard</TOOLTIPID>
+                </UseTemplate>
                 <UseTemplate Name="FBW_Anim_Interactions">
-                    <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                    <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_TTANK</NODE_ID>
-                    <LOCK_NODE_ID>LOCK_OVHD_FUEL_TTANK</LOCK_NODE_ID>
-                    <TOGGLE_SIMVAR>L:A32NX_A339_T_TANK_FWD</TOGGLE_SIMVAR>
+                    <PART_ID>OVHD_FUEL_TTANK</PART_ID>
+                    <DOWN_CODE>(L:A32NX_A339_T_TANK_FWD, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>
+                        (L:A32NX_A339_T_TANK_FWD_LOCK, Bool) (L:A32NX_A339_T_TANK_FWD, Bool) or if{
+                            (L:A32NX_A339_T_TANK_FWD, Bool) ! (&gt;L:A32NX_A339_T_TANK_FWD, Bool)
+                        }
+                    </LEFT_SINGLE_CODE>
+                    <TOOLTIPID>T TANK MODE AUTO / FWD</TOOLTIPID>
                     <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
                     <SEQ1_CODE>(L:A32NX_A339_TRIM_FAULT, Bool)</SEQ1_CODE>
                     <SEQ2_CODE>(L:A32NX_A339_T_TANK_FWD, Bool)</SEQ2_CODE>

@@ -171,8 +171,8 @@ export const FuelPage = () => {
           <circle r={12} />
           <path d={flowing ? 'M0 -12V12' : 'M-12 0H12'} />
         </g>
-        <path className="ThickShape" d="M228 400 H372 L355 445 H245 Z" />
-        <text className="TankQuantity" x={300} y={423} style={{ textAnchor: 'middle' }}>
+        <path className="ThickShape" d="M240 400 H360 L347 439 H253 Z" />
+        <text className="TankQuantity" x={300} y={420} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankTrim, useMetric, fuelWeightPerGallon)}
         </text>
         <g fontSize={20} fill="white">
@@ -236,7 +236,7 @@ const FuelFlow = ({ useMetric }: FuelFlowProps) => {
         {fuelForDisplay(leftFuelFlow + rightFuelFlow, useMetric, 60)}
       </text>
 
-      <text id="FuelFlowUnit" x={190} y={455}>
+      <text id="FuelFlowUnit" x={172} y={455}>
         {useMetric ? 'KG' : 'LBS'}
         /MIN
       </text>
