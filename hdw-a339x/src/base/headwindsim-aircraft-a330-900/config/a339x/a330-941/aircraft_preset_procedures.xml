@@ -195,21 +195,14 @@ The StepType also defines if the step is executed in normal mode, expedited mode
                 (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) 0 }
             </Condition>
         </Step>
-        <Step Name="ENG 1 Fire Test On" Type="PROC" Delay="2000">
-            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE)</Condition>
-            <Action>1 (>L:A32NX_FIRE_TEST_ENG1)</Action>
+        <!-- 255VU has one momentary TEST for both engines. -->
+        <Step Name="Engine Fire Test On" Type="PROC" Delay="2000">
+            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE) (L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE) &amp;&amp;</Condition>
+            <Action>1 (&gt;L:A32NX_FIRE_TEST_ENG1) 1 (&gt;L:A32NX_FIRE_TEST_ENG2)</Action>
         </Step>
-        <Step Name="ENG 1 Fire Test Off" Type="STEP" Delay="2000">
-            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE)</Condition>
-            <Action>0 (>L:A32NX_FIRE_TEST_ENG1) 1 (>L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE)</Action>
-        </Step>
-        <Step Name="ENG 2 Fire Test On" Type="PROC" Delay="2000">
-            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE)</Condition>
-            <Action>1 (>L:A32NX_FIRE_TEST_ENG2)</Action>
-        </Step>
-        <Step Name="ENG 2 Fire Test Off" Type="STEP" Delay="2000">
-            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE)</Condition>
-            <Action>0 (>L:A32NX_FIRE_TEST_ENG2) 1 (>L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE)</Action>
+        <Step Name="Engine Fire Test Off" Type="STEP" Delay="2000">
+            <Condition>(L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE) (L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE) &amp;&amp;</Condition>
+            <Action>0 (&gt;L:A32NX_FIRE_TEST_ENG1) 0 (&gt;L:A32NX_FIRE_TEST_ENG2) 1 (&gt;L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG1_DONE) 1 (&gt;L:A32NX_AIRCRAFT_PRESET_FIRE_TEST_ENG2_DONE)</Action>
         </Step>
 
         <!-- Require an actual generator on the left rail. With GEN 1 and GPU A supplying the buses, the APU contactor is normally open. -->
