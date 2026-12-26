@@ -106,12 +106,24 @@ export class A32NX_Refuel {
   }
 
   private valveState = -1;
-  private setValves(mask: number) {
-    if (this.valveState === mask) return;
+  private valveCommand = -1;
+  private disagreementMs = 0;
+
+  // One bit per TANKS entry. WASM owns actuator positions and failures.
+  // Never infer an open path from a tank write or from the request itself.
+  private setValves(command: number): number {
+    if (this.valveCommand !== command) {
+      this.valveCommand = command;
+      this.disagreementMs = 0;
+      SimVar.SetSimVarValue('L:A32NX_A339_REFUEL_COMMAND', 'Number', command);
+    }
+    const mask = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_POSITION', 'Number');
+    if (this.valveState === mask) return mask;
     TANKS.forEach(([name], i) => {
       SimVar.SetSimVarValue('L:A32NX_A339_REFUEL_' + name + '_OPEN', 'Bool', !!(mask & (1 << i)));
     });
     this.valveState = mask;
+    return mask;
   }
 
   private stop() {
@@ -163,7 +175,16 @@ export class A32NX_Refuel {
     const seconds = Math.max(0, Math.min(deltaMs, 1000)) / 1000;
     const budget = seconds * GALLERY_GPS * (single ? 0.5 : 1) * rateFactor;
     const steps = instant ? delta : distributeFuel(delta, budget);
-    this.setValves(instant ? 0 : steps.reduce((mask, step, i) => step > 0 ? mask | (1 << i) : mask, 0));
+    const request = instant ? 0 : steps.reduce((mask, step, i) => step !== 0 ? mask | (1 << i) : mask, 0);
+    const position = this.setValves(request);
+    if (!instant && position !== request) {
+      // Hold the entire batch so a missing branch cannot skew a mixed load.
+      // Five seconds is a simulator watchdog, not a specified valve travel time.
+      this.disagreementMs += seconds * 1000;
+      if (this.disagreementMs >= 5000) this.stop();
+      return;
+    }
+    this.disagreementMs = 0;
     TANKS.forEach(([, sim], i) => {
       if (steps[i] !== 0) SimVar.SetSimVarValue(sim, 'Gallons', current[i] + steps[i]);
     });

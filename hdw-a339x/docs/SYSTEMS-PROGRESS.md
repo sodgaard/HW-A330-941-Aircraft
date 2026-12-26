@@ -1,10 +1,18 @@
 # A339X systems overhaul
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3e0aa07e65ea8429cdef1a63cf3943be7bf8c5ae)
+<p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
+
+**Overhead mockup · [92bb3feb](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/92bb3febc36b76ada56d8d25dea7aaf71a479fea)** · [Open full resolution](Overhead.jpg)
+
+Yellow **A32X** stickers mark the 25 inherited panel positions awaiting panel conversion. This straight-on model render omits stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
+
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/92bb3febc36b76ada56d8d25dea7aaf71a479fea)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 [Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
+
+The visual revision above corrects the scales on the three ADIRS selectors, PACK FLOW, X BLEED and the three temperature knobs. It also tones down the ten 235VU fasteners. The scales were fitted to their shaft centres and checked in an offline render. The MSFS fuel tests below used 93e3d4bc, before these visual changes. The image filters survey markers for clarity. This does not change the in-sim marker set.
 
 ## Progress
 
@@ -14,7 +22,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
-| Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Verify the intermediate trim schedule, real single-hose rate and abnormal valve feedback against aircraft data. |
+| Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
 
@@ -75,7 +83,27 @@ The simulator hands the tanks back to the transfer controller after one 150 ms r
 - **ON** — The signals closed within 0.12 s. Both centre pumps ran. ECAM showed green arrows to the inner tanks. The centre lost 524.35 kg and each inner gained 262.18 kg. Total variation was below 0.002 kg. The simulated 5 kg/s per side is a model setting.
 - **Restart** — The ON transfer arrows cleared. In both runs the memo returned within 0.09 s and all six refuel inlets reopened within 0.17 s. Neither the prior 47.7 kg stop transient nor the transfer caution recurred. ECAM displayed 79,280 kg at completion.
 
-Controller tests cover single-pump operation, power loss, blocked transfer and pressure failures. Independent valve feedback, injected failures in MSFS and a fresh GSX disconnect test remain open. Five individual samples after pump startup showed zero pressure on one or both lines. Each recovered the next frame with both motors still running and no fault. The cause remains open.
+Controller tests cover single-pump operation, power loss, blocked transfer and pressure failures. At this revision, independent valve feedback, injected failures in MSFS and a fresh GSX disconnect test were still open. Five individual samples after pump startup showed zero pressure on one or both lines. Each recovered the next frame with both motors still running and no fault. The cause remains open.
+
+### C08 pressure and valve feedback
+
+[93e3d4bc](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/93e3d4bc5206b5d2221c9deafa22b6432f0ebdfb) uses separate trim inlet and isolation commands and positions. The FUEL symbol reads both positions, including when there is no flow. A failed open path shows amber in line. A blocked request with both valves closed shows an amber cross-line. Ground filling and aft transfer use the inlet. Forward transfer requires the isolation valve. See the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-28-10-90 and DSC-28-20 pp. 9 and 18–19.
+
+During timed service the controller checks all six simulated valve positions before writing fuel. A mismatch holds the batch and stops the service after five seconds. Instant loading bypasses this gate. A centre pump with established pressure can bridge one missing sample of up to 75 ms while commanded, powered and running. A second low sample ends delivery. A stopped motor or an explicit pressure failure interrupts delivery immediately. Both timing limits are simulator choices.
+
+Replaying 18,079 frames from the previous MSFS run covered all five single-frame pressure dips without a delivery cutout. The simulator still supplies the raw pressure samples. The native tests also covered sustained loss, conflicting valve states, both trim directions and 100,000 mass balances. The compiled ECAM component passed all 16 combinations of commands and positions. All 25 refuel and GSX tests passed.
+
+**MSFS 2024 · Frankfurt D1 · external power, engines stopped** — In the parked transfer test, two healthy pumps supplied a simulated 5 kg/s to each wing. With the left pressure failed, both wings received 2.5 kg/s. With both pressures failed, delivery stopped. The FUEL page showed two amber LO legends. Stopping the left motor instead produced an amber horizontal line and the right pump supplied both wings. Blocking only the left transfer inlet stopped that side and raised the centre transfer caution. No isolated raw pressure dip recurred during this short live transfer test. The regression evidence for those dips comes from replay.
+
+With no flow, the trim inlet and isolation valve could each fail open independently. The uncommanded inlet showed amber vertical. A forward request with isolation stuck shut showed amber horizontal and triggered the trim fault. Clearing the fault restored forward transfer to the centre tank and cleared the warning.
+
+**GSX interruption · Fast · two hoses selected on flyPad** — GSX connected at 9,999 kg. During active filling we forced the trim inlet shut. All six valves were commanded open and five reported open. Fuel stopped at 13,163.52 kg. The controller disarmed and closed the remaining inlets 4.92 s after the mismatch. GSX disconnected 42.32 s after the mismatch and treated the partial delivery as a completed service. The aircraft held all six quantities and targets unchanged for 348.75 s from the mismatch until the next start.
+
+After fault clearance and a second GSX request, filling restarted automatically 0.59 s after reconnection. The trim inlet closed first, followed by both outers and then the centre. GSX then reported no fuel change and disconnected during active delivery, even though its own log showed an increase from 46,780 to 47,333 kg in two seconds. One further 51.32 kg change appeared one frame after hose loss. Both inner valves closed 0.18 s after hose loss. Fuel held at 47,385.05 kg for 288.97 s with no further change to any tank. GSX recorded zero uplift for that service.
+
+A third request restarted automatically 0.55 s after connection. Only the two inner inlets reopened. The aircraft reached 79,282.003 kg with a maximum individual tank error of 0.0004 US gal. Neither interruption triggered a centre transfer fault. All six targets survived both stops.
+
+**Open checks** — Investigate why GSX sometimes aborts after about 122 s and reconcile its service accounting with aircraft quantities. Trace the last batch across the hose transition. Valve positions are simulated actuator states with independent failure inputs. The source of the earlier raw pressure dips and real actuator transit times remain unconfirmed.
 
 ### Hydraulic checks
 
@@ -138,7 +166,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
 | C06 | Air conditioning | A32X | APU bleed exercised | Review zones, foot heaters, both hot-air paths and crossbleed. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Ground transitions tested. Check emergency states and service loads. |
-| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. Validate CG schedule, emergency supply and abnormal indications. |
+| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
 | C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |

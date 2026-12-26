@@ -28,14 +28,17 @@ export const FuelPage = () => {
   const [trimLeft] = useSimVar('L:A32NX_A339_TRIM_TO_LEFT_GPS', 'number', 250);
   const [trimRight] = useSimVar('L:A32NX_A339_TRIM_TO_RIGHT_GPS', 'number', 250);
   const [manual] = useSimVar('L:A32NX_A339_T_TANK_FWD', 'bool', 250);
-  const [fault] = useSimVar('L:A32NX_A339_TRIM_FAULT', 'bool', 250);
   const [excess] = useSimVar('L:A32NX_A339_CG_EXCESS_AFT', 'bool', 500);
   const [cg] = useSimVar('CG PERCENT', 'percent', 500);
   const [weight] = useSimVar('TOTAL WEIGHT', 'kilograms', 500);
   const [valid] = useSimVar('L:A32NX_A339_ZFW_VALID', 'bool', 500);
   // DSC-28-20. The symbol combines trim inlet and isolation. Ground filling is not a tank transfer.
-  const [trimInletOpen] = useSimVar('L:A32NX_A339_REFUEL_TRIM_OPEN', 'bool', 250);
-  const trimPathOpen = !!(trimInletOpen || trimLeft || trimRight || trimFlow);
+  const [inlet] = useSimVar('L:A32NX_A339_TRIM_INLET_OPEN', 'bool', 100);
+  const [isolation] = useSimVar('L:A32NX_A339_TRIM_ISO_OPEN', 'bool', 100);
+  const [inletCommand] = useSimVar('L:A32NX_A339_TRIM_INLET_CMD', 'bool', 100);
+  const [isoCommand] = useSimVar('L:A32NX_A339_TRIM_ISO_CMD', 'bool', 100);
+  const trimPathOpen = inlet || isolation;
+  const abnormal = trimPathOpen ? (inlet && !inletCommand) || (isolation && !isoCommand) : inletCommand || isoCommand;
 
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
 
@@ -49,7 +52,7 @@ export const FuelPage = () => {
 
   const [onGround] = useSimVar('SIM ON GROUND', 'bool', 500);
   const computed = valid || !onGround;
-  const iso = fault && !trimPathOpen ? '#ffb500' : '#00ff00';
+  const iso = abnormal ? '#ffb500' : '#00ff00';
 
   return (
     // This is already in an svg so we should remove the containing one - TODO remove style once we are not in the Asobo ECAM
@@ -408,7 +411,7 @@ const Transfer = ({ x, y, flow, manual, fault }: TransferProps) => {
 
 const TrimArrow = ({ x, flow, manual }: { x: number; flow: number; manual?: boolean }) => {
   if (!flow) return null;
-  // Point towards the receiving tank. A 60° roll reverses the apparent tip of a near-equilateral symbol.
+  // Point towards the receiving tank. A 60Â° roll reverses the apparent tip of a near-equilateral symbol.
   const arrow = flow > 0 ? 'M0 -12 L10 8 H-10 Z' : 'M0 12 L10 -8 H-10 Z';
   return (
     <g transform={`translate(${x} 351)`}>

@@ -6,15 +6,26 @@
 // CEB DSC-28-10-90, centre-equipped aircraft. Quantities in kg, CG in % MAC.
 // Pump rates and the target curve are provisional (A330 training curve, not a neo calibration).
 struct TrimControl {
+  // Ground refuel branch order matches the MCDU controller. The trim
+  // inlet (bit 5) also admits aft transfer. Forward delivery uses a
+  // separate isolation valve. Shut takes priority for conflicting failures.
+  struct Valves {
+    unsigned shut{}, open{};
+    bool isoShut{}, isoOpen{};
+    static constexpr unsigned trimBit = 32;
+    unsigned position(unsigned request) const { return (request | open) & ~shut & 63u; }
+    bool isolation(bool request) const { return (request || isoOpen) && !isoShut; }
+  };
   struct Inputs {
     double dt, altitude, cg, weight, pitch, minutes, kgPerGal;
     double center, left, right, trim;
     bool ground, clean, manual, isolated, ac, emergency, pumpFailed;
     bool inhibitAft, leftFeed, rightFeed, centerFeed, excessAft, degraded;
+    Valves valves{};
   };
   struct Output {
     double center=0, left=0, right=0, target=0;
-    bool pump=false, fault=false;
+    bool pump=false, fault=false, inletCommand=false, isoCommand=false;
     int mode=0; // 1 aft, 2 CG, 3 low inner, 4 final, 5 emergency, 6 manual
     double moved() const { return center + left + right; } // positive forward
   };
@@ -67,6 +78,9 @@ struct TrimControl {
     else if (!aftDone || (a.cg<out.target-2 && a.trim<3000)) aft=true;
     const double stepKg=a.kgPerGal*std::min(a.dt,1.0);
     if (aft) {
+      out.inletCommand=true;
+      out.mode=1;
+      if (!(a.valves.position(Valves::trimBit) & Valves::trimBit) || a.valves.isolation(false)) return out;
       double qty=std::min(stepKg,trimMax-a.trim);
       if (centerSource) out.center=-std::min(qty,a.center);
       else {
@@ -76,7 +90,6 @@ struct TrimControl {
         if(l) out.left=-std::min(qty/(r?2:1),a.left-6250);
         if(r) out.right=-std::min(qty/(l?2:1),a.right-6250);
       }
-      out.mode=1;
       if (out.moved()<0) aftDone=true;
       return out;
     }
@@ -92,7 +105,8 @@ struct TrimControl {
       if (a.center>17000 || a.trim<=2400) return out;
       available-=2400;
     }
-    if (a.isolated || (failed && (gravityBlocked || a.ground)) || (!out.pump && !failed)) {
+    out.isoCommand=!a.isolated;
+    if (a.isolated || !a.valves.isolation(out.isoCommand) || (failed && (gravityBlocked || a.ground)) || (!out.pump && !failed)) {
       out.fault=true;
       return out;
     }

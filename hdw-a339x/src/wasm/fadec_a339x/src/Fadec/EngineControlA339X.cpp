@@ -856,6 +856,21 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const double kg = 1.0 / Fadec::KGS_TO_LBS;
   const bool simulate = isReadyVar && !uiFuelTamper && weightLbsPerGallon > 0 &&
                         deltaTimeSeconds > 0 && msfsHandlerPtr->getPauseState() == 0;
+  // Keep the refuel command separate from its actuator readback. A
+  // blocked service must never write through a closed inlet.
+  const TrimControl::Valves valves{
+      static_cast<unsigned>(simData.refuelShut->getAsInt64()),
+      static_cast<unsigned>(simData.refuelOpen->getAsInt64()),
+      simData.trimIsoShut->getAsBool(), simData.trimIsoOpen->getAsBool()};
+  const unsigned request = refuelStartedByUser && refuelRate < 2
+      ? static_cast<unsigned>(simData.refuelCommand->getAsInt64()) & 63u : 0u;
+  const bool isolated = simData.trIsol->getAsBool();
+  const unsigned allowed = isolated ? request & ~TrimControl::Valves::trimBit : request;
+  const unsigned position = valves.position(allowed);
+  simData.refuelPosition->set(position);
+  bool isoCommand = false;
+  bool inletCommand = (allowed & TrimControl::Valves::trimBit) != 0;
+
   WingControl::Inputs inputs{};
   inputs.refuelling = servicing;
   inputs.dt = simulate ? deltaTimeSeconds : 0.;
@@ -885,6 +900,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     w.main[1] = motor(i+2, v.fuelPump2[i]);
     w.standby = motor(i+4, v.standbyActive[i]);
     w.ctr = motor(i+6, v.ctrActive[i]);
+    w.ctr.pressureFailure = (simData.ctrPressureLoss->getAsInt64() & (1 << i)) != 0;
     w.ctrSelected = v.xfrValveCenterOpen[i] > 0.;
     w.standbyOff = simData.standbyOff[i]->getAsBool();
     w.inletShut = simData.inletShut[i]->getAsBool();
@@ -918,6 +934,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.outerValve[i]->set(d.outerValve);
     simData.outerGPS[i]->set(simulate ? (d.gravity-d.toOuter)/(inputs.kgPerGal * inputs.dt) : 0.);
   }
+  simData.ctrDelivery->set((wing.side[0].ctrPressure ? 1 : 0) | (wing.side[1].ctrPressure ? 2 : 0));
   simData.centerFault->set(wing.ctrFault);
   simData.outerFault->set(wing.outerFault);
   simData.outerDone->set(wing.transferred);
@@ -1089,8 +1106,10 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
           ac, simData.trEmergency->getAsBool(), simData.trFailed->getAsBool(),
           inputs.ctrManual || inputs.outerManual || wing.used() > 0.,
           left.feed, right.feed,
-          (left.ctr.run && inputs.wing[L].ctr.good()) || (right.ctr.run && inputs.wing[R].ctr.good()),
-          simData.trExcess->getAsBool(), simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool()});
+          left.ctrPressure || right.ctrPressure,
+          simData.trExcess->getAsBool(), simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool(), valves});
+      isoCommand = flow.isoCommand;
+      inletCommand |= flow.inletCommand;
       simData.trTarget->set(flow.target);
       simData.trMode->set(flow.mode);
       simData.trPump->set(flow.pump);
@@ -1123,6 +1142,12 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   }
 
   //--------------------------------------------
+  simData.trimIsoCmd->set(isoCommand);
+  simData.trimInletCmd->set(inletCommand);
+  simData.trimIsoPosition->set(valves.isolation(isoCommand));
+  simData.trimInletPosition->set((valves.position(inletCommand ? TrimControl::Valves::trimBit : 0u)
+                                  & TrimControl::Valves::trimBit) != 0);
+
   // Will save the current fuel quantities at a certain interval
   // if the simulation is ready
   // and the aircraft is on the ground and the engines are off/shutting down
