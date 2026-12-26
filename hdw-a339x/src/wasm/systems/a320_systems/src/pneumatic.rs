@@ -1841,7 +1841,8 @@ impl PackComplex {
                 Pressure::new::<psi>(14.7),
                 ThermodynamicTemperature::new::<degree_celsius>(15.),
             ),
-            exhaust: PneumaticExhaust::new(0.3, 0.3, Pressure::new::<psi>(0.)),
+            // Size the pack outlet for 125% APU flow with FCV authority in reserve.
+            exhaust: PneumaticExhaust::new(1.05, 1.05, Pressure::new::<psi>(0.)),
             pack_flow_valve: DefaultValve::new_closed(),
             pack_inlet_pressure_sensor: PressureTransducer::new(powered_by),
         }
