@@ -100,8 +100,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [CENTER_TANK_GALLONS] = useSimVar('FUEL TANK CENTER CAPACITY', 'Gallons', 1_000);
   const TRIM_CAPACITY = 1646;
 
-  const wingTotalRefuelTimeSeconds = 1300;
-  const CenterTotalRefuelTimeSeconds = 1200;
+  const [singleHose, setSingleHose] = useSimVar<boolean>('L:A32NX_A339_REFUEL_SINGLE', 'Bool');
 
   const [galToKg] = useSimVar('FUEL WEIGHT PER GALLON', 'kilograms', 1_000);
   const outerCell = () => OUTER_CELL_GALLONS * galToKg * convertUnit;
@@ -139,11 +138,12 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const fuelImported = useAppSelector((state) => state.simbrief.fuelImported);
 
   useEffect(() => {
-    if (simbriefDataLoaded === true && fuelImported === false) {
+    if (simbriefDataLoaded && !fuelImported && !refuelStartedByUser && galToKg > 0 && TOTAL_FUEL_GALLONS > 0 &&
+        CENTER_TANK_GALLONS > 0 && INNER_CELL_GALLONS > 0 && OUTER_CELL_GALLONS > 0) {
       handleFuelAutoFill();
       dispatch(setFuelImported(true));
     }
-  }, []);
+  }, [simbriefDataLoaded, fuelImported, galToKg, TOTAL_FUEL_GALLONS, CENTER_TANK_GALLONS, INNER_CELL_GALLONS, OUTER_CELL_GALLONS]);
 
   const showSimbriefButton = useCallback(() => {
     return simbriefDataLoaded && !(isDesiredEqualTo(getSimbriefPlanRamp()) || refuelStartedByUser);
@@ -179,24 +179,16 @@ export const A330Fuel: React.FC<FuelProps> = ({
     return isFuelEqualTo(totalTarget, targetFuel);
   };
 
-  const currentWingFuel = () => round(Math.max(LInnCurrent + LOutCurrent + RInnCurrent + ROutCurrent, 0));
-  const targetWingFuel = () => round(Math.max(LInnTarget + LOutTarget + RInnTarget + ROutTarget, 0));
   const convertToGallon = (curr: number) => curr * (1 / convertUnit) * (1 / galToKg);
-  const totalCurrentGallon = () =>
-    round(Math.max(LInnCurrent + LOutCurrent + RInnCurrent + ROutCurrent + centerCurrent + trimCurrent, 0));
+  const totalCurrentGallon = () => Math.max(LInnCurrent + LOutCurrent + RInnCurrent + ROutCurrent + centerCurrent + trimCurrent, 0);
+  const totalCurrent = () => convertFuelValue(totalCurrentGallon());
+  const tanksAtTarget = [
+    LInnCurrent - LInnTarget, RInnCurrent - RInnTarget, LOutCurrent - LOutTarget,
+    ROutCurrent - ROutTarget, centerCurrent - centerTarget, trimCurrent - trimTarget,
+  ].every((delta) => Math.abs(delta) < 0.001);
 
-  const totalCurrent = () => {
-    if (round(totalTarget) === totalCurrentGallon()) {
-      return inputValue;
-    }
-    const val = round(totalCurrentGallon() * getFuelMultiplier());
-    if (centerCurrent > 0 && centerCurrent < CENTER_TANK_GALLONS) {
-      return round(val + convertUnit);
-    }
-    return val;
-  };
-
-  const formatRefuelStatusLabel = useCallback(() => {
+  const formatRefuelStatusLabel = () => {
+    if (!refuelStartedByUser && tanksAtTarget) return `(${t('Ground.Fuel.Completed')})`;
     if (isRefuelAllowed()) {
       if (refuelStartedByUser) {
         return totalTarget > totalCurrentGallon()
@@ -204,9 +196,6 @@ export const A330Fuel: React.FC<FuelProps> = ({
           : `(${t('Ground.Fuel.Defueling')}...)`;
       }
 
-      if (isDesiredEqualTo(totalCurrentGallon())) {
-        return `(${t('Ground.Fuel.Completed')})`;
-      }
 
       if (gsxFuelSyncEnabled === 1) {
         if (gsxRefuelActive()) {
@@ -221,32 +210,12 @@ export const A330Fuel: React.FC<FuelProps> = ({
     }
 
     return `(${t('Ground.Fuel.Unavailable')})`;
-  }, [
-    totalTarget,
-    LInnCurrent,
-    LOutCurrent,
-    RInnCurrent,
-    ROutCurrent,
-    centerCurrent,
-    trimCurrent,
-    refuelStartedByUser,
-    gsxFuelSyncEnabled,
-    gsxRefuelState,
-    refuelRate,
-  ]);
+  };
 
-  const formatRefuelStatusClass = useCallback(() => {
-    if (refuelStartedByUser) {
-      return totalTarget > totalCurrentGallon() ? 'text-green-500' : 'text-yellow-500';
-    }
-
-    if (isRefuelAllowed()) {
-      if (isDesiredEqualTo(totalCurrentGallon()) || !refuelStartedByUser) {
-        return 'text-theme-highlight';
-      }
-    }
-    return 'text-theme-accent';
-  }, [totalTarget, LInnCurrent, LOutCurrent, RInnCurrent, ROutCurrent, centerCurrent, trimCurrent, refuelStartedByUser]);
+  const formatRefuelStatusClass = () => {
+    if (refuelStartedByUser) return totalTarget > totalCurrentGallon() ? 'text-green-500' : 'text-yellow-500';
+    return tanksAtTarget || isRefuelAllowed() ? 'text-theme-highlight' : 'text-theme-accent';
+  };
 
   const formatRefuelRateStatusClass = useCallback(
     (rate) => {
@@ -268,17 +237,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
     return `linear-gradient(to top, var(--color-highlight) ${percent}%,#ffffff00 0%)`;
   };
 
-  const convertFuelValue = (curr: number) => round(round(Math.max(curr, 0)) * getFuelMultiplier());
-
-  const convertFuelValueCenter = (curr: number) => {
-    if (curr < 1) {
-      return 0;
-    }
-    if (curr === CENTER_TANK_GALLONS) {
-      return convertFuelValue(curr);
-    }
-    return round(convertFuelValue(curr) + convertUnit);
-  };
+  // Convert the unrounded tank quantity once. Do not substitute the requested load for a readback.
+  const convertFuelValue = (curr: number) => round(Math.max(curr, 0) * getFuelMultiplier());
 
   const setDesiredFuel = (fuel: number) => {
     // DSC-28-10-110, RP-C3900 group. The intermediate curve is an estimate,
@@ -293,8 +253,12 @@ export const A330Fuel: React.FC<FuelProps> = ({
     const trim = Math.min(TRIM_CAPACITY, Math.max(total - wingCapacity - CENTER_TANK_GALLONS,
       fraction * trimAt100 + upper * (TRIM_CAPACITY - trimAt100)));
     const remaining = total - trim;
-    const outer = Math.min(OUTER_CELL_GALLONS, Math.max(0, remaining / 2 - 1480));
+    // Initial 3 t per side from the Airbus A330-200 WBM example. This
+    // low-load breakpoint is provisional for the -941. Outer limits are volumetric.
+    const outer = Math.min(OUTER_CELL_GALLONS, Math.max(0, remaining / 2 - 3000 / galToKg));
     const inboard = remaining - 2 * outer;
+    // The accessible 100 t example sums to 96.33 t. Keep the two stated
+    // inner masses and trim, then conserve the selected FOB in the centre.
     const innerAt100 = Math.min(INNER_CELL_GALLONS, 32200 / galToKg);
     const innerLimit = innerAt100 + upper * (INNER_CELL_GALLONS - innerAt100);
     const inner = Math.min(inboard / 2, Math.max(innerLimit, (inboard - CENTER_TANK_GALLONS) / 2));
@@ -312,8 +276,9 @@ export const A330Fuel: React.FC<FuelProps> = ({
     if (value.length > 0) {
       originalFuel = parseInt(value);
       fuel = convertToGallon(originalFuel);
-      if (originalFuel > totalFuel()) {
+      if (originalFuel >= round(totalFuel())) {
         originalFuel = round(totalFuel());
+        fuel = TOTAL_FUEL_GALLONS;
       }
       setInputValue(originalFuel);
     }
@@ -335,18 +300,14 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const calculateEta = () => {
-    if (round(totalTarget) === totalCurrentGallon() || refuelRate === RefuelRateSetting.INSTANT) {
+    if (tanksAtTarget || refuelRate === RefuelRateSetting.INSTANT) {
       // instant
       return ' 0';
     }
-    let estimatedTimeSeconds = 0;
-    const totalWingFuel = TOTAL_FUEL_GALLONS - CENTER_TANK_GALLONS - TRIM_CAPACITY;
-    const differentialFuelWings = Math.abs(currentWingFuel() - targetWingFuel());
-    const differentialFuelCenter = Math.abs(centerTarget - centerCurrent);
-    const estimatedTimeSecondsWing = (differentialFuelWings / totalWingFuel) * wingTotalRefuelTimeSeconds;
-    const estimatedTimeSecondsCenter = (differentialFuelCenter / CENTER_TANK_GALLONS) * CenterTotalRefuelTimeSeconds;
-    estimatedTimeSeconds = Math.max(estimatedTimeSecondsWing, estimatedTimeSecondsCenter)
-      + Math.abs(trimTarget - trimCurrent) / 18.566;
+    const transfer = [LInnCurrent - LInnTarget, RInnCurrent - RInnTarget, LOutCurrent - LOutTarget,
+      ROutCurrent - ROutTarget, centerCurrent - centerTarget, trimCurrent - trimTarget]
+      .reduce((sum, d) => sum + Math.abs(d), 0);
+    let estimatedTimeSeconds = transfer / (36743 / (33 * 60)) * (singleHose ? 2 : 1);
     if (refuelRate === RefuelRateSetting.FAST) {
       // fast
       estimatedTimeSeconds /= 5;
@@ -389,9 +350,9 @@ export const A330Fuel: React.FC<FuelProps> = ({
         <div className="absolute inset-x-0 top-0 mx-auto flex flex-col items-center space-y-3">
           <TankReadoutWidget
             title={t('Ground.Fuel.TotalFuel')}
-            current={totalCurrent()}
+            current={totalCurrentGallon()}
             target={totalTarget}
-            capacity={totalFuel()}
+            capacity={TOTAL_FUEL_GALLONS}
             currentUnit={massUnitForDisplay}
             tankValue={totalFuel()}
             convertedFuelValue={totalCurrent()}
@@ -406,7 +367,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
             capacity={CENTER_TANK_GALLONS}
             currentUnit={massUnitForDisplay}
             tankValue={centerTank()}
-            convertedFuelValue={convertFuelValueCenter(centerCurrent)}
+            convertedFuelValue={convertFuelValue(centerCurrent)}
             className="overflow-hidden rounded-2xl border-2 border-theme-accent"
             inlinedTitle
             width={420}
@@ -442,7 +403,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
               capacity={OUTER_CELL_GALLONS}
               currentUnit={massUnitForDisplay}
               tankValue={outerCell()}
-              convertedFuelValue={convertFuelValueCenter(LOutCurrent)}
+              convertedFuelValue={convertFuelValue(LOutCurrent)}
             />
           </div>
           <div className="w-min divide-y divide-theme-accent overflow-hidden rounded-2xl border-2 border-theme-accent">
@@ -453,7 +414,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
               capacity={INNER_CELL_GALLONS}
               currentUnit={massUnitForDisplay}
               tankValue={innerCell()}
-              convertedFuelValue={convertFuelValueCenter(RInnCurrent)}
+              convertedFuelValue={convertFuelValue(RInnCurrent)}
             />
             <TankReadoutWidget
               title={t('Ground.Fuel.RightOuterTank')}
@@ -462,7 +423,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
               capacity={OUTER_CELL_GALLONS}
               currentUnit={massUnitForDisplay}
               tankValue={outerCell()}
-              convertedFuelValue={convertFuelValueCenter(ROutCurrent)}
+              convertedFuelValue={convertFuelValue(ROutCurrent)}
             />
           </div>
         </div>
@@ -591,7 +552,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
             </div>
           </div>
 
-          {(!gsxFuelSyncEnabled || (refuelRate === RefuelRateSetting.INSTANT && !gsxRefuelActive())) && (
+          {(refuelStartedByUser || !gsxFuelSyncEnabled || (refuelRate === RefuelRateSetting.INSTANT && !gsxRefuelActive())) && (
             <div
               className={`flex w-20 items-center justify-center ${formatRefuelStatusClass()} bg-current`}
               onClick={() => switchRefuelState()}
@@ -605,7 +566,14 @@ export const A330Fuel: React.FC<FuelProps> = ({
         </div>
 
         <div className="absolute bottom-0 right-6 flex flex-col items-center justify-center space-y-2 overflow-x-hidden rounded-2xl border border-theme-accent px-6 py-3">
-          <h2 className="flex font-medium">{t('Ground.Fuel.RefuelTime')}</h2>
+          <div className="flex items-center space-x-3">
+            <h2 className="font-medium">{t('Ground.Fuel.RefuelTime')}</h2>
+            <button type="button" className="rounded border border-theme-accent px-2 text-theme-highlight"
+              disabled={refuelStartedByUser} onClick={() => setSingleHose(!singleHose)}
+              title="Simulated supply at 50 psi. Single hose flow is estimated.">
+              {singleHose ? '1 hose' : '2 hoses'}
+            </button>
+          </div>
 
           <SelectGroup>
             <SelectItem
