@@ -1,23 +1,23 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f123d324815ed5b8b8e19d952edcdbbb6f572157)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04)
 
 ## Overhead panel register
 
 | Column | Positions | A339 | Mixed | A32X | Structure |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Left · L01–L20](#left-column) | 20 | 1 | 1 | 11 | 7 |
-| [Centre · C01–C13](#centre-column) | 13 | 9 | 0 | 2 | 2 |
+| [Centre · C01–C13](#centre-column) | 13 | 11 | 0 | 0 | 2 |
 | [Right · R01–R19](#right-column) | 19 | 1 | 1 | 11 | 6 |
-| **All positions** | 52 | 11 | 2 | 24 | 15 |
+| **All positions** | 52 | 13 | 2 | 22 | 15 |
 
-**C01–C09** now have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection) and [C06 AIR](#c06-air-and-ecam-bleed). C10 and C12 retain the inherited layout. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
+**Centre column** · C01–C10 and C12 have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed) and [255VU and 265VU](#centre-overhead-and-startup). C11 is part of the 265VU installation. **C13 still needs the aft equipment layout.** The two structural entries reflect the original Headwind survey. Neither is a circuit-breaker board. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [c153db01](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [c7e07d20](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04)** · [Open full resolution](Overhead.jpg)
 
-Yellow **A32X** stickers mark the 23 inherited positions awaiting rework. L04 retains its A32X face with revised recorder logic, so it has no sticker. The render shows 10 markers on the left, 2 in the centre and 11 on the right.
+Yellow **A32X** stickers mark the 21 inherited positions awaiting rework. L04 retains its A32X face with revised recorder logic, so it has no sticker. The render shows 10 markers on the left, 0 in the centre and 11 on the right.
 
 Updated with each Systems milestone. These 52 IDs follow the project survey from the windshield towards the rear. They include blanking plates and fittings. Airbus VU numbers are shown where identified. The ID stays with the surveyed position as its equipment changes.
 
@@ -61,10 +61,10 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
-| C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
-| C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |
-| C12 | Pedestal light and indications | A32X | Inherited | Identify lamp and cabin equipment indications. |
-| C13 | Aft centre cover | Structure | — | Verify maintenance plate boundaries. |
+| C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Check each guard, fire isolation, squib supplies and agent discharge. |
+| C11 | Forward spare centre · survey boundary | Structure | Included in 265VU with C12. The pedestal floodlight occupies this area. | Check lamp aim. No separate spare assumed. |
+| C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
+| C13 | Aft centre cover · placeholder | Structure | The inherited cover still needs 285VU maintenance equipment and reading lights mapped against the side panels. | Confirm the -941 fit and boundaries. No overhead breaker board. |
 
 ### Right column
 
@@ -98,12 +98,37 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
+| [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and revised Ready for Taxi preset. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
 | C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Centre overhead and startup
+
+[Aircraft c7e07d20](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04) · [Full overhead render](Overhead.jpg)
+
+**255VU**. The [TAP A330neo photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) shows three aligned fire controls, a single engine TEST below the APU section, a separate APU TEST on its left and the APU agent on its right. The revised panel retains the existing isolation and agent logic. The common test commands both engine warning circuits together. The separate APU test still operates its own circuit.
+
+**265VU**. The original C11 and C12 boundaries cross the same installation on this model. The pedestal floodlight retains its dimmer. The portable equipment switch provides a cabin connectivity inhibit with provisional commercial power logic in the simulator. OCCPD accepts a forward lavatory occupancy input per the [A330 training FCOM, 1.33.40](https://cockpitseeker.com/wp-content/uploads/goodies/ac/A330/330FCOM1.pdf#page=760). No simulated passenger generates that input yet.
+
+**Aft centre**. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists modification S33743 for 265VU and 285VU. DSC-25-20-50-20 covers connectivity, DSC-26-20-20 the fire controls and DSC-33-10 the central lighting. DSC-24-10-20-40 locates the breakers in the electronic equipment bay. A monitoring unit supplies ECAM. The [neo illustration](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) shows maintenance controls and reading lamps in the aft centre. Exact installation details still need confirmation. The cover at C13 remains a modelling gap.
+
+**Ready for Taxi**. The preset used in the C05 flights stalled at the AC power check, 15 of 78 steps. The revised preset checks all three battery selections, uses available ground power or starts the APU, and waits for both AC buses and DC ESS. It checks starter valve closure and engine running feedback before advancing. Both engine generator contactors must close before APU bleed and master are switched off.
+
+The [Cebu Pacific A330 FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-24-20 and DSC-70-80-30, was used for battery control, automatic start logic and the return to NORM. The -941 applicability block includes RP-C3900–3902 and MSN 1967–1970. Engine 1 first follows [Airbus A330 conversion training](https://www.scribd.com/document/682894624/A330-Tutorials-MAY-2022). The accessible Cebu systems chapters do not establish the airline’s complete normal procedure.
+
+**First MSFS test · [53abe1c9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/53abe1c94cc16d2f8469e355fda404ace4c31459)**. The simulator started cold and dark with GPU A available and B unavailable. One SimConnect request selected the normal flyPad preset at 1×. There were no manual power, bleed, engine or alignment inputs. The aircraft had all three battery selections in AUTO after 4.31 s. GPU A powered both AC buses and DC ESS after 5.30 s. The APU generator contactor closed at 90.55 s and GPU A disconnected at 92.61 s. The two starter valves opened sequentially. The selector returned to NORM at 612.46 s and ECAM showed WHEEL. Both generator contactors closed before APU bleed and master went off. The trace showed no sampled loss of AC 1, AC 2 or DC ESS after initial energisation.
+
+That run stalled at the flap check because my change had omitted three after-start actions. [aaa2d667](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/aaa2d667980483ac3d494eeb8bb45f73e5d3d194) restored spoiler arming, rudder trim reset and flap selection. The regression check now requires all three in sequence. The first run verified power and engine start only.
+
+**Remaining engine-model discrepancy**. DSC-70-80-30, second step 00020625.0007001, puts ground ignition at 20–25% N2, followed by HP fuel valve opening. The installed MCDU code derives the igniter indication from a separate 25–55% N2 window. On engines 1 and 2, the first nonzero computed fuel flows appeared at 23.64% and 23.57% model N2. Igniter A first indicated at 25.13% and 25.07%, **2.64 s later on each engine**. ECAM ENG also reads simulator RPM separately. The signals do not establish physical spark timing or HP valve position. Reconcile the FADEC, indication and RPM sources separately. Aborted starts and automatic retries remain untested.
+
+**Offline checks**. The build passed all 25 regression tests and both compiled PRESS and BLEED checks. The model check matched all 21 markers and verified the new pushbutton animation. The two hosts matched the expected electrical and refuelling changes against clean main and the published package.
+
+**Pending**. Repeat the full 84-step normal preset from a cold cockpit in MSFS 2024 on c7e07d20. Static checks covered all four GPU availability combinations, missing control writes, engine order and air and power prerequisites. The MSFS rerun will use GPU A.
 
 ### C05 flight schedule and cabin protection
 
@@ -166,7 +191,7 @@ With both packs operating and local QNH selected, the test included an extended 
 
 This test ran at normal simulator speed with the same position holds and approach assistance. It captured cruise at 7,000 ft, with the cabin at 996 ft and 2.86 psi. It entered descent directly, levelled at 3,000 ft with the cabin near 453 ft and resumed descent without entering ABORT. Measured peak climb and descent rates were +415 and −207 ft/min. Raw touchdown differential was 0.116 psi, approximately +0.104 psi relative to the selected field pressure. At the selected 350 ft landing elevation, field pressure plus 0.1 psi corresponds to about 160 ft of cabin altitude. The 162 ft sample at touchdown displays as 150 ft on ECAM. The release command was +500 ft/min and the measured peak was +479 ft/min. Both outflow valves reached 100% in 16.4 s. SYS 1 transferred to SYS 2 at 80.05 s.
 
-**Open items** · The cold taxi preset again needed power assistance at 19%. Review the startup sequence separately. Confirm the takeoff transient, the real -941 actuator and relief calibration and the electrical feeds. External FMGES scheduling and long-haul operation in MSFS remain unverified.
+**Open items** · See the [subsequent startup test](#centre-overhead-and-startup) for the original 19% power stall. Confirm the takeoff transient, the real -941 actuator and relief calibration and the electrical feeds. External FMGES scheduling and long-haul operation in MSFS remain unverified.
 
 ### C05 cabin pressure and C06 isolation
 

@@ -2298,6 +2298,40 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C10_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <!-- 265VU. Commercial power is a provisional supply. The cabin provides forward lavatory occupancy. -->
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_OVHD_PORTABLE_EQPT</NODE_ID>
+                    <PART_ID>PUSH_OVHD_PORTABLE_EQPT</PART_ID>
+                    <TOGGLE_SIMVAR>L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF</TOGGLE_SIMVAR>
+                    <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                    <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                    <TOOLTIPID>%((L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool))%{if}Enable cabin connectivity%{else}Disable cabin connectivity%{end}</TOOLTIPID>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_GT_Update">
+                    <FREQUENCY>5</FREQUENCY>
+                    <UPDATE_CODE>
+                        (L:A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and
+                        (L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool) ! and (&gt;L:A32NX_CABIN_CONNECTIVITY_ENABLED, Bool)
+                    </UPDATE_CODE>
+                </UseTemplate>
+                <Component ID="A339_265VU_Off" Node="OH_C10_Off">
+                    <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                        <EMISSIVE_CODE>(L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                        <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                    </UseTemplate>
+                </Component>
+                <Component ID="A339_265VU_Occ" Node="OH_C10_Occ">
+                    <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                        <EMISSIVE_CODE>(L:A32NX_FWD_LAVATORY_OCCUPIED, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                        <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                    </UseTemplate>
+                </Component>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_C05_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3787,11 +3821,14 @@
                         </DefaultTemplateParameters>
 
                         <!-- FIRE ENG1 TEST -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Airbus_FIRE_TEST_BUTTON</ANIM_TEMPLATE>
+                        <UseTemplate Name="FBW_Push_Held">
                             <NODE_ID>PUSH_FIRE_ENG1_TEST</NODE_ID>
                             <PART_ID>Fire_test_eng1</PART_ID>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_FIRE_TEST_ENG1, Bool) 1 (&gt;L:A32NX_FIRE_TEST_ENG2, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_FIRE_TEST_ENG1, Bool) 0 (&gt;L:A32NX_FIRE_TEST_ENG2, Bool)</LEFT_LEAVE_CODE>
+                            <WWISE_EVENT_1>firetestbutton</WWISE_EVENT_1>
+                            <WWISE_EVENT_2>firetestbutton</WWISE_EVENT_2>
+                            <TOOLTIPID>Test both engine fire warning circuits</TOOLTIPID>
                         </UseTemplate>
                         <!-- FIRE ENG1 AGENT 1 -->
                         <UseTemplate Name="FBW_Anim_Interactions">
@@ -3844,14 +3881,8 @@
                             <TYPE>ENG</TYPE>
                             <ID>2</ID>
                         </DefaultTemplateParameters>
-                        <!-- FIRE ENG 2 TEST -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Airbus_FIRE_TEST_BUTTON</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_FIRE_ENG2_TEST</NODE_ID>
-                            <PART_ID>Fire_test_eng2</PART_ID>
-                            <HOLD_SIMVAR>L:A32NX_FIRE_TEST_ENG2</HOLD_SIMVAR>
-                        </UseTemplate>
+                        <!-- Both engines use the common 255VU TEST button. -->
+
                         <!-- FIRE ENG 2 AGENT 1-->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
