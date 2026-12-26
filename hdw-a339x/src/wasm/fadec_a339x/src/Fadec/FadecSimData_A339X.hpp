@@ -263,6 +263,7 @@ class FadecSimData_A339X {
   NamedVariablePtr outerFault;
   NamedVariablePtr outerDone;
   TrimControl trimControl{};
+  NamedVariablePtr wingAC2;
   NamedVariablePtr trimAC;
   NamedVariablePtr trClean;
   NamedVariablePtr trPitch;
@@ -498,6 +499,7 @@ class FadecSimData_A339X {
     centerFault = dm->make_named_var("A32NX_A339_CTR_FAULT", UNITS.Number, AUTO_WRITE);
     outerFault = dm->make_named_var("A32NX_A339_OUTR_FAULT", UNITS.Number, AUTO_WRITE);
     outerDone = dm->make_named_var("A32NX_A339_OUTR_XFRD", UNITS.Number, AUTO_WRITE);
+    wingAC2 = dm->make_named_var("A32NX_ELEC_AC_2_BUS_IS_POWERED", UNITS.Number, AUTO_READ);
     trimAC = dm->make_named_var("A32NX_ELEC_AC_1_BUS_IS_POWERED", UNITS.Number, AUTO_READ);
     trimFwdFlow = dm->make_named_var("A32NX_A339_TRIM_TO_CENTER_GPS", UNITS.Number, AUTO_WRITE);
     fuelTrimPre    = dm->make_named_var("A32NX_FUEL_TRIM_PRE", UNITS.Number, AUTO_READ_WRITE);

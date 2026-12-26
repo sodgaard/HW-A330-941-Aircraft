@@ -897,8 +897,10 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     inputs.autoFailed = simData.autoFailed->getAsBool();
     inputs.trimPipeOpen = simData.pipeOpen->getAsBool();
     inputs.cold = simData.trLowTemp->getAsBool();
+    // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
+    const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
     auto motor = [&](int n, double active) {
-      return WingControl::Pump{active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
+      return WingControl::Pump{wingAC && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
     };
     for (int i = 0; i < 2; ++i) {
       auto& w = inputs.wing[i];
@@ -918,11 +920,19 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       w.outerInletOpen = simData.outerOpen[i]->getAsBool();
       w.dry = simData.drySensor[i]->getAsBool();
     }
+    if (!wingAC) {
+      // Neither normal bus available. Keep the mechanical selections for repowering.
+      for (auto& side : inputs.wing) {
+        side.ctrSelected = false;
+        side.standbyOff = true;
+        side.selected[0] = side.selected[1] = false;
+      }
+    }
     const auto wing = simData.wingControl.step(inputs);
     auto indicate = [&](int n, WingControl::Status pump) {
       simData.pumpSymbol[n]->set(pump.symbol);
       simData.pumpFault[n]->set(pump.fault);
-      if (n >= 4) simData.pumpRun[n-4]->set(pump.run && !simData.pumpFailed[n]->getAsBool());
+      if (n >= 4) simData.pumpRun[n-4]->set(wingAC && pump.run && !simData.pumpFailed[n]->getAsBool());
     };
     for (int i = 0; i < 2; ++i) {
       const auto& d = wing.side[i];
