@@ -1,6 +1,7 @@
 extern crate systems;
 
 mod air_conditioning;
+mod c06;
 mod airframe;
 mod electrical;
 mod fuel;
@@ -161,6 +162,7 @@ impl Aircraft for A320 {
         context: &UpdateContext,
         electricity: &mut Electricity,
     ) {
+        self.pneumatic_overhead.update_protection(context, &self.pneumatic);
         self.apu.update_before_electrical(
             context,
             &self.apu_overhead,

@@ -89,6 +89,8 @@ valve_signal_implementation!(EngineStarterValveSignal);
 valve_signal_implementation!(FanAirValveSignal);
 
 pub struct A320Pneumatic {
+    x_command_id: VariableIdentifier,
+    x_command: bool,
     physics_updater: MaxStepLoop,
 
     cross_bleed_valve_fully_open_id: VariableIdentifier,
@@ -128,6 +130,8 @@ impl A320Pneumatic {
 
     pub fn new(context: &mut InitContext) -> Self {
         Self {
+            x_command_id: context.get_identifier("PNEU_XBLEED_COMMAND".to_owned()),
+            x_command: false,
             physics_updater: MaxStepLoop::new(Self::PNEUMATIC_SIM_MAX_TIME_STEP),
             cross_bleed_valve_fully_open_id: context
                 .get_identifier("PNEU_XBLEED_VALVE_FULLY_OPEN".to_owned()),
@@ -255,6 +259,24 @@ impl A320Pneumatic {
         pack_flow_valve_signals: &impl PackFlowControllers,
         lgciu: [&impl LgciuWeightOnWheels; 2],
     ) {
+        // Restore master/standby assignments after a power interruption. Keep
+        // integrating the pipes with shut commands even with both BMCs dark.
+        let powered = [0, 1].map(|i| self.bleed_monitoring_computers[i].is_powered());
+        for (i, bmc) in self.bleed_monitoring_computers.iter_mut().enumerate() {
+            use BleedMonitoringComputerChannelOperationMode::{Master, Slave};
+            bmc.change_main_channel_operation_mode(if powered[i] || !powered[1 - i] {
+                Master
+            } else {
+                Slave
+            });
+            bmc.change_backup_channel_operation_mode(if powered[i] && !powered[1 - i] {
+                Master
+            } else {
+                Slave
+            });
+            bmc.main_channel.available = powered[i];
+            bmc.backup_channel.available = powered[i];
+        }
         self.apu_compression_chamber.update(apu);
         self.air_starter_unit_compression_chamber.update(asu);
 
@@ -269,16 +291,17 @@ impl A320Pneumatic {
                 &self.fadec,
                 &self.wing_anti_ice,
             );
-
-            // I am not exactly sure if both BMCs should actually control this valve all the time.
-            self.cross_bleed_valve
-                .update_open_amount(&bleed_monitoring_computer.main_channel);
         }
-
-        let [bmc_one, bmc_two] = &mut self.bleed_monitoring_computers;
-
-        bmc_one.check_for_failure(bmc_two);
-        bmc_two.check_for_failure(bmc_one);
+        let channel = &self.bleed_monitoring_computers[0].main_channel;
+        self.x_command = matches!(
+            channel.cross_bleed_valve_selector,
+            CrossBleedValveSelectorMode::Open
+        ) || (matches!(
+            channel.cross_bleed_valve_selector,
+            CrossBleedValveSelectorMode::Auto
+        ) && channel.is_apu_bleed_valve_open
+            && !channel.isolate_crossbleed);
+        self.cross_bleed_valve.update_open_amount(channel);
 
         for controller in self.engine_starter_valve_controllers.iter_mut() {
             controller.update(&self.fadec);
@@ -423,6 +446,7 @@ impl SimulationElement for A320Pneumatic {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        writer.write(&self.x_command_id, self.x_command);
         writer.write(
             &self.cross_bleed_valve_fully_open_id,
             self.cross_bleed_valve.is_fully_open(),
@@ -466,15 +490,20 @@ impl ControllerSignal<EngineStarterValveSignal> for EngineStarterValveController
     fn signal(&self) -> Option<EngineStarterValveSignal> {
         // CEB DSC-70-80-30, neo manual sequence. The automatic schedule is independent.
         if self.manual || self.manual_start_cycle {
-            let starting = matches!(self.engine_state, EngineState::Starting | EngineState::Restarting);
-            return Some(if (self.manual || starting)
-                && self.engine_state != EngineState::On
-                && self.engine_n2_percent < 50.
-            {
-                EngineStarterValveSignal::new_open()
-            } else {
-                EngineStarterValveSignal::new_closed()
-            });
+            let starting = matches!(
+                self.engine_state,
+                EngineState::Starting | EngineState::Restarting
+            );
+            return Some(
+                if (self.manual || starting)
+                    && self.engine_state != EngineState::On
+                    && self.engine_n2_percent < 50.
+                {
+                    EngineStarterValveSignal::new_open()
+                } else {
+                    EngineStarterValveSignal::new_closed()
+                },
+            );
         }
         match self.engine_state {
             //FIXME should start at around 60% N2 and complete at 65% N2 because of traveltime of valve
@@ -503,7 +532,10 @@ impl EngineStarterValveController {
             && fadec.engine_mode_selector() != EngineModeSelector::Norm;
         if self.manual {
             self.manual_start_cycle = true;
-        } else if !matches!(self.engine_state, EngineState::Starting | EngineState::Restarting) {
+        } else if !matches!(
+            self.engine_state,
+            EngineState::Starting | EngineState::Restarting
+        ) {
             self.manual_start_cycle = false;
         }
     }
@@ -576,17 +608,6 @@ impl BleedMonitoringComputer {
         );
     }
 
-    fn check_for_failure(&mut self, other: &mut BleedMonitoringComputer) {
-        if other.signal().is_none() {
-            self.change_backup_channel_operation_mode(
-                BleedMonitoringComputerChannelOperationMode::Master,
-            );
-            other.change_main_channel_operation_mode(
-                BleedMonitoringComputerChannelOperationMode::Slave,
-            );
-        }
-    }
-
     pub fn change_main_channel_operation_mode(
         &mut self,
         mode: BleedMonitoringComputerChannelOperationMode,
@@ -649,6 +670,15 @@ fn hysteresis(signal: bool, [low, high]: [f64; 2], value: f64) -> bool {
 }
 
 struct BleedMonitoringComputerChannel {
+    available: bool,
+    isolate_crossbleed: bool,
+    outlet_id: VariableIdentifier,
+    outlet_pressure: f64,
+    hp_disagree_id: VariableIdentifier,
+    pr_disagree_id: VariableIdentifier,
+    hp_mismatch: f64,
+    pr_mismatch: f64,
+    trip: bool,
     engine_number: usize,
     operation_mode: BleedMonitoringComputerChannelOperationMode,
     pressure_regulating_valve_is_closed: bool,
@@ -672,7 +702,7 @@ struct BleedMonitoringComputerChannel {
     overpressure_id: VariableIdentifier,
 }
 impl BleedMonitoringComputerChannel {
-    const PRESSURE_REGULATING_VALVE_SINGLE_BLEED_CONFIG_TARGET_PSI: f64 = 50.;
+    const PRESSURE_REGULATING_VALVE_SINGLE_BLEED_CONFIG_TARGET_PSI: f64 = 45.;
     const PRESSURE_REGULATING_VALVE_DUAL_BLEED_CONFIG_TARGET_PSI: f64 = 42.;
 
     const LOW_BLEED_TEMPERATURE_THRESHOLD_C: f64 = 150.;
@@ -686,7 +716,7 @@ impl BleedMonitoringComputerChannel {
     const SINGLE_BLEED_WAI_ON_HP_IP_SWITCHING_THRESHOLDS: [f64; 2] = [47.5, 60.5];
 
     const HIGH_TEMPERATURE_REGULATION_SETPOINT: f64 = 200.;
-    const LOW_TEMPERATURE_REGULATION_THRESHOLD: f64 = 160.;
+    const LOW_TEMPERATURE_REGULATION_THRESHOLD: f64 = 150.;
 
     fn new(
         context: &mut InitContext,
@@ -699,6 +729,17 @@ impl BleedMonitoringComputerChannel {
             pressure_regulating_valve_is_closed: false,
             intermediate_compressor_pressure: Pressure::default(),
             transfer_pressure: Pressure::new::<psi>(14.7),
+            available: true,
+            isolate_crossbleed: false,
+            outlet_id: context.get_identifier(format!("PNEU_ENG_{}_OUTLET_PSI", engine_number)),
+            outlet_pressure: 0.,
+            hp_disagree_id: context
+                .get_identifier(format!("PNEU_ENG_{}_HP_DISAGREE", engine_number)),
+            pr_disagree_id: context
+                .get_identifier(format!("PNEU_ENG_{}_PR_DISAGREE", engine_number)),
+            hp_mismatch: 0.,
+            pr_mismatch: 0.,
+            trip: false,
             is_apu_bleed_valve_open: false,
             pressure_regulating_valve_pid: PidController::new(
                 0.05,
@@ -745,6 +786,9 @@ impl BleedMonitoringComputerChannel {
             sensors.intermediate_pressure() - context.ambient_pressure();
         self.transfer_pressure = sensors.transfer_pressure() - context.ambient_pressure();
 
+        self.isolate_crossbleed = overhead_panel.isolate_crossbleed;
+        self.outlet_pressure =
+            (sensors.precooler_outlet_pipe.pressure() - context.ambient_pressure()).get::<psi>();
         self.is_apu_bleed_valve_open = apu_bleed_valve.is_open();
         self.cross_bleed_valve_selector = overhead_panel.cross_bleed_mode();
 
@@ -754,6 +798,7 @@ impl BleedMonitoringComputerChannel {
 
         self.flight_phase_loop.update(context);
         self.update_dual_vs_single_bleed_operation(
+            context,
             sensors,
             overhead_panel,
             engine_fire_pushbuttons,
@@ -841,7 +886,7 @@ impl BleedMonitoringComputerChannel {
             precooler_outlet_temperature.get::<degree_celsius>()
                 < Self::LOW_BLEED_TEMPERATURE_THRESHOLD_C
                 && wing_anti_ice.is_wai_selected()
-                && self.pressure_regulating_valve_is_closed
+                && !self.pressure_regulating_valve_is_closed
                 && context.is_in_flight() // TODO: Figure out where this signal comes from.
         } else {
             false
@@ -866,12 +911,10 @@ impl BleedMonitoringComputerChannel {
     fn should_close_pressure_regulating_valve_because_apu_bleed_is_on(
         &self,
         engine_number: usize,
-        overhead_panel: &A320PneumaticOverheadPanel,
+        _overhead_panel: &A320PneumaticOverheadPanel,
         cross_bleed_valve: &impl PneumaticValve,
     ) -> bool {
-        overhead_panel.apu_bleed_is_on()
-            && self.is_apu_bleed_valve_open
-            && (engine_number == 1 || cross_bleed_valve.is_open())
+        self.is_apu_bleed_valve_open && (engine_number == 1 || cross_bleed_valve.is_open())
     }
 
     fn should_command_prv_closed(
@@ -882,6 +925,7 @@ impl BleedMonitoringComputerChannel {
         cross_bleed_valve: &impl PneumaticValve,
     ) -> bool {
         !overhead_panel.engine_bleed_pb_is_auto(engine_number)
+            || overhead_panel.isolate_engine[engine_number - 1]
             || engine_fire_pushbuttons.is_released(engine_number)
             || self.should_close_pressure_regulating_valve_because_apu_bleed_is_on(
                 engine_number,
@@ -921,18 +965,57 @@ impl BleedMonitoringComputerChannel {
 
     fn update_dual_vs_single_bleed_operation(
         &mut self,
+        context: &UpdateContext,
         sensors: &EngineBleedAirSystem,
         overhead_panel: &A320PneumaticOverheadPanel,
         engine_fire_pushbuttons: &impl EngineFirePushButtons,
         cross_bleed_valve: &impl PneumaticValve,
         fadec: &FullAuthorityDigitalEngineControl,
     ) {
-        self.should_command_onside_prv_closed = self.should_command_prv_closed(
-            self.engine_number,
-            overhead_panel,
-            engine_fire_pushbuttons,
-            cross_bleed_valve,
-        ) || sensors.engine_starter_valve_is_open()
+        let start_or_apu = sensors.engine_starter_valve_is_open()
+            || self.should_close_pressure_regulating_valve_because_apu_bleed_is_on(
+                self.engine_number,
+                overhead_panel,
+                cross_bleed_valve,
+            );
+        // Qualify disagreements past normal actuator travel, including HP run-down.
+        let hp_expected = !self.should_command_onside_prv_closed
+            && !self.should_use_ip_vs_hp_valve
+            && self.intermediate_compressor_pressure.get::<psi>() < 72.
+            && fadec.engine_state(self.engine_number) == EngineState::On;
+        self.hp_mismatch = if hp_expected != sensors.high_pressure_valve.is_open() {
+            self.hp_mismatch + context.delta_as_secs_f64()
+        } else {
+            0.
+        };
+        let pr_expected = !self.should_command_onside_prv_closed
+            && self.transfer_pressure.get::<psi>() >= 15.
+            && self.pressure_regulating_valve_pid.output() > 0.;
+        self.pr_mismatch = if pr_expected == self.pressure_regulating_valve_is_closed {
+            self.pr_mismatch + context.delta_as_secs_f64()
+        } else {
+            0.
+        };
+        let fault = self.overpressure_monitor.has_overpressure()
+            || self.overheat_monitor.has_overheat()
+            || overhead_panel.isolate_engine[self.engine_number - 1]
+            || (self.hp_mismatch > 5. && sensors.high_pressure_valve.is_open() && !hp_expected)
+            || (self.pr_mismatch > 3. && start_or_apu && !self.pressure_regulating_valve_is_closed);
+        self.trip =
+            fault || (self.trip && overhead_panel.engine_bleed_pb_is_auto(self.engine_number));
+        self.should_command_onside_prv_closed = !self.available
+            || self.trip
+            || matches!(
+                fadec.engine_state(self.engine_number),
+                EngineState::Shutting | EngineState::Off
+            )
+            || self.should_command_prv_closed(
+                self.engine_number,
+                overhead_panel,
+                engine_fire_pushbuttons,
+                cross_bleed_valve,
+            )
+            || sensors.engine_starter_valve_is_open()
             || self.overpressure_monitor.has_overpressure()
             || self.overheat_monitor.has_overheat();
 
@@ -1016,7 +1099,7 @@ impl ControllerSignal<CrossBleedValveSignal> for BleedMonitoringComputerChannel 
                 CrossBleedValveSignalType::Manual,
             )),
             CrossBleedValveSelectorMode::Auto => {
-                if self.is_apu_bleed_valve_open {
+                if self.is_apu_bleed_valve_open && !self.isolate_crossbleed {
                     Some(CrossBleedValveSignal::new_open(
                         CrossBleedValveSignalType::Automatic,
                     ))
@@ -1036,6 +1119,9 @@ impl SimulationElement for BleedMonitoringComputerChannel {
 
     fn write(&self, writer: &mut SimulatorWriter) {
         if self.operation_mode() == BleedMonitoringComputerChannelOperationMode::Master {
+            writer.write(&self.outlet_id, self.outlet_pressure);
+            writer.write(&self.hp_disagree_id, self.hp_mismatch > 5.);
+            writer.write(&self.pr_disagree_id, self.pr_mismatch > 3.);
             writer.write(&self.low_temperature_id, self.has_low_temperature());
             writer.write(&self.overheat_id, self.has_overheat());
             writer.write(&self.overpressure_id, self.has_overpressure());
@@ -1153,7 +1239,7 @@ impl EngineBleedAirSystem {
             high_pressure_valve: SolenoidValve::new(
                 PneumaticValveCharacteristics::new(
                     Pressure::new::<psi>(15.), // psig
-                    [35., 75.],                // psig
+                    [54., 72.],                // psig
                     [1., 0.],
                     0.25, // -> 1 / 0.25 = 4 seconds to open
                 ),
@@ -1163,11 +1249,11 @@ impl EngineBleedAirSystem {
             overpressure_valve: OverpressureValve::new(
                 PneumaticValveCharacteristics::new(
                     Pressure::new::<psi>(0.), // psig
-                    [43., 59.],               // psig
+                    [72., 85.],               // psig
                     [1., 0.],
                     0.5, // -> 1 / 0.5 = 2 seconds to open
                 ),
-                Pressure::new::<psi>(80.),
+                Pressure::new::<psi>(85.),
             ),
             fan_air_valve: ElectroPneumaticValve::new(powered_by),
             transfer_pressure_pipe: PneumaticPipe::new(
@@ -1556,6 +1642,12 @@ impl BleedOverpressureMonitor {
 }
 
 pub struct A320PneumaticOverheadPanel {
+    leak_id: [VariableIdentifier; 5],
+    leak: [bool; 5],
+    altitude_inhibit: bool,
+    isolate_apu: bool,
+    isolate_crossbleed: bool,
+    isolate_engine: [bool; 2],
     apu_bleed: OnOffFaultPushButton,
     cross_bleed: CrossBleedValveSelectorKnob,
     engine_1_bleed: AutoOffFaultPushButton,
@@ -1565,6 +1657,13 @@ pub struct A320PneumaticOverheadPanel {
 impl A320PneumaticOverheadPanel {
     pub fn new(context: &mut InitContext) -> Self {
         A320PneumaticOverheadPanel {
+            leak_id: ["WING_1", "WING_2", "PYLON_1", "PYLON_2", "APU"]
+                .map(|s| context.get_identifier(format!("PNEU_{}_LEAK", s))),
+            leak: [false; 5],
+            altitude_inhibit: false,
+            isolate_apu: false,
+            isolate_crossbleed: false,
+            isolate_engine: [false; 2],
             apu_bleed: OnOffFaultPushButton::new_on(context, "PNEU_APU_BLEED"),
             cross_bleed: CrossBleedValveSelectorKnob::new_auto(context),
             engine_1_bleed: AutoOffFaultPushButton::new_auto(context, "PNEU_ENG_1_BLEED"),
@@ -1574,7 +1673,40 @@ impl A320PneumaticOverheadPanel {
     }
 
     pub fn apu_bleed_is_on(&self) -> bool {
-        self.apu_bleed.is_on()
+        self.apu_bleed.is_on() && !self.isolate_apu
+    }
+
+    // CEB DSC-36. Inputs are confirmed leak warnings downstream of loop voting.
+    pub fn update_protection(&mut self, context: &UpdateContext, pneumatic: &A320Pneumatic) {
+        let altitude = context.pressure_altitude().get::<foot>();
+        self.altitude_inhibit = altitude >= 25000. || (altitude > 23000. && self.altitude_inhibit);
+        let starting = pneumatic
+            .engine_systems
+            .iter()
+            .any(|e| e.engine_starter_valve_is_open())
+            || (1..=2).any(|n| {
+                matches!(
+                    pneumatic.fadec.engine_state(n),
+                    EngineState::Starting | EngineState::Restarting
+                )
+            });
+        let [left, right, pylon1, pylon2, apu] = self.leak;
+        self.isolate_apu = self.altitude_inhibit || apu || left || (pylon1 && !starting);
+        self.isolate_crossbleed = left || right || apu || ((pylon1 || pylon2) && !starting);
+        self.isolate_engine = [
+            left || pylon1 || (apu && !pneumatic.apu_bleed_air_valve.is_open()),
+            right || pylon2,
+        ];
+        self.apu_bleed.set_fault(apu);
+        let trip = |n| {
+            pneumatic
+                .bleed_monitoring_computers
+                .iter()
+                .filter_map(|b| b.channel_for_engine(n))
+                .any(|c| c.trip)
+        };
+        self.engine_1_bleed.set_fault(trip(1));
+        self.engine_2_bleed.set_fault(trip(2));
     }
 
     pub fn cross_bleed_mode(&self) -> CrossBleedValveSelectorMode {
@@ -1595,6 +1727,11 @@ impl EngineBleedPushbutton<2> for A320PneumaticOverheadPanel {
     }
 }
 impl SimulationElement for A320PneumaticOverheadPanel {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        for (v, id) in self.leak.iter_mut().zip(&self.leak_id) {
+            *v = reader.read(id);
+        }
+    }
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.apu_bleed.accept(visitor);
         self.cross_bleed.accept(visitor);

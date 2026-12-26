@@ -1847,7 +1847,7 @@
                     <ANIM_NAME>KNOB_OVHD_AIRCOND_PACKFLOW</ANIM_NAME>
                     <ANIM_CODE>50</ANIM_CODE>
                     <ANIMTIP_0>Set pack flow to LO</ANIMTIP_0>
-                    <ANIMTIP_1>Set pack flow to NORM</ANIMTIP_1>
+                    <ANIMTIP_1>Set pack flow to AUTO</ANIMTIP_1>
                     <ANIMTIP_2>Set pack flow to HIGH</ANIMTIP_2>
                 </UseTemplate>
             </Component>
@@ -2196,6 +2196,40 @@
                     <CODE_POS_2>0 (&gt;L:A32NX_A339_NAV_LOGO, Number) 0 (&gt;K:NAV_LIGHTS_SET) 0 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_2>
                     <STATE2_TEST>(L:A32NX_A339_NAV_LOGO, Number) 0 ==</STATE2_TEST>
                     </UseTemplate>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
+                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                    <NODE_ID>SWITCH_OVHD_AIRCOND_HEATER_FO</NODE_ID>
+                    <PART_ID>SWITCH_OVHD_AIRCOND_HEATER_FO</PART_ID>
+                    <ANIM_NAME>SWITCH_OVHD_AIRCOND_HEATER_FO</ANIM_NAME>
+                    <WWISE_EVENT>lswitch</WWISE_EVENT>
+                    <ANIMTIP_0>FO heater HI</ANIMTIP_0>
+                    <CODE_POS_0>2 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_0>
+                    <STATE0_TEST>(L:A32NX_COND_HEATER_FO, Number) 2 ==</STATE0_TEST>
+                    <ANIMTIP_1>FO heater LO</ANIMTIP_1>
+                    <CODE_POS_1>1 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_1>
+                    <STATE1_TEST>(L:A32NX_COND_HEATER_FO, Number) 1 ==</STATE1_TEST>
+                    <ANIMTIP_2>FO heater OFF</ANIMTIP_2>
+                    <CODE_POS_2>0 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_2>
+                    <STATE2_TEST>(L:A32NX_COND_HEATER_FO, Number) 0 ==</STATE2_TEST>
+                    </UseTemplate>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
+                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                    <NODE_ID>SWITCH_OVHD_AIRCOND_HEATER_CAPT</NODE_ID>
+                    <PART_ID>SWITCH_OVHD_AIRCOND_HEATER_CAPT</PART_ID>
+                    <ANIM_NAME>SWITCH_OVHD_AIRCOND_HEATER_CAPT</ANIM_NAME>
+                    <WWISE_EVENT>lswitch</WWISE_EVENT>
+                    <ANIMTIP_0>CAPT heater HI</ANIMTIP_0>
+                    <CODE_POS_0>2 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_0>
+                    <STATE0_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 2 ==</STATE0_TEST>
+                    <ANIMTIP_1>CAPT heater LO</ANIMTIP_1>
+                    <CODE_POS_1>1 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_1>
+                    <STATE1_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 1 ==</STATE1_TEST>
+                    <ANIMTIP_2>CAPT heater OFF</ANIMTIP_2>
+                    <CODE_POS_2>0 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_2>
+                    <STATE2_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 0 ==</STATE2_TEST>
+                    </UseTemplate>
 
                 <!-- turn off the connection to the logo lights when the plane is not on ground and the flaps are retracted -->
                 <Update Frequency="5">
@@ -2259,6 +2293,12 @@
 
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_235VU_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C06_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
@@ -3102,7 +3142,20 @@
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                         <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_COND_HOT_AIR_PB_IS_ON, Bool))%{if}Turn OFF hot air%{else}Turn ON hot air%{end}</TOOLTIPID>
+                        <TOOLTIPID>%((L:A32NX_OVHD_COND_HOT_AIR_PB_IS_ON, Bool))%{if}Turn OFF hot air 1%{else}Turn ON hot air 1%{end}</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_AIRCOND_HOTAIR2</NODE_ID>
+                        <TOGGLE_SIMVAR>L:A32NX_OVHD_COND_HOT_AIR_2_PB_IS_ON</TOGGLE_SIMVAR>
+                        <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                        <SEQ1_CODE>(L:A32NX_OVHD_COND_HOT_AIR_2_PB_HAS_FAULT, Bool)</SEQ1_CODE>
+                        <SEQ2_CODE>(L:A32NX_OVHD_COND_HOT_AIR_2_PB_IS_ON, Bool) !</SEQ2_CODE>
+                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                        <TOOLTIPID>%((L:A32NX_OVHD_COND_HOT_AIR_2_PB_IS_ON, Bool))%{if}Turn OFF hot air 2%{else}Turn ON hot air 2%{end}</TOOLTIPID>
                     </UseTemplate>
 
                     <!-- AIR COND RAM AIR -->
@@ -3137,14 +3190,6 @@
                         <ANIM_NAME>KNOB_OVHD_AIRCOND_FWDCABIN</ANIM_NAME>
                         <NODE_ID>KNOB_OVHD_AIRCOND_FWDCABIN</NODE_ID>
                     </UseTemplate>
-                    <!-- AIR COND AFT CABIN -->
-                    <UseTemplate Name="FBW_AIRLINER_Aircond_Knob_Template">
-                        <ID>AFT</ID>
-                        <ANIM_CODE>50</ANIM_CODE>
-                        <ANIM_NAME>KNOB_OVHD_AIRCOND_AFTCABIN</ANIM_NAME>
-                        <NODE_ID>KNOB_OVHD_AIRCOND_AFTCABIN</NODE_ID>
-                    </UseTemplate>
-
                     <!-- AUDIO SWITCHING -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KNOB</ANIM_TYPE>
