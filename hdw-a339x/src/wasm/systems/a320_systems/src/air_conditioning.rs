@@ -986,6 +986,9 @@ struct Schedule {
     departure: f64,
     elapsed: f64,
     level: f64,
+    initial_climb: bool,
+    low_point: f64,
+    level_alt: f64,
     ceiling: f64,
     planned: f64,
     minutes: f64,
@@ -1032,6 +1035,8 @@ impl Schedule {
             };
             self.departure = altitude;
             self.elapsed = 0.;
+            self.initial_climb = true;
+            self.low_point = altitude;
             self.level = 0.;
             self.long = self.minutes > 150.;
             self.air_vs = 0.;
@@ -1046,22 +1051,41 @@ impl Schedule {
             } else {
                 41000.
             };
+            // Once established in cruise or above the departure band, a
+            // level-off on approach cannot be an aborted takeoff. Ignore
+            // small height corrections, but allow a sustained go-around.
+            self.initial_climb &= altitude < self.departure + 8000.;
+            if matches!(self.phase, Phase::Descent | Phase::Abort) {
+                self.low_point = self.low_point.min(altitude);
+            } else {
+                self.low_point = altitude;
+            }
             if self.air_vs.abs() < 100. {
                 self.level += dt;
-                if self.level >= 30. {
+                if self.level >= 30. && self.phase != Phase::Cruise {
+                    self.level_alt = altitude;
                     self.phase = Phase::Cruise;
+                    self.initial_climb = false;
                 }
             } else {
                 self.level = 0.;
-                if self.air_vs < -200. {
-                    self.phase = if self.phase == Phase::Climb && altitude < self.departure + 8000.
+                // Require a real change of altitude before leaving level flight.
+                let leave_level = self.phase != Phase::Cruise
+                    || (altitude - self.level_alt).abs() > 40.
+                    || self.air_vs.abs() > 800.;
+                if leave_level && self.air_vs < -200. {
+                    self.phase = if self.phase == Phase::Climb && self.initial_climb
                         || self.phase == Phase::Abort
                     {
                         Phase::Abort
                     } else {
                         Phase::Descent
                     };
-                } else if self.air_vs > 200. {
+                } else if leave_level
+                    && self.air_vs > 200.
+                    && (!matches!(self.phase, Phase::Descent | Phase::Abort)
+                        || altitude - self.low_point > 100.)
+                {
                     self.phase = Phase::Climb;
                 }
             }
@@ -1095,6 +1119,7 @@ impl Schedule {
                 rate.min((self.ceiling - cabin) * 3.).clamp(-500., 1000.)
             }
             Phase::Cruise => ((self.ceiling - cabin) * 3.).clamp(-500., 0.),
+            Phase::Descent if self.air_vs >= -100. => 0.,
             Phase::Abort | Phase::Descent => {
                 let field = if self.phase == Phase::Abort {
                     self.departure
@@ -3114,6 +3139,56 @@ mod tests {
             assert_eq!(s.target, -750.);
             s.set_target(1., true, false, true, 0., 0.1, 0.);
             assert_eq!(s.target, 500.);
+        }
+
+        #[test]
+        fn arrival_corrections_do_not_rearm_takeoff_abort() {
+            let mut s = Schedule::default();
+            let step = |s: &mut Schedule, h: f64, vs: f64, sec: f64| {
+                s.previous_alt = Some(h);
+                s.air_vs = vs;
+                s.set_target(sec, false, false, false, 1250., 0.6, 2000.);
+            };
+            s.previous_alt = Some(350.);
+            s.set_target(1., true, true, false, 350., 0., 2000.);
+            step(&mut s, 18000., 1800., 600.);
+            step(&mut s, 18000., 0., 32.);
+            step(&mut s, 2950., -1800., 500.);
+            for _ in 0..3 {
+                step(&mut s, 2965., 350., 4.);
+                assert_eq!(s.phase, Phase::Descent);
+                assert_eq!(s.target, 0.);
+                step(&mut s, 2950., -350., 4.);
+                assert_eq!(s.phase, Phase::Descent);
+                // Destination is higher than the cabin and the departure.
+                assert!(s.target > 0.);
+            }
+            step(&mut s, 2950., 0., 32.);
+            step(&mut s, 2965., 350., 4.);
+            assert_eq!(s.phase, Phase::Cruise);
+            step(&mut s, 2840., -600., 12.);
+            assert_eq!(s.phase, Phase::Descent);
+            step(&mut s, 3050., 1500., 10.);
+            assert_eq!(s.phase, Phase::Climb);
+            step(&mut s, 2920., -1000., 8.);
+            assert_eq!(s.phase, Phase::Descent);
+        }
+
+        #[test]
+        fn early_return_targets_departure_pressure() {
+            let mut s = Schedule {
+                previous_alt: Some(350.),
+                ..Default::default()
+            };
+            s.set_target(1., true, true, false, 350., 0., 2000.);
+            s.previous_alt = Some(1600.);
+            s.air_vs = 1200.;
+            s.set_target(60., false, false, false, 500., 0.3, 2000.);
+            s.previous_alt = Some(1400.);
+            s.air_vs = -600.;
+            s.set_target(20., false, false, false, 500., 0.3, 2000.);
+            assert_eq!(s.phase, Phase::Abort);
+            assert!(s.target < 0.);
         }
 
         #[test]
