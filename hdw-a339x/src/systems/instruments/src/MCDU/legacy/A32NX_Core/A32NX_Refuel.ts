@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-import { NXUnits } from '@flybywiresim/fbw-sdk';
+import { NXDataStore, NXUnits } from '@flybywiresim/fbw-sdk';
 
 // DSC-28-10-110. Nominal two-coupling flow at 50 psi. The one-coupling
 // estimate assumes equal supply from each side. All volumes are US gallons.
@@ -123,6 +123,15 @@ export class A32NX_Refuel {
     }
     const rate = SimVar.GetSimVarValue('L:A32NX_EFB_REFUEL_RATE_SETTING', 'number');
     const instant = rate === RefuelRateNumeric.INSTANT;
+    // GSX may keep the service active while its hose is disconnected.
+    // Stop timed flow on the first disconnected tick. The adapter starts a
+    // fresh transfer on reconnection, retaining all six original targets.
+    if (!instant && NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1' &&
+        !SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'Bool')) {
+      this.setValves(0);
+      SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+      return;
+    }
     if (!instant && (!SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') ||
         SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool') || SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool') ||
         SimVar.GetSimVarValue('GPS GROUND SPEED', 'knots') > 0.1 ||
