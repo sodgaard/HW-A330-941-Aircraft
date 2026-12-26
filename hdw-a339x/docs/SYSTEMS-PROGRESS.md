@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/22403ca0046686dd244be7b3055ba546082a7d0d)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/82be67728c1662b04e874deb664b64a8d5b67ddd)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
@@ -14,7 +14,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
-| Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Cross-check ECAM throughout a full cycle and validate the intermediate trim targets against aircraft data. |
+| Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Verify the intermediate trim schedule, real single-hose rate and abnormal valve feedback against aircraft data. |
 
 ## Simulator evidence
 
@@ -35,6 +35,27 @@ With GSX sync off, a one-hose flyPad top-up at Real took 118.97 seconds from 79,
 *Diagram generated from the flyPad drawing and calculated targets. The cockpit layout surrounds this graphic with live readouts.*
 
 The model uses a selected load above 23,900 kg for trim filling, following the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-28-10-110. Intermediate trim interpolation, the initial 3,000 kg per inner tank and the one-hose flow estimate still need confirmation. GSX supplies connection state. Hose count is selected on the flyPad. The schematic uses a constant area per US gallon for both capacity and fuel on board. At the test density, each inner holds 33,719 kg, the centre 33,366 kg, each outer 2,930 kg and trim 5,002 kg.
+
+### ECAM FUEL during refuelling
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC‑28‑10‑110 and DSC‑28‑20 pp. 13–21, describes a combined trim isolation and inlet symbol. A green line along the pipe indicates an open path. The green cross-line means both valves are closed. Transfer triangles indicate movement between tanks. A ground uplift alone should leave them blank. Individual refuel selectors belong to the ground panel.
+
+At [82be6772](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/82be67728c1662b04e874deb664b64a8d5b67ddd), the trim symbol also reads the ground inlet. Standby and centre pumps in normal idle show a green cross-line. Replaying the previous two uplifts through both compiled displays reduced false closed trim indications from 144 of 144 sampled inlet-open frames to zero.
+
+In MSFS 2024 at Frankfurt D1, both engines stopped on external power, we used Fast with two hoses, interrupted flow and restarted at the same target. These are steady readings in kg from the cockpit screens.
+
+| Stage | Screen | L outer | L inner | Centre | R inner | R outer | Trim | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | flyPad | 0 | 4,999 | 0 | 4,999 | 0 | 0 | 9,999 |
+| Initial | ECAM | 0 | 5,000 | 0 | 5,000 | 0 | 0 | 10,000 |
+| Stopped | flyPad | 2,031 | 7,030 | 2,031 | 7,030 | 2,031 | 2,031 | 22,184 |
+| Stopped | ECAM | 2,030 | 7,030 | 2,030 | 7,030 | 2,030 | 2,030 | 22,180 |
+| Complete | flyPad | 2,930 | 32,200 | 6,257 | 32,200 | 2,930 | 2,765 | 79,282 |
+| Complete | ECAM | 2,930 | 32,200 | 6,260 | 32,200 | 2,930 | 2,770 | 79,280 |
+
+The flyPad uses 1 kg, ECAM tanks 10 kg and ECAM total 20 kg in this build. Each display rounds the total separately. The trim symbol opened during filling and closed at the stop. After restart the trim inlet shut first, followed by both outers, the centre and finally both inners. No intertank transfer arrows appeared. In a separate replay of 22,133 MSFS samples through the compiled FUEL page, all six quantities and FOB matched the rounding rules. All 3,588 trim-open samples indicated open.
+
+**Outstanding** — With centre pumps selected off, the manual stop triggered FUEL CTR TK XFR FAULT. The caution persisted and REFUEL IN PROCESS did not return on restart. The fuel quantity signal briefly rose by 48 kg at the stop and returned to the previous reading within 33 ms. Check the ground inhibition and transfer demand logic against aircraft data. Independent valve feedback and failure cases remain unverified.
 
 ### Hydraulic checks
 
@@ -97,7 +118,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
 | C06 | Air conditioning | A32X | APU bleed exercised | Review zones, foot heaters, both hot-air paths and crossbleed. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Ground transitions tested. Check emergency states and service loads. |
-| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL and ground refuelling | Ground and held-flight checks. See [refuelling evidence](#c08-ground-refuelling). Validate CG schedule and emergency supply. |
+| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL and ground refuelling | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. Resolve centre transfer caution on restart. Validate CG schedule, emergency supply and abnormal indications. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection | A32X | Inherited | Check engine and APU guards, test buttons and agent discharge. |
 | C11 | Forward spare centre | Structure | — | Check the centre light and indicator boundary. |

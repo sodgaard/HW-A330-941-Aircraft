@@ -33,7 +33,9 @@ export const FuelPage = () => {
   const [cg] = useSimVar('CG PERCENT', 'percent', 500);
   const [weight] = useSimVar('TOTAL WEIGHT', 'kilograms', 500);
   const [valid] = useSimVar('L:A32NX_A339_ZFW_VALID', 'bool', 500);
-  const flowing = !!(trimLeft || trimRight || trimFlow);
+  // DSC-28-20. The symbol combines trim inlet and isolation. Ground filling is not a tank transfer.
+  const [trimInletOpen] = useSimVar('L:A32NX_A339_REFUEL_TRIM_OPEN', 'bool', 250);
+  const trimPathOpen = !!(trimInletOpen || trimLeft || trimRight || trimFlow);
 
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
 
@@ -47,7 +49,7 @@ export const FuelPage = () => {
 
   const [onGround] = useSimVar('SIM ON GROUND', 'bool', 500);
   const computed = valid || !onGround;
-  const iso = fault && !flowing ? '#ffb500' : '#00ff00';
+  const iso = fault && !trimPathOpen ? '#ffb500' : '#00ff00';
 
   return (
     // This is already in an svg so we should remove the containing one - TODO remove style once we are not in the Asobo ECAM
@@ -176,7 +178,7 @@ export const FuelPage = () => {
         <TrimArrow x={300} flow={trimFlow} manual={!!manual} />
         <g transform="translate(300 380)" stroke={iso} strokeWidth={2.5} fill="none">
           <circle r={12} />
-          <path d={flowing ? 'M0 -12V12' : 'M-12 0H12'} />
+          <path d={trimPathOpen ? 'M0 -12V12' : 'M-12 0H12'} />
         </g>
         <path className="ThickShape" d="M240 400 H360 L347 439 H253 Z" />
         <text className="TankQuantity" x={300} y={420} style={{ textAnchor: 'middle' }}>
@@ -389,7 +391,7 @@ const Pump = ({ x, y, pump }: PumpProps) => {
     <g transform={'translate(' + x + ' ' + y + ')'} stroke={colour} fill="black" strokeWidth={2.4}>
       <rect width="30" height="30" />
       {state === 3 ? <text x={15} y={21} textAnchor="middle" stroke="none" fill={colour} fontSize={17}>LO</text>
-        : <path d={state === 1 ? 'M0 15H30M15 0V30' : state === 0 ? 'M0 15H30' : 'M15 0V30'} />}
+        : <path d={state === 0 || state === 1 ? 'M0 15H30' : 'M15 0V30'} />}
     </g>
   );
 };
