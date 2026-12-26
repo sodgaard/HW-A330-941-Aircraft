@@ -2264,6 +2264,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C04_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_FORWARD_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3412,12 +3418,30 @@
 
             </Component>
 
+                <!-- DSC-30-40/50. Provisional AC feeds. Simulator events are aggregate on/off only. -->
+                <Component ID="A339_Probe_Window_Heat">
+                    <Update Frequency="4">
+                        (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or (L:A32NX_MAN_PITOT_HEAT, Bool) or (&gt;L:A32NX_A339_HEAT_DEMAND, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_CAPT, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_CAPT, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_FO, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_FO, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_STBY, Number)
+                        (L:A32NX_A339_PHC_CAPT, Number) (L:A32NX_A339_PHC_FO, Number) or (L:A32NX_A339_PHC_STBY, Number) or if{ (A:SIM ON GROUND, Bool) if{ 1 } els{ 2 } } els{ 0 } (&gt;L:A32NX_A339_PITOT_MODE, Number)
+                        (L:A32NX_A339_PHC_CAPT, Number) (L:A32NX_A339_PHC_FO, Number) or (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TAT_HEAT, Number)
+                        (L:A32NX_A339_PITOT_MODE, Number) 0 &gt; if{ (A:PITOT HEAT, Bool) ! if{ (&gt;K:PITOT_HEAT_ON) } } els{ (A:PITOT HEAT, Bool) if{ (&gt;K:PITOT_HEAT_OFF) } }
+                        (L:A32NX_A339_WHC_CAPT, Number) (L:A32NX_A339_WHC_FO, Number) or if{ (A:WINDSHIELD DEICE SWITCH, Bool) ! if{ (&gt;K:WINDSHIELD_DEICE_ON) } } els{ (A:WINDSHIELD DEICE SWITCH, Bool) if{ (&gt;K:WINDSHIELD_DEICE_OFF) } }
+                    </Update>
+                </Component>
+
                 <Component ID="OverHead_AntiIce">
                     <!-- ANTI ICE ENG 1-->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Airbus_AntiIce_Engine</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_ANTIICE_ENG1</NODE_ID>
+                        <!-- Native switch feedback is a proxy, not a measured cowl valve. -->
+                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION, Bool) (A:ENG ANTI ICE:1, Bool) !=</SEQ1_CODE>
                         <PART_ID>ANTIICE_ENG1</PART_ID>
                         <ID>1</ID>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
@@ -3430,6 +3454,8 @@
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Airbus_AntiIce_Engine</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_ANTIICE_ENG2</NODE_ID>
+                        <!-- Native switch feedback is a proxy, not a measured cowl valve. -->
+                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION, Bool) (A:ENG ANTI ICE:2, Bool) !=</SEQ1_CODE>
                         <PART_ID>ANTIICE_ENG2</PART_ID>
                         <ID>2</ID>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
@@ -3451,7 +3477,14 @@
                     <!-- ANTI ICE PROBE/WINDOW HEAT -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Airbus_Probes_Window_Heat</ANIM_TEMPLATE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <ID>1</ID>
+                        <PART_ID>DEICE_Switch_Windshield</PART_ID>
+                        <ANIMTIP_1>TT:COCKPIT.TOOLTIPS.PANEL_DEICE_WINDSHIELD_DEICE_ON</ANIMTIP_1>
+                        <ANIMTIP_0>TT:COCKPIT.TOOLTIPS.PANEL_DEICE_WINDSHIELD_DEICE_OFF</ANIMTIP_0>
+                        <LEFT_SINGLE_CODE>(L:A32NX_MAN_PITOT_HEAT, Bool) ! (&gt;L:A32NX_MAN_PITOT_HEAT, Bool)</LEFT_SINGLE_CODE>
+                        <DISABLE_SEQ1/>
+                        <SEQ2_CODE>(L:A32NX_MAN_PITOT_HEAT, Bool)</SEQ2_CODE>
                         <NODE_ID>PUSH_OVHD_PROBESWINDOW</NODE_ID>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
                         <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
