@@ -49,6 +49,7 @@ class EngineControl_A339X {
   static constexpr double FUEL_SAVE_INTERVAL = 5.0;  // seconds
 
   // some pump timings - unclear why these are needed
+  double refuelHandoverSeconds = 0.;
   double pumpStateLeftTimeStamp = 0.0;
   double pumpStateRightTimeStamp = 0.0;
 

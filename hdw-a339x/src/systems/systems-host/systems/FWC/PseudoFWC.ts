@@ -6468,7 +6468,7 @@ export class PseudoFWC {
     },
     '0000050': {
       // REFUEL IN PROCESS
-      flightPhaseInhib: [],
+      flightPhaseInhib: [2, 3, 4, 5, 6, 7, 8, 9],
       simVarIsActive: MappedSubject.create(
         ([fuel, usrStartRefueling]) => !!(fuel === 100 || usrStartRefueling),
         this.fuel,

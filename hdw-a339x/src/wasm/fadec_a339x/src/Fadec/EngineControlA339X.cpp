@@ -203,6 +203,7 @@ void EngineControl_A339X::loadFuelConfigIfPossible() {
  * is received from the simulator.
  */
 void EngineControl_A339X::initializeEngineControlData() {
+  refuelHandoverSeconds = 0.;
   LOG_INFO("Fadec::EngineControl_A339X::initializeEngineControlData()");
 
 #ifdef PROFILING
@@ -827,11 +828,17 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const bool   refuelStartedByUser = simData.refuelStartedByUser->getAsBool();
   // The MCDU sends a batch every 150 ms. Measuring that batch over one FADEC frame
   // can reject legitimate Fast transfers, especially when wings and centre fill together.
-  const bool   groundRefuel = refuelStartedByUser && msfsHandlerPtr->getSimOnGround() && engine1State == OFF && engine2State == OFF;
-  const double sampleTime   = groundRefuel ? std::max(deltaTimeSeconds, REFUEL_INTERVAL_SECONDS) : deltaTimeSeconds;
+  // The stop switch and the last batch of six MSFS writes can arrive on
+  // adjacent frames. Read back through one MCDU interval before resuming
+  // transfer and burn. Do not write old tank quantities over a late batch.
+  const bool parked = msfsHandlerPtr->getSimOnGround() && engine1State == OFF && engine2State == OFF;
+  if (!parked) refuelHandoverSeconds = 0.;
+  else if (refuelStartedByUser) refuelHandoverSeconds = REFUEL_INTERVAL_SECONDS;
+  const bool servicing = refuelStartedByUser || refuelHandoverSeconds > 0.;
+  if (!refuelStartedByUser) refuelHandoverSeconds = std::max(0., refuelHandoverSeconds - deltaTimeSeconds);
+  const double sampleTime = parked && servicing ? std::max(deltaTimeSeconds, REFUEL_INTERVAL_SECONDS) : deltaTimeSeconds;
   const double deltaFuelRate = (std::abs)(fuelTotalActual - fuelTotalPre) / (weightLbsPerGallon * sampleTime);
-  if ((isReadyVar && !refuelStartedByUser && deltaFuelRate > FUEL_RATE_THRESHOLD) ||
-      (isReadyVar && refuelStartedByUser && deltaFuelRate > FUEL_RATE_THRESHOLD && refuelRate < 2)) {
+  if (isReadyVar && deltaFuelRate > FUEL_RATE_THRESHOLD && !(refuelStartedByUser && refuelRate >= 2)) {
     uiFuelTamper = true;
   }
 
@@ -845,6 +852,76 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   simData.trMode->set(0);
   simData.trPump->set(0);
   simData.trFault->set(0);
+  const auto& v = simData.simVarsDataPtr->data();
+  const double kg = 1.0 / Fadec::KGS_TO_LBS;
+  const bool simulate = isReadyVar && !uiFuelTamper && weightLbsPerGallon > 0 &&
+                        deltaTimeSeconds > 0 && msfsHandlerPtr->getPauseState() == 0;
+  WingControl::Inputs inputs{};
+  inputs.refuelling = servicing;
+  inputs.dt = simulate ? deltaTimeSeconds : 0.;
+  inputs.kgPerGal = weightLbsPerGallon * kg;
+  inputs.center = (servicing ? centerQuantity : fuelCenterPre) * kg;
+  inputs.ctrManual = simData.ctrManual->getAsBool();
+  inputs.outerManual = simData.trOuter->getAsBool();
+  inputs.autoFailed = simData.autoFailed->getAsBool();
+  inputs.trimPipeOpen = simData.pipeOpen->getAsBool();
+  inputs.cold = simData.trLowTemp->getAsBool();
+  // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
+  const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
+  auto motor = [&](int n, double active) {
+    return WingControl::Pump{wingAC && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
+  };
+  for (int i = 0; i < 2; ++i) {
+    auto& w = inputs.wing[i];
+    w.inner = (i == 0 ? fuelLeftPre : fuelRightPre) * kg;
+    w.outer = (i == 0 ? fuelAuxLeftPre : fuelAuxRightPre) * kg;
+    if (servicing) {
+      w.inner = (i == 0 ? leftQuantity : rightQuantity) * kg;
+      w.outer = (i == 0 ? leftAuxQuantity : rightAuxQuantity) * kg;
+    }
+    w.selected[0] = v.mainSelected[i] > 0.;
+    w.selected[1] = v.mainSelected[i+2] > 0.;
+    w.main[0] = motor(i, v.fuelPump1[i]);
+    w.main[1] = motor(i+2, v.fuelPump2[i]);
+    w.standby = motor(i+4, v.standbyActive[i]);
+    w.ctr = motor(i+6, v.ctrActive[i]);
+    w.ctrSelected = v.xfrValveCenterOpen[i] > 0.;
+    w.standbyOff = simData.standbyOff[i]->getAsBool();
+    w.inletShut = simData.inletShut[i]->getAsBool();
+    w.inletOpen = simData.inletOpen[i]->getAsBool();
+    w.outerShut = simData.outerShut[i]->getAsBool();
+    w.outerInletOpen = simData.outerOpen[i]->getAsBool();
+    w.dry = simData.drySensor[i]->getAsBool();
+  }
+  if (!wingAC) {
+    // Neither normal bus available. Keep the mechanical selections for repowering.
+    for (auto& side : inputs.wing) {
+      side.ctrSelected = false;
+      side.standbyOff = true;
+      side.selected[0] = side.selected[1] = false;
+    }
+  }
+  const auto wing = simData.wingControl.step(inputs);
+  auto indicate = [&](int n, WingControl::Status pump) {
+    simData.pumpSymbol[n]->set(pump.symbol);
+    simData.pumpFault[n]->set(pump.fault);
+    if (n >= 4) simData.pumpRun[n-4]->set(wingAC && pump.run && !simData.pumpFailed[n]->getAsBool());
+  };
+  for (int i = 0; i < 2; ++i) {
+    const auto& d = wing.side[i];
+    indicate(i, d.main[0]);
+    indicate(i+2, d.main[1]);
+    indicate(i+4, d.standby);
+    indicate(i+6, d.ctr);
+    simData.innerLow[i]->set(d.low);
+    simData.innerValve[i]->set(d.inlet);
+    simData.outerValve[i]->set(d.outerValve);
+    simData.outerGPS[i]->set(simulate ? (d.gravity-d.toOuter)/(inputs.kgPerGal * inputs.dt) : 0.);
+  }
+  simData.centerFault->set(wing.ctrFault);
+  simData.outerFault->set(wing.outerFault);
+  simData.outerDone->set(wing.transferred);
+
   if (uiFuelTamper && aircraftDevelopmentStateVar == 0) {
     simData.fuelLeftPre->set(fuelLeftPre);          // in Pounds
     simData.fuelRightPre->set(fuelRightPre);        // in Pounds
@@ -865,7 +942,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
 
   }
   // Detects refueling from the EFB
-  else if (!uiFuelTamper && refuelStartedByUser == 1) {
+  else if (!uiFuelTamper && servicing) {
     simData.fuelLeftPre->set(leftQuantity);          // in Pounds
     simData.fuelRightPre->set(rightQuantity);        // in Pounds
     simData.fuelAuxLeftPre->set(leftAuxQuantity);    // in Pounds
@@ -888,70 +965,6 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     // isTankClosed = 2, right tank does not supply fuel
     // isTankClosed = 3, left & right tanks do not supply fuel
     // isTankClosed = 4, both tanks supply fuel
-    const auto& v = simData.simVarsDataPtr->data();
-    const double kg = 1.0 / Fadec::KGS_TO_LBS;
-    const bool simulate = isReadyVar && !uiFuelTamper && weightLbsPerGallon > 0 &&
-                          deltaTimeSeconds > 0 && msfsHandlerPtr->getPauseState() == 0;
-    WingControl::Inputs inputs{};
-    inputs.dt = simulate ? deltaTimeSeconds : 0.;
-    inputs.kgPerGal = weightLbsPerGallon * kg;
-    inputs.center = fuelCenterPre * kg;
-    inputs.ctrManual = simData.ctrManual->getAsBool();
-    inputs.outerManual = simData.trOuter->getAsBool();
-    inputs.autoFailed = simData.autoFailed->getAsBool();
-    inputs.trimPipeOpen = simData.pipeOpen->getAsBool();
-    inputs.cold = simData.trLowTemp->getAsBool();
-    // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
-    const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
-    auto motor = [&](int n, double active) {
-      return WingControl::Pump{wingAC && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
-    };
-    for (int i = 0; i < 2; ++i) {
-      auto& w = inputs.wing[i];
-      w.inner = (i == 0 ? fuelLeftPre : fuelRightPre) * kg;
-      w.outer = (i == 0 ? fuelAuxLeftPre : fuelAuxRightPre) * kg;
-      w.selected[0] = v.mainSelected[i] > 0.;
-      w.selected[1] = v.mainSelected[i+2] > 0.;
-      w.main[0] = motor(i, v.fuelPump1[i]);
-      w.main[1] = motor(i+2, v.fuelPump2[i]);
-      w.standby = motor(i+4, v.standbyActive[i]);
-      w.ctr = motor(i+6, v.ctrActive[i]);
-      w.ctrSelected = v.xfrValveCenterOpen[i] > 0.;
-      w.standbyOff = simData.standbyOff[i]->getAsBool();
-      w.inletShut = simData.inletShut[i]->getAsBool();
-      w.inletOpen = simData.inletOpen[i]->getAsBool();
-      w.outerShut = simData.outerShut[i]->getAsBool();
-      w.outerInletOpen = simData.outerOpen[i]->getAsBool();
-      w.dry = simData.drySensor[i]->getAsBool();
-    }
-    if (!wingAC) {
-      // Neither normal bus available. Keep the mechanical selections for repowering.
-      for (auto& side : inputs.wing) {
-        side.ctrSelected = false;
-        side.standbyOff = true;
-        side.selected[0] = side.selected[1] = false;
-      }
-    }
-    const auto wing = simData.wingControl.step(inputs);
-    auto indicate = [&](int n, WingControl::Status pump) {
-      simData.pumpSymbol[n]->set(pump.symbol);
-      simData.pumpFault[n]->set(pump.fault);
-      if (n >= 4) simData.pumpRun[n-4]->set(wingAC && pump.run && !simData.pumpFailed[n]->getAsBool());
-    };
-    for (int i = 0; i < 2; ++i) {
-      const auto& d = wing.side[i];
-      indicate(i, d.main[0]);
-      indicate(i+2, d.main[1]);
-      indicate(i+4, d.standby);
-      indicate(i+6, d.ctr);
-      simData.innerLow[i]->set(d.low);
-      simData.innerValve[i]->set(d.inlet);
-      simData.outerValve[i]->set(d.outerValve);
-      simData.outerGPS[i]->set(simulate ? (d.gravity-d.toOuter)/(inputs.kgPerGal * inputs.dt) : 0.);
-    }
-    simData.centerFault->set(wing.ctrFault);
-    simData.outerFault->set(wing.outerFault);
-    simData.outerDone->set(wing.transferred);
     if (xFeedValve > 0.0) {
       if (wing.side[R].feed && !wing.side[L].feed) isTankClosed = 1;
       else if (wing.side[L].feed && !wing.side[R].feed) isTankClosed = 2;

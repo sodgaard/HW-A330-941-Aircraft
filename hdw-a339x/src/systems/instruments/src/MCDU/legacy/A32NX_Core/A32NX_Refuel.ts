@@ -114,6 +114,11 @@ export class A32NX_Refuel {
     this.valveState = mask;
   }
 
+  private stop() {
+    this.setValves(0);
+    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+  }
+
   update(deltaMs: number) {
     const started = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
     if (this.startupTargets) this.reconcile(deltaMs, started);
@@ -128,24 +133,22 @@ export class A32NX_Refuel {
     // fresh transfer on reconnection, retaining all six original targets.
     if (!instant && NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1' &&
         !SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'Bool')) {
-      this.setValves(0);
-      SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
-      return;
+      return this.stop();
     }
     if (!instant && (!SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') ||
         SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool') || SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool') ||
         SimVar.GetSimVarValue('GPS GROUND SPEED', 'knots') > 0.1 ||
         !(SimVar.GetSimVarValue('L:A32NX_ELEC_DC_2_BUS_IS_POWERED', 'Bool') ||
           SimVar.GetSimVarValue('L:A32NX_ELEC_DC_HOT_1_BUS_IS_POWERED', 'Bool')))) {
-      this.setValves(0);
-      return;
+      // Close and disarm the service. Restoring power alone must not
+      // restart a stopped uplift or lose the original preselection.
+      return this.stop();
     }
 
     const current = TANKS.map(([, sim]) => SimVar.GetSimVarValue(sim, 'Gallons'));
     const targets = this.targets();
     if (![...current, ...targets].every(Number.isFinite)) {
-      this.setValves(0);
-      return;
+      return this.stop();
     }
     const delta = TANKS.map(([, , capacity], i) => {
       const d = Math.min(capacity, Math.max(0, targets[i])) - current[i];
@@ -153,9 +156,7 @@ export class A32NX_Refuel {
     });
     // Finish only on confirmed simulator readback, including the trim tank.
     if (delta.every((d) => d === 0)) {
-      this.setValves(0);
-      SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
-      return;
+      return this.stop();
     }
     const single = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_SINGLE', 'Bool');
     const rateFactor = rate === RefuelRateNumeric.FAST ? 5 : 1;
