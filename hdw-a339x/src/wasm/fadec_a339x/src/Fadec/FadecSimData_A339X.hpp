@@ -7,6 +7,7 @@
 #include <MSFS/Legacy/gauges.h>
 
 #include "DataManager.h"
+#include "TrimControl.hpp"
 
 // Make access to variables more readable
 enum EngineAndSide {
@@ -119,6 +120,8 @@ class FadecSimData_A339X {
     FLOAT64 fuelTankQuantityRightAux;  // Gallons
     FLOAT64 fuelWeightPerGallon;       // Pounds
     FLOAT64 lineToCenterFlow[2];       // Gallons per hour
+    FLOAT64 cgPercent;
+    FLOAT64 grossPounds;
     FLOAT64 pressureAltitude;          // Feet
     FLOAT64 simEngineN1[2];            // Percent
     FLOAT64 simEngineN2[2];            // Percent
@@ -156,6 +159,8 @@ class FadecSimData_A339X {
       {"FUEL WEIGHT PER GALLON",       0,  UNITS.Pounds   }, // fuelWeightPerGallon
       {"FUELSYSTEM LINE FUEL FLOW",    27, UNITS.Gph      }, // lineToCenterFlow[0]
       {"FUELSYSTEM LINE FUEL FLOW",    28, UNITS.Gph      }, // lineToCenterFlow[1]
+      {"CG PERCENT", 0, UNITS.Percent},
+      {"TOTAL WEIGHT", 0, UNITS.Pounds},
       {"PRESSURE ALTITUDE",            0,  UNITS.Feet     }, // pressureAltitude
       {"TURB ENG N1",                  1,  UNITS.Percent  }, // simEngineN1[0]
       {"TURB ENG N1",                  2,  UNITS.Percent  }, // simEngineN1[1]
@@ -215,7 +220,29 @@ class FadecSimData_A339X {
   NamedVariablePtr fuelCenterPre;    // Pounds
   NamedVariablePtr trimManualFwd;
   NamedVariablePtr trimFwdFlow;
+  TrimControl trimControl{};
   NamedVariablePtr trimAC;
+  NamedVariablePtr trClean;
+  NamedVariablePtr trPitch;
+  NamedVariablePtr trEmergency;
+  NamedVariablePtr trMinutes;
+  NamedVariablePtr trZfw;
+  NamedVariablePtr trExcess;
+  NamedVariablePtr trDegraded;
+  NamedVariablePtr trFailed;
+  NamedVariablePtr trIsol;
+  NamedVariablePtr trOuter;
+  NamedVariablePtr trLowTemp;
+  NamedVariablePtr trRestored;
+  NamedVariablePtr trL;
+  NamedVariablePtr trR;
+  NamedVariablePtr trPump;
+  NamedVariablePtr trTarget;
+  NamedVariablePtr trMode;
+  NamedVariablePtr trFault;
+  NamedVariablePtr trCL;
+  NamedVariablePtr trCR;
+
   NamedVariablePtr fuelTrimPre;    // Pounds
   NamedVariablePtr fuelLeftPre;      // Pounds
   NamedVariablePtr fuelPumpState[2];
@@ -354,6 +381,27 @@ class FadecSimData_A339X {
     fuelAuxRightPre  = dm->make_named_var("A32NX_FUEL_AUX_RIGHT_PRE", UNITS.Number, AUTO_READ_WRITE);
     fuelCenterPre    = dm->make_named_var("A32NX_FUEL_CENTER_PRE", UNITS.Number, AUTO_READ_WRITE);
     trimManualFwd = dm->make_named_var("A32NX_A339_T_TANK_FWD", UNITS.Number, AUTO_READ);
+    trClean = dm->make_named_var("A32NX_A339_TRIM_CLEAN", UNITS.Number, AUTO_READ);
+    trPitch = dm->make_named_var("A32NX_A339_TRIM_PITCH", UNITS.Number, AUTO_READ);
+    trEmergency = dm->make_named_var("A32NX_A339_TRIM_EMER", UNITS.Number, AUTO_READ);
+    trMinutes = dm->make_named_var("A32NX_A339_DEST_MIN", UNITS.Number, AUTO_READ);
+    trZfw = dm->make_named_var("A32NX_A339_ZFW_VALID", UNITS.Number, AUTO_READ);
+    trExcess = dm->make_named_var("A32NX_A339_CG_EXCESS_AFT", UNITS.Number, AUTO_READ);
+    trDegraded = dm->make_named_var("A32NX_A339_FQI_DEGRADED", UNITS.Number, AUTO_READ);
+    trFailed = dm->make_named_var("A32NX_A339_TRIM_PUMP_FAILED", UNITS.Number, AUTO_READ);
+    trIsol = dm->make_named_var("A32NX_A339_TRIM_ISOL", UNITS.Number, AUTO_READ);
+    trOuter = dm->make_named_var("A32NX_A339_OUTR_MAN", UNITS.Number, AUTO_READ);
+    trLowTemp = dm->make_named_var("A32NX_A339_FUEL_LO_TEMP", UNITS.Number, AUTO_READ);
+    trRestored = dm->make_named_var("A32NX_A339_FUEL_RESTORED", UNITS.Number, AUTO_WRITE);
+    trL = dm->make_named_var("A32NX_A339_TRIM_TO_LEFT_GPS", UNITS.Number, AUTO_WRITE);
+    trR = dm->make_named_var("A32NX_A339_TRIM_TO_RIGHT_GPS", UNITS.Number, AUTO_WRITE);
+    trPump = dm->make_named_var("A32NX_A339_TRIM_PUMP", UNITS.Number, AUTO_WRITE);
+    trTarget = dm->make_named_var("A32NX_A339_TRIM_TARGET", UNITS.Number, AUTO_WRITE);
+    trMode = dm->make_named_var("A32NX_A339_TRIM_MODE", UNITS.Number, AUTO_WRITE);
+    trFault = dm->make_named_var("A32NX_A339_TRIM_FAULT", UNITS.Number, AUTO_WRITE);
+    trCL = dm->make_named_var("A32NX_A339_CENTER_TO_LEFT_GPS", UNITS.Number, AUTO_WRITE);
+    trCR = dm->make_named_var("A32NX_A339_CENTER_TO_RIGHT_GPS", UNITS.Number, AUTO_WRITE);
+    trRestored->setAndWriteToSim(0);
     trimAC = dm->make_named_var("A32NX_ELEC_AC_1_BUS_IS_POWERED", UNITS.Number, AUTO_READ);
     trimFwdFlow = dm->make_named_var("A32NX_A339_TRIM_TO_CENTER_GPS", UNITS.Number, AUTO_WRITE);
     fuelTrimPre    = dm->make_named_var("A32NX_FUEL_TRIM_PRE", UNITS.Number, AUTO_READ_WRITE);

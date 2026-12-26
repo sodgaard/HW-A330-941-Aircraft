@@ -255,6 +255,7 @@ void EngineControl_A339X::initializeEngineControlData() {
   simData.engineTimer[R]->set(0);
 
   initializeFuelTanks(timeStamp, tickCounter);
+  simData.trRestored->set(simData.startState->get() == 2);
 
   // Initialize Pump State
   simData.fuelPumpState[L]->set(0);
@@ -852,6 +853,13 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const FLOAT64 aircraftDevelopmentStateVar = msfsHandlerPtr->getAircraftDevelopmentStateVar();
 
   simData.trimFwdFlow->set(0);
+  simData.trL->set(0);
+  simData.trR->set(0);
+  simData.trCL->set(0);
+  simData.trCR->set(0);
+  simData.trMode->set(0);
+  simData.trPump->set(0);
+  simData.trFault->set(0);
   if (uiFuelTamper && aircraftDevelopmentStateVar == 0) {
     simData.fuelLeftPre->set(fuelLeftPre);          // in Pounds
     simData.fuelRightPre->set(fuelRightPre);        // in Pounds
@@ -1015,8 +1023,8 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
 
     //--------------------------------------------
     // Final Fuel levels for left and right inner tanks
-    const double fuelLeft  = (fuelLeftPre - (fuelBurn1 * Fadec::KGS_TO_LBS)) + xfrAuxLeft + xfrCenterToLeft - apuBurn1;     // Pounds
-    const double fuelRight = (fuelRightPre - (fuelBurn2 * Fadec::KGS_TO_LBS)) + xfrAuxRight + xfrCenterToRight - apuBurn2;  // Pounds
+    double fuelLeft  = (fuelLeftPre - (fuelBurn1 * Fadec::KGS_TO_LBS)) + xfrAuxLeft + xfrCenterToLeft - apuBurn1;     // Pounds
+    double fuelRight = (fuelRightPre - (fuelBurn2 * Fadec::KGS_TO_LBS)) + xfrAuxRight + xfrCenterToRight - apuBurn2;  // Pounds
 
     //--------------------------------------------
     // Setting new pre-cycle conditions
@@ -1034,24 +1042,48 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.fuelLeftPre->set(fuelLeft);    // in Pounds
     simData.fuelRightPre->set(fuelRight);  // in Pounds
 
-    // DSC-28-10-90 manual T.TANK FWD, RP-C3900 group. The transfer is
-    // internal to this accounting frame. Do not send it to the wing pumps again.
-    // Provisional pump feed and flow. Cap at free volume until overflow is modelled.
-    if (simData.trimManualFwd->getAsBool() && simData.trimAC->getAsBool() &&
-        isReadyVar && !uiFuelTamper && !refuelStartedByUser && weightLbsPerGallon > 0) {
-      const double rateGalPerSecond = 1.0;
-      const double moved = std::min({trimQuantity, 10979.0 * weightLbsPerGallon - centerQuantity,
-                                     rateGalPerSecond * deltaTimeSeconds * weightLbsPerGallon});
-      if (moved > 0) {
-        simData.fuelCenterPre->set(centerQuantity + moved);
-        simData.fuelTrimPre->set(trimQuantity - moved);
+    // Apply each internal transfer once after native wing transfers and consumption.
+    if (isReadyVar && !uiFuelTamper && !refuelStartedByUser && weightLbsPerGallon > 0 &&
+        deltaTimeSeconds > 0 && msfsHandlerPtr->getPauseState() == 0) {
+      const auto& v = simData.simVarsDataPtr->data();
+      const double kg = 1.0 / Fadec::KGS_TO_LBS;
+      const double gps = 1.0 / (weightLbsPerGallon * deltaTimeSeconds);
+      simData.trCL->set(std::max(0.,xfrCenterToLeft * gps));
+      simData.trCR->set(std::max(0.,xfrCenterToRight * gps));
+      const bool ac = simData.trimAC->getAsBool();
+      const auto flow = simData.trimControl.step({
+          deltaTimeSeconds, v.pressureAltitude, v.cgPercent, v.grossPounds * kg, simData.trPitch->get(),
+          simData.trMinutes->get(), weightLbsPerGallon * kg, centerQuantity * kg,
+          fuelLeft * kg, fuelRight * kg, trimQuantity * kg, !!msfsHandlerPtr->getSimOnGround(),
+          simData.trClean->getAsBool(), simData.trimManualFwd->getAsBool(), simData.trIsol->getAsBool(),
+          ac, simData.trEmergency->getAsBool(), simData.trFailed->getAsBool(),
+          xfrCenterLeftManual || xfrCenterRightManual || xfrCenterToLeft>0 || xfrCenterToRight>0 ||
+              simData.trOuter->getAsBool(),
+          leftPump1>0 || leftPump2>0, rightPump1>0 || rightPump2>0,
+          ac && (v.xfrValveCenterOpen[L]>0 || v.xfrValveCenterOpen[R]>0),
+          simData.trExcess->getAsBool(), simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool()});
+      simData.trTarget->set(flow.target);
+      simData.trMode->set(flow.mode);
+      simData.trPump->set(flow.pump);
+      simData.trFault->set(flow.fault || simData.trLowTemp->getAsBool());
+      if (flow.moved()!=0) {
+        fuelLeft += flow.left / kg;
+        fuelRight += flow.right / kg;
+        simData.fuelLeftPre->set(fuelLeft);
+        simData.fuelRightPre->set(fuelRight);
+        const double center = centerQuantity + flow.center / kg;
+        const double trim = std::max(0.,trimQuantity - flow.moved() / kg);
+        simData.fuelCenterPre->set(center);
+        simData.fuelTrimPre->set(trim);
         auto& tanks = simData.fuelCandAuxDataPtr->data();
-        tanks.fuelCenter = (centerQuantity + moved) / weightLbsPerGallon;
-        tanks.fuelTrim = (trimQuantity - moved) / weightLbsPerGallon;
+        tanks.fuelCenter = center / weightLbsPerGallon;
+        tanks.fuelTrim = trim / weightLbsPerGallon;
         tanks.fuelLeftAux = leftAuxQuantity / weightLbsPerGallon;
         tanks.fuelRightAux = rightAuxQuantity / weightLbsPerGallon;
         simData.fuelCandAuxDataPtr->writeDataToSim();
-        simData.trimFwdFlow->set(moved / (weightLbsPerGallon * deltaTimeSeconds));
+        simData.trimFwdFlow->set(flow.center / kg * gps);
+        simData.trL->set(flow.left / kg * gps);
+        simData.trR->set(flow.right / kg * gps);
       }
     }
     simData.fuelFeedTankDataPtr->data().fuelLeftMain  = (fuelLeft / weightLbsPerGallon);

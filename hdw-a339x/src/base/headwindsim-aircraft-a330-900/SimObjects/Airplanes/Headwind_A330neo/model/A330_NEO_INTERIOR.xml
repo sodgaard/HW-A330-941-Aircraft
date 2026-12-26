@@ -2264,6 +2264,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C08_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_C04_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2491,6 +2497,31 @@
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
 
+                <Component ID="A339_TRIM_INPUTS">
+                    <Update Frequency="8">
+                        (A:GEAR TOTAL PCT EXTENDED, Percent) 0.1 &lt;
+                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
+                        (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
+                        (&gt;L:A32NX_A339_TRIM_CLEAN, Number)
+                        (A:PLANE PITCH DEGREES, degrees) -1 * (&gt;L:A32NX_A339_TRIM_PITCH, Number)
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) !
+                        (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) ! and
+                        (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TRIM_EMER, Number)
+                    </Update>
+                </Component>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                    <NODE_ID>PUSH_OVHD_FUEL_TTANK</NODE_ID>
+                    <LOCK_NODE_ID>LOCK_OVHD_FUEL_TTANK</LOCK_NODE_ID>
+                    <TOGGLE_SIMVAR>L:A32NX_A339_T_TANK_FWD</TOGGLE_SIMVAR>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_TRIM_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(L:A32NX_A339_T_TANK_FWD, Bool)</SEQ2_CODE>
+                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                    <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                    <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                </UseTemplate>
                 <!-- FUEL MODE SEL -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>

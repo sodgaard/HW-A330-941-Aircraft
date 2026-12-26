@@ -15,9 +15,42 @@ enum RefuelRateNumeric {
 
 // FIXME move to systems host
 export class A32NX_Refuel {
-  constructor() {}
+  private startupTargets?: number[];
+  private previousLoad?: number[];
+  private stableMs = 0;
+
+  private targets(): number[] {
+    return ['CENTER', 'LEFT_MAIN', 'RIGHT_MAIN', 'LEFT_AUX', 'RIGHT_AUX', 'TRIM'].map((name) =>
+      SimVar.GetSimVarValue(`L:A32NX_FUEL_${name}_DESIRED`, 'number'),
+    );
+  }
+
+  // FADEC restores its per-registration fuel after the MCDU starts. Only reconcile
+  // untouched defaults, once, and never write fuel into the simulator here.
+  private reconcile(deltaMs: number, refuelling: boolean) {
+    const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+    if (!this.startupTargets || refuelling || !SimVar.GetSimVarValue('SIM ON GROUND', 'bool') ||
+        !same(this.targets(), this.startupTargets)) {
+      this.startupTargets = undefined;
+      return;
+    }
+    if (!SimVar.GetSimVarValue('L:A32NX_A339_FUEL_RESTORED', 'number')) return;
+    const load = [1, 2, 3, 4, 5, 6].map((i) => SimVar.GetSimVarValue(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons'));
+    this.stableMs = this.previousLoad && same(load, this.previousLoad) ? this.stableMs + deltaMs : 0;
+    this.previousLoad = load;
+    if (this.stableMs < 800) return;
+    if (!same(load, this.startupTargets)) this.seedFromAircraft();
+    this.startupTargets = undefined;
+  }
 
   init() {
+    this.stableMs = 0;
+    this.previousLoad = undefined;
+    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+    this.seedFromAircraft();
+  }
+
+  private seedFromAircraft() {
     const totalFuelGallons = 36743;
     const fuelWeight = SimVar.GetSimVarValue('FUEL WEIGHT PER GALLON', 'kilograms');
     const centerCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons');
@@ -30,7 +63,8 @@ export class A32NX_Refuel {
       Math.max(LInnCurrentSimVar + LOutCurrentSimVar + RInnCurrentSimVar + ROutCurrentSimVar + centerCurrentSimVar + trimCurrentSimVar, 0),
     );
     const totalConverted = Math.round(NXUnits.kgToUser(total * fuelWeight));
-    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+    this.startupTargets = [centerCurrentSimVar, LInnCurrentSimVar, RInnCurrentSimVar,
+      LOutCurrentSimVar, ROutCurrentSimVar, trimCurrentSimVar];
     SimVar.SetSimVarValue('L:A32NX_FUEL_TOTAL_DESIRED', 'Number', total);
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED', 'Number', totalConverted); // TODO this looks sus... should not be user units in simvars
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED_PERCENT', 'Number', Math.round((total / totalFuelGallons) * 100));
@@ -51,6 +85,7 @@ export class A32NX_Refuel {
 
   update(_deltaTime: number) {
     const refuelStartedByUser = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
+    if (this.startupTargets) this.reconcile(_deltaTime, refuelStartedByUser);
     if (!refuelStartedByUser) {
       return;
     }
