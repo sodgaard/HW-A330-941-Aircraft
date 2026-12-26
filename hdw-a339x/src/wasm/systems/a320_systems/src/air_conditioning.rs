@@ -44,7 +44,6 @@ use uom::si::{
 
 use crate::{c06, payload::A320Pax};
 use systems::pneumatic::EngineState;
-use uom::si::length::foot;
 
 pub(super) struct A320AirConditioning {
     a320_cabin: A320Cabin,
@@ -1166,7 +1165,6 @@ impl A320PressurizationSystem {
         &self,
         context: &UpdateContext,
         cabin_simulation: &impl CabinSimulation,
-        single_pack: bool,
     ) -> bool {
         // This signal comes from a dedicated pressure switch and is transmitted directly to the FWC
         (cabin_simulation.cabin_pressure() - context.ambient_pressure())
