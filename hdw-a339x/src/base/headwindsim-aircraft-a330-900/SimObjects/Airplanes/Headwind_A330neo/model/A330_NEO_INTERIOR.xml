@@ -2403,112 +2403,141 @@
                     <ON_TOOLTIP>COCKPIT.TOOLTIPS.FUEL_XFEED_TURN_OFF</ON_TOOLTIP>
                 </UseTemplate>
 
-                <!-- FUEL L TK PUMPS 1 -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Pump</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_LTKPUMPS1</NODE_ID>
                     <PART_ID>OVHD_FUEL_LTKPUMPS1</PART_ID>
-                    <ID>2</ID>
-                    <FUEL_LINE>7</FUEL_LINE>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <DOWN_CODE>(A:FUELSYSTEM PUMP SWITCH:2, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM PUMP SWITCH:2, Bool) if{ 2 (&gt;K:FUELSYSTEM_PUMP_OFF) } els{ 2 (&gt;K:FUELSYSTEM_PUMP_ON) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>L1 PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_L1_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM PUMP SWITCH:2, Bool) !</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.ENG_1_L_TK_PUMP1_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.ENG_1_L_TK_PUMP1_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- FUEL L TK PUMPS 2 -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
+                <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Pump</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_LTKPUMPS2</NODE_ID>
                     <PART_ID>OVHD_FUEL_LTKPUMPS2</PART_ID>
-                    <ID>5</ID>
-                    <FUEL_LINE>9</FUEL_LINE>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <DOWN_CODE>(A:FUELSYSTEM PUMP SWITCH:5, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM PUMP SWITCH:5, Bool) if{ 5 (&gt;K:FUELSYSTEM_PUMP_OFF) } els{ 5 (&gt;K:FUELSYSTEM_PUMP_ON) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>L2 PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_L2_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM PUMP SWITCH:5, Bool) !</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.ENG_1_L_TK_PUMP2_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.ENG_1_L_TK_PUMP2_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- Centre Tank Transfer (Jet Pump) Valve L -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Jet_Pump</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_PUMP1</NODE_ID>
                     <PART_ID>OVHD_FUEL_PUMP1</PART_ID>
-                    <ID>9</ID>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <DOWN_CODE>(A:FUELSYSTEM VALVE SWITCH:9, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM VALVE SWITCH:9, Bool) if{ 9 (&gt;K:FUELSYSTEM_VALVE_CLOSE) } els{ 9 (&gt;K:FUELSYSTEM_VALVE_OPEN) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>CTR L PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_CTR_L_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM VALVE SWITCH:9, Bool) !</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.CTR_TK_PUMP_1_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.CTR_TK_PUMP_1_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- Centre Tank Transfer (Jet Pump) Valve R -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Jet_Pump</ANIM_TEMPLATE>
-                    <NODE_ID>PUSH_OVHD_FUEL_PUMP2</NODE_ID>
-                    <PART_ID>OVHD_FUEL_PUMP2</PART_ID>
-                    <ID>10</ID>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                    <NODE_ID>PUSH_OVHD_FUEL_LSTBY</NODE_ID>
+                    <PART_ID>OVHD_FUEL_LSTBY</PART_ID>
+                    <DOWN_CODE>(L:A32NX_A339_L_STBY_OFF, Bool) !</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(L:A32NX_A339_L_STBY_OFF, Bool) ! (&gt;L:A32NX_A339_L_STBY_OFF, Bool)</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>L STBY PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_L_STBY_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(L:A32NX_A339_L_STBY_OFF, Bool)</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.CTR_TK_PUMP_2_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.CTR_TK_PUMP_2_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- FUEL R TK PUMPS 1 -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Pump</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_RTKPUMPS1</NODE_ID>
                     <PART_ID>OVHD_FUEL_RTKPUMPS1</PART_ID>
-                    <ID>3</ID>
-                    <FUEL_LINE>8</FUEL_LINE>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <DOWN_CODE>(A:FUELSYSTEM PUMP SWITCH:3, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM PUMP SWITCH:3, Bool) if{ 3 (&gt;K:FUELSYSTEM_PUMP_OFF) } els{ 3 (&gt;K:FUELSYSTEM_PUMP_ON) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>R1 PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_R1_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM PUMP SWITCH:3, Bool) !</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.ENG_2_R_TK_PUMP1_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.ENG_2_R_TK_PUMP1_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- FUEL R TK PUMPS 2 -->
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                    <ANIM_TEMPLATE>FBW_Airbus_Fuel_Pump</ANIM_TEMPLATE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                     <NODE_ID>PUSH_OVHD_FUEL_RTKPUMPS2</NODE_ID>
                     <PART_ID>OVHD_FUEL_RTKPUMPS2</PART_ID>
-                    <OFF_TOOLTIP>COCKPIT.TOOLTIPS.ENG_2_R_TK_PUMP2_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>COCKPIT.TOOLTIPS.ENG_2_R_TK_PUMP2_ON</ON_TOOLTIP>
-                    <ID>6</ID>
-                    <FUEL_LINE>10</FUEL_LINE>
-                    <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                    <DOWN_CODE>(A:FUELSYSTEM PUMP SWITCH:6, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM PUMP SWITCH:6, Bool) if{ 6 (&gt;K:FUELSYSTEM_PUMP_OFF) } els{ 6 (&gt;K:FUELSYSTEM_PUMP_ON) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>R2 PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_R2_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM PUMP SWITCH:6, Bool) !</SEQ2_CODE>
                     <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
-
-                <Component ID="A339_TRIM_INPUTS">
-                    <Update Frequency="8">
-                        (A:GEAR TOTAL PCT EXTENDED, Percent) 0.1 &lt;
-                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
-                        (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
-                        (&gt;L:A32NX_A339_TRIM_CLEAN, Number)
-                        (A:PLANE PITCH DEGREES, degrees) -1 * (&gt;L:A32NX_A339_TRIM_PITCH, Number)
-                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) !
-                        (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) ! and
-                        (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TRIM_EMER, Number)
-                    </Update>
-                </Component>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                    <NODE_ID>PUSH_OVHD_FUEL_PUMP2</NODE_ID>
+                    <PART_ID>OVHD_FUEL_PUMP2</PART_ID>
+                    <DOWN_CODE>(A:FUELSYSTEM VALVE SWITCH:10, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(A:FUELSYSTEM VALVE SWITCH:10, Bool) if{ 10 (&gt;K:FUELSYSTEM_VALVE_CLOSE) } els{ 10 (&gt;K:FUELSYSTEM_VALVE_OPEN) }</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>CTR R PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_CTR_R_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(A:FUELSYSTEM VALVE SWITCH:10, Bool) !</SEQ2_CODE>
+                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                    <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                    <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                </UseTemplate>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                    <NODE_ID>PUSH_OVHD_FUEL_RSTBY</NODE_ID>
+                    <PART_ID>OVHD_FUEL_RSTBY</PART_ID>
+                    <DOWN_CODE>(L:A32NX_A339_R_STBY_OFF, Bool) !</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(L:A32NX_A339_R_STBY_OFF, Bool) ! (&gt;L:A32NX_A339_R_STBY_OFF, Bool)</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>R STBY PUMP</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_R_STBY_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(L:A32NX_A339_R_STBY_OFF, Bool)</SEQ2_CODE>
+                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                    <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                    <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                </UseTemplate>
+                <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                    <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                    <NODE_ID>PUSH_OVHD_FUEL_MODESEL</NODE_ID>
+                    <PART_ID>OVHD_FUEL_MODESEL</PART_ID>
+                    <DOWN_CODE>(L:A32NX_OVHD_FUEL_MODESEL_MANUAL, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>(L:A32NX_OVHD_FUEL_MODESEL_MANUAL, Bool) ! (&gt;L:A32NX_OVHD_FUEL_MODESEL_MANUAL, Bool)</LEFT_SINGLE_CODE>
+                    <TOOLTIPID>CTR TK XFR AUTO / MAN</TOOLTIPID>
+                    <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                    <SEQ1_CODE>(L:A32NX_A339_CTR_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(L:A32NX_OVHD_FUEL_MODESEL_MANUAL, Bool)</SEQ2_CODE>
+                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
+                    <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
+                    <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                </UseTemplate>
                 <UseTemplate Name="ASOBO_GT_Switch_Code">
                     <NODE_ID>LOCK_OVHD_FUEL_TTANK</NODE_ID>
                     <ANIM_NAME>LOCK_OVHD_FUEL_TTANK</ANIM_NAME>
@@ -2540,45 +2569,67 @@
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
-                <!-- FUEL MODE SEL -->
+                <UseTemplate Name="ASOBO_GT_Switch_Code">
+                    <NODE_ID>LOCK_OVHD_FUEL_OUTR</NODE_ID>
+                    <ANIM_NAME>LOCK_OVHD_FUEL_OUTR</ANIM_NAME>
+                    <ANIM_CODE>(L:A32NX_A339_OUTR_MAN_LOCK, Bool) 68 *</ANIM_CODE>
+                    <ANIM_LAG>400</ANIM_LAG>
+                    <LEFT_SINGLE_CODE>
+                        (L:A32NX_A339_OUTR_MAN, Bool) ! if{
+                            (L:A32NX_A339_OUTR_MAN_LOCK, Bool) ! (&gt;L:A32NX_A339_OUTR_MAN_LOCK, Bool)
+                        }
+                    </LEFT_SINGLE_CODE>
+                    <TOOLTIPID>OUTR TK XFR guard</TOOLTIPID>
+                </UseTemplate>
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                     <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                    <NODE_ID>PUSH_OVHD_FUEL_MODESEL</NODE_ID>
-                    <PART_ID>OVHD_FUEL_MODESEL</PART_ID>
+                    <NODE_ID>PUSH_OVHD_FUEL_OUTR</NODE_ID>
+                    <PART_ID>OVHD_FUEL_OUTR</PART_ID>
+                    <DOWN_CODE>(L:A32NX_A339_OUTR_MAN, Bool)</DOWN_CODE>
+                    <LEFT_SINGLE_CODE>
+                        (L:A32NX_A339_OUTR_MAN_LOCK, Bool) (L:A32NX_A339_OUTR_MAN, Bool) or if{
+                            (L:A32NX_A339_OUTR_MAN, Bool) ! (&gt;L:A32NX_A339_OUTR_MAN, Bool)
+                        }
+                    </LEFT_SINGLE_CODE>
+                    <TOOLTIPID>OUTR TK XFR AUTO / ON</TOOLTIPID>
                     <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                    <SEQ1_CODE>
-                        (A:FUELSYSTEM TANK WEIGHT:1, pound) 0 &gt;
-                        (A:FUELSYSTEM TANK WEIGHT:2, pound) 5556 &lt;
-                        (A:FUELSYSTEM TANK WEIGHT:3, pound) 5556 &lt; or and
-                    </SEQ1_CODE>
-                    <SEQ2_CODE>(L:A32NX_OVHD_FUEL_MODESEL_MANUAL)</SEQ2_CODE>
+                    <SEQ1_CODE>(L:A32NX_A339_OUTR_FAULT, Bool)</SEQ1_CODE>
+                    <SEQ2_CODE>(L:A32NX_A339_OUTR_MAN, Bool)</SEQ2_CODE>
+                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                    <LEFT_SINGLE_CODE>
-                        (L:A32NX_OVHD_FUEL_MODESEL_MANUAL) ! s0 (&gt;L:A32NX_OVHD_FUEL_MODESEL_MANUAL)
-                        1 l0 + sp0
-                        l0 4 (&gt;K:2:FUELSYSTEM_JUNCTION_SET)
-                        l0 5 (&gt;K:2:FUELSYSTEM_JUNCTION_SET)
-                    </LEFT_SINGLE_CODE>
-                    <OFF_TOOLTIP>A32NX.COCKPIT.TOOLTIPS.OVHD_FUEL_MODESEL_OFF</OFF_TOOLTIP>
-                    <ON_TOOLTIP>A32NX.COCKPIT.TOOLTIPS.OVHD_FUEL_MODESEL_ON</ON_TOOLTIP>
                 </UseTemplate>
-
-                <!-- run the MSFS jet "pump" depending on which valves are open -->
-                <UseTemplate Name="FBW_JET_PUMP">
-                    <PUMP_INDEX>1</PUMP_INDEX>
-                    <JUNCTION_INDEX>4</JUNCTION_INDEX>
-                    <AUTO_VALVE_INDEX>11</AUTO_VALVE_INDEX>
-                    <DISABLE_VALVE_INDEX>9</DISABLE_VALVE_INDEX>
-                </UseTemplate>
-                <UseTemplate Name="FBW_JET_PUMP">
-                    <PUMP_INDEX>4</PUMP_INDEX>
-                    <JUNCTION_INDEX>5</JUNCTION_INDEX>
-                    <AUTO_VALVE_INDEX>12</AUTO_VALVE_INDEX>
-                    <DISABLE_VALVE_INDEX>10</DISABLE_VALVE_INDEX>
-                </UseTemplate>
+                <Component ID="A339_TRIM_INPUTS">
+                    <Update Frequency="8">
+                        (A:GEAR TOTAL PCT EXTENDED, Percent) 0.1 &lt;
+                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
+                        (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
+                        (&gt;L:A32NX_A339_TRIM_CLEAN, Number)
+                        (A:PLANE PITCH DEGREES, degrees) -1 * (&gt;L:A32NX_A339_TRIM_PITCH, Number)
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) !
+                        (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) ! and
+                        (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TRIM_EMER, Number)
+                        (L:A32NX_A339_CTR_L_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:1, Bool) != if{
+                            (L:A32NX_A339_CTR_L_RUN, Bool) if{ 1 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 1 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                        (L:A32NX_A339_CTR_R_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:4, Bool) != if{
+                            (L:A32NX_A339_CTR_R_RUN, Bool) if{ 4 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 4 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                        (L:A32NX_A339_L_STBY_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:8, Bool) != if{
+                            (L:A32NX_A339_L_STBY_RUN, Bool) if{ 8 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 8 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                        (L:A32NX_A339_R_STBY_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:9, Bool) != if{
+                            (L:A32NX_A339_R_STBY_RUN, Bool) if{ 9 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 9 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                        (A:FUELSYSTEM VALVE SWITCH:4, Bool) if{ 4 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                        (A:FUELSYSTEM VALVE SWITCH:5, Bool) if{ 5 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                        (A:FUELSYSTEM VALVE SWITCH:6, Bool) if{ 6 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                        (A:FUELSYSTEM VALVE SWITCH:7, Bool) if{ 7 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                        (A:FUELSYSTEM VALVE SWITCH:11, Bool) if{ 11 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                        (A:FUELSYSTEM VALVE SWITCH:12, Bool) if{ 12 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                    </Update>
+                </Component>
             </Component>
 
             <!-- FLT CTL -->

@@ -935,40 +935,40 @@ export class PseudoFWC {
   private readonly groundSpoilerNotArmedWarning = Subject.create(false);
 
   /* FUEL */
+  private readonly fuelL1Fault = Subject.create(false);
+  private readonly fuelR1Fault = Subject.create(false);
+  private readonly fuelL2Fault = Subject.create(false);
+  private readonly fuelR2Fault = Subject.create(false);
+  private readonly fuelLStbyFault = Subject.create(false);
+  private readonly fuelRStbyFault = Subject.create(false);
+  private readonly fuelCtrLFault = Subject.create(false);
+  private readonly fuelCtrRFault = Subject.create(false);
+  private readonly fuelCtrFault = Subject.create(false);
+  private readonly fuelOutrFault = Subject.create(false);
+  private readonly fuelTrimFault = Subject.create(false);
+  private readonly outerTransfer = Subject.create(false);
+  private readonly outerTransferred = Subject.create(false);
 
-  private readonly centerFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly centerFuelPump2Auto = ConsumerValue.create(null, false);
 
-  private readonly centerFuelQuantity = Subject.create(0);
 
   private readonly fuelXFeedPBOn = Subject.create(false);
 
-  private readonly leftOuterInnerValve = ConsumerSubject.create(null, 0);
 
   private readonly leftFuelLow = Subject.create(false);
 
-  private readonly leftFuelLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly leftFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly leftFuelPump2Auto = ConsumerValue.create(null, false);
 
   private readonly lrTankLow = Subject.create(false);
 
-  private readonly lrTankLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly rightOuterInnerValve = ConsumerSubject.create(null, 0);
 
   private readonly rightFuelLow = Subject.create(false);
 
-  private readonly rightFuelLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly rightFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly rightFuelPump2Auto = ConsumerValue.create(null, false);
 
-  private readonly fuelCtrTankModeSelMan = ConsumerValue.create(null, false);
 
   /* HYDRAULICS */
 
@@ -1735,17 +1735,8 @@ export class PseudoFWC {
 
     const sub = this.bus.getSubscriber<FuelSystemEvents>();
 
-    this.fuelCtrTankModeSelMan.setConsumer(sub.on('fuel_ctr_tk_mode_sel_man'));
     this.engine1ValueSwitch.setConsumer(sub.on('fuel_valve_switch_1'));
     this.engine2ValueSwitch.setConsumer(sub.on('fuel_valve_switch_2'));
-    this.centerFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_1'));
-    this.centerFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_4'));
-    this.leftOuterInnerValve.setConsumer(sub.on('fuel_valve_open_4'));
-    this.leftFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_2'));
-    this.leftFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_5'));
-    this.rightOuterInnerValve.setConsumer(sub.on('fuel_valve_open_5'));
-    this.rightFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_3'));
-    this.rightFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_6'));
 
     // Inhibit single chimes for the first two seconds after power-on
     this.auralSingleChimeInhibitTimer.schedule(
@@ -2996,17 +2987,26 @@ export class PseudoFWC {
     this.trueNorthRef.set(SimVar.GetSimVarValue('L:A32NX_PUSH_TRUE_REF', 'bool'));
 
     /* FUEL */
-    const fuelGallonsToKg = SimVar.GetSimVarValue('FUEL WEIGHT PER GALLON', 'kilogram');
-    this.centerFuelQuantity.set(SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'gallons') * fuelGallonsToKg);
-    this.fuelXFeedPBOn.set(SimVar.GetSimVarValue('L:XMLVAR_Momentary_PUSH_OVHD_FUEL_XFEED_Pressed', 'bool'));
-
-    const leftInnerFuelQuantity = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'gallons') * fuelGallonsToKg;
-    const rightInnerFuelQuantity = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'gallons') * fuelGallonsToKg;
-    const leftFuelLow = leftInnerFuelQuantity < 2520;
-    const rightFuelLow = rightInnerFuelQuantity < 2520;
-    this.lrTankLow.set(this.lrTankLowConfirm.write(leftFuelLow && rightFuelLow, deltaTime));
-    this.leftFuelLow.set(this.leftFuelLowConfirm.write(leftFuelLow && !this.lrTankLow.get(), deltaTime));
-    this.rightFuelLow.set(this.rightFuelLowConfirm.write(rightFuelLow && !this.lrTankLow.get(), deltaTime));
+    const fuelFlag = (key: string) => !!SimVar.GetSimVarValue('L:A32NX_A339_' + key, 'number');
+    this.fuelXFeedPBOn.set(!!SimVar.GetSimVarValue('FUELSYSTEM VALVE OPEN:3', 'bool'));
+    this.outerTransfer.set(fuelFlag('L_OUTR_GPS') || fuelFlag('R_OUTR_GPS'));
+    this.outerTransferred.set(fuelFlag('OUTR_XFRD'));
+    const leftFuelLow = fuelFlag('L_INNER_LOW');
+    const rightFuelLow = fuelFlag('R_INNER_LOW');
+    this.lrTankLow.set(leftFuelLow && rightFuelLow);
+    this.leftFuelLow.set(leftFuelLow && !rightFuelLow);
+    this.rightFuelLow.set(rightFuelLow && !leftFuelLow);
+    this.fuelL1Fault.set(fuelFlag('L1_FAULT'));
+    this.fuelR1Fault.set(fuelFlag('R1_FAULT'));
+    this.fuelL2Fault.set(fuelFlag('L2_FAULT'));
+    this.fuelR2Fault.set(fuelFlag('R2_FAULT'));
+    this.fuelLStbyFault.set(fuelFlag('L_STBY_FAULT'));
+    this.fuelRStbyFault.set(fuelFlag('R_STBY_FAULT'));
+    this.fuelCtrLFault.set(fuelFlag('CTR_L_FAULT'));
+    this.fuelCtrRFault.set(fuelFlag('CTR_R_FAULT'));
+    this.fuelCtrFault.set(fuelFlag('CTR_FAULT'));
+    this.fuelOutrFault.set(fuelFlag('OUTR_FAULT'));
+    this.fuelTrimFault.set(fuelFlag('TRIM_FAULT'));
 
     /* F/CTL */
     const fcdc1DiscreteWord1 = Arinc429Word.fromSimVarValue('L:A32NX_FCDC_1_DISCRETE_WORD_1');
@@ -6168,42 +6168,122 @@ export class PseudoFWC {
       sysPage: EcamSysPage.HYD,
       side: 'LEFT',
     },
+    2800200: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelL1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800201: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelR1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020101'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800202: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelL2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020201'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800203: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelR2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020301'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800204: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelLStbyFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020401'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800205: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelRStbyFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020501'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800206: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrLFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020601'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800207: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrRFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020701'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800208: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020801'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800209: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelOutrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020901'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800210: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelTrimFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280021001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
     2800145: {
       // L+R WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.lrTankLow,
-      whichCodeToReturn: () => [
-        0,
-        1,
-        !this.leftFuelPump1Auto.get() ? 2 : null,
-        !this.leftFuelPump2Auto.get() ? 3 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump1Auto.get() ? 4 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump1Auto.get() ? 5 : null,
-        this.rightFuelPump1Auto.get() ? null : 6,
-        this.rightFuelPump2Auto.get() ? null : 7,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump2Auto.get() ? 8 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump2Auto.get() ? 9 : null,
-        !this.fuelXFeedPBOn.get() ? 10 : null,
-        !this.fuelXFeedPBOn.get() ? 11 : null,
-        this.fuelXFeedPBOn.get() ? 12 : null, // TODO: Gravity feed signals
-        this.fuelXFeedPBOn.get() ? 13 : null, // TODO: Gravity feed signals
-      ],
-      codesToReturn: [
-        '280014501',
-        '280014502',
-        '280014503',
-        '280014504',
-        '280014505',
-        '280014506',
-        '280014507',
-        '280014508',
-        '280014509',
-        '280014510',
-        '280014511',
-        '280014512',
-        '280014513',
-        '280014514',
-      ],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280014501'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6213,16 +6293,8 @@ export class PseudoFWC {
       // L WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.leftFuelLow,
-      whichCodeToReturn: () => [
-        0,
-        !this.fuelCtrTankModeSelMan.get() ? 1 : null,
-        !this.fuelXFeedPBOn.get() ? 2 : null,
-        !this.fuelXFeedPBOn.get() ? 3 : null,
-        !this.fuelXFeedPBOn.get() ? 4 : null,
-        this.leftFuelPump1Auto.get() ? 5 : null,
-        this.leftFuelPump2Auto.get() ? 6 : null,
-      ],
-      codesToReturn: ['280013001', '280013002', '280013003', '280013004', '280013005', '280013006', '280013007'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280013001'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6232,16 +6304,8 @@ export class PseudoFWC {
       // R WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.rightFuelLow,
-      whichCodeToReturn: () => [
-        0,
-        !this.fuelCtrTankModeSelMan.get() ? 1 : null,
-        !this.fuelXFeedPBOn.get() ? 2 : null,
-        !this.fuelXFeedPBOn.get() ? 3 : null,
-        !this.fuelXFeedPBOn.get() ? 4 : null,
-        this.rightFuelPump1Auto.get() ? 5 : null,
-        this.rightFuelPump2Auto.get() ? 6 : null,
-      ],
-      codesToReturn: ['280014001', '280014002', '280014003', '280014004', '280014005', '280014006', '280014007'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280014001'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6516,14 +6580,17 @@ export class PseudoFWC {
       memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),
       side: 'LEFT',
     },
+    '0000281': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.outerTransfer,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['000028101'],
+      memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),
+      side: 'LEFT',
+    },
     '0000105': {
-      // OUTR TK FUEL XFRD
-      flightPhaseInhib: [], // Plus check that outer tanks not empty
-      simVarIsActive: MappedSubject.create(
-        ([leftOuterInnerValve, rightOuterInnerValve]) => !!leftOuterInnerValve || !!rightOuterInnerValve,
-        this.leftOuterInnerValve,
-        this.rightOuterInnerValve,
-      ),
+      flightPhaseInhib: [],
+      simVarIsActive: this.outerTransferred,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000010501'], // config memo
       memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),

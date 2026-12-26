@@ -17,9 +17,12 @@ export const FuelPage = () => {
   const [tankTrim] = useSimVar('FUELSYSTEM TANK QUANTITY:6', 'gallons', 500);
   const [tankRightInner] = useSimVar('FUEL TANK RIGHT MAIN QUANTITY', 'gallons', 500);
   const [tankRightOuter] = useSimVar('FUEL TANK RIGHT AUX QUANTITY', 'gallons', 500);
-  const [leftOuterInnerValve] = useSimVar('FUELSYSTEM VALVE OPEN:4', 'bool', 500);
-  const [rightOuterInnerValve] = useSimVar('FUELSYSTEM VALVE OPEN:5', 'bool', 500);
-  const [modelSelectManual] = useSimVar('L:A32NX_OVHD_FUEL_MODESEL_MANUAL', 'bool', 500);
+  const [leftOuterFlow] = useSimVar('L:A32NX_A339_L_OUTR_GPS', 'number', 250);
+  const [rightOuterFlow] = useSimVar('L:A32NX_A339_R_OUTR_GPS', 'number', 250);
+  const [outerManual] = useSimVar('L:A32NX_A339_OUTR_MAN', 'bool', 250);
+  const [outerFault] = useSimVar('L:A32NX_A339_OUTR_FAULT', 'bool', 250);
+  const [centerFault] = useSimVar('L:A32NX_A339_CTR_FAULT', 'bool', 250);
+  const [modelSelectManual] = useSimVar('L:A32NX_OVHD_FUEL_MODESEL_MANUAL', 'bool', 250);
   const [centerLeft] = useSimVar('L:A32NX_A339_CENTER_TO_LEFT_GPS', 'number', 250);
   const [centerRight] = useSimVar('L:A32NX_A339_CENTER_TO_RIGHT_GPS', 'number', 250);
   const [trimLeft] = useSimVar('L:A32NX_A339_TRIM_TO_LEFT_GPS', 'number', 250);
@@ -95,8 +98,10 @@ export const FuelPage = () => {
         <line className="FlowShape" x1={195} y1={190} x2={195} y2={215} />
 
         {/* Pumps */}
-        <Pump x={145} y={215} pumpNumber={2} />
-        <Pump x={180} y={215} pumpNumber={5} />
+        <path className="FlowShape" d="M125 215V190H160" />
+        <Pump x={110} y={215} pump="L_STBY" />
+        <Pump x={145} y={215} pump="L1" />
+        <Pump x={180} y={215} pump="L2" />
 
         {/* Quantities */}
         <text className="TankQuantity" x={50} y={285} style={{ textAnchor: 'middle' }}>
@@ -106,7 +111,7 @@ export const FuelPage = () => {
           {fuelInTanksForDisplay(tankLeftInner, useMetric, fuelWeightPerGallon)}
         </text>
 
-        {leftOuterInnerValve && tankLeftOuter > 0 ? <Triangle x={77} y={319} colour="Green" fill={0} orientation={90} /> : null}
+        <Transfer x={77} y={319} flow={leftOuterFlow} manual={outerManual} fault={outerFault} />
 
 
       </>
@@ -124,10 +129,10 @@ export const FuelPage = () => {
           </>
         )}
 
-        <Pump x={267} y={222} pumpNumber={1} centreTank />
-        <Pump x={303} y={222} pumpNumber={4} centreTank />
-        {centerLeft > 0 && <Triangle x={233} y={275} orientation={-90} fill={modelSelectManual ? 1 : 0} colour="Green" />}
-        {centerRight > 0 && <Triangle x={367} y={275} orientation={90} fill={modelSelectManual ? 1 : 0} colour="Green" />}
+        <Pump x={267} y={222} pump="CTR_L" />
+        <Pump x={303} y={222} pump="CTR_R" />
+        <Transfer x={233} y={275} flow={-centerLeft} manual={modelSelectManual || outerManual} fault={centerFault} />
+        <Transfer x={367} y={275} flow={centerRight} manual={modelSelectManual || outerManual} fault={centerFault} />
         <text className="TankQuantity" x={300} y={291} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankCenter, useMetric, fuelWeightPerGallon)}
         </text>
@@ -147,8 +152,10 @@ export const FuelPage = () => {
         <line className="FlowShape" x1={405} y1={190} x2={405} y2={215} />
 
         {/* Pumps */}
-        <Pump x={390} y={215} pumpNumber={3} />
-        <Pump x={425} y={215} pumpNumber={6} />
+        <Pump x={390} y={215} pump="R1" />
+        <path className="FlowShape" d="M475 215V190H440" />
+        <Pump x={460} y={215} pump="R_STBY" />
+        <Pump x={425} y={215} pump="R2" />
 
         {/* Quantities */}
         <text className="TankQuantity" x={447} y={285} style={{ textAnchor: 'middle' }}>
@@ -157,7 +164,7 @@ export const FuelPage = () => {
         <text className="TankQuantity" x={550} y={285} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankRightOuter, useMetric, fuelWeightPerGallon)}
         </text>
-        {!!rightOuterInnerValve && tankRightOuter > 0 && <Triangle x={522} y={319} colour="Green" fill={0} orientation={-90} />}
+        <Transfer x={522} y={319} flow={-rightOuterFlow} manual={outerManual} fault={outerFault} />
 
 
       </>
@@ -277,8 +284,8 @@ const Wings = () => (
     <path className="ThickShape" d="M 15, 255 l 0, 75 l 570, 0 l 0,-75" strokeLinecap="round" />
 
     {/* Top line */}
-    <path className="ThickShape" d="M 585, 255 l -124.2, -21.6" />
-    <path className="ThickShape" d="M 15,  255 l 124.2, -21.6" />
+    <path className="ThickShape" d="M 585, 255 l -94, -16.3" />
+    <path className="ThickShape" d="M 15,  255 l 94, -16.3" />
     <path className="ThickShape" d="M 245, 215 l 110, 0" />
     <path className="ThickShape" d="M 245, 215 l -29.9, 5.2" />
     <path className="ThickShape" d="M 355, 215 l 29.9, 5.2" />
@@ -373,20 +380,27 @@ const CrossFeedValve = ({ x, y }: EngineLpValveProps) => {
   );
 };
 
-type PumpProps = { x: number; y: number; pumpNumber: number; centreTank?: boolean };
+type PumpProps = { x: number; y: number; pump: string };
 
-const Pump = ({ x, y, pumpNumber, centreTank }: PumpProps) => {
-  const [active] = useSimVar(`FUELSYSTEM PUMP ACTIVE:${pumpNumber}`, 'bool', 250);
-  const [command] = useSimVar(`FUELSYSTEM PUMP SWITCH:${pumpNumber}`, 'bool', 250);
-  const low = command && !active;
-  const normal = active ? command : centreTank && !low;
-  const colour = normal ? 'lime' : '#ffb500';
+const Pump = ({ x, y, pump }: PumpProps) => {
+  const [state] = useSimVar('L:A32NX_A339_' + pump + '_STATE', 'number', 250);
+  const colour = state === 1 || state === 2 ? 'lime' : '#ffb500';
   return (
-    <g transform={`translate(${x} ${y})`} stroke={colour} fill="black" strokeWidth={2.4}>
+    <g transform={'translate(' + x + ' ' + y + ')'} stroke={colour} fill="black" strokeWidth={2.4}>
       <rect width="30" height="30" />
-      {low ? <text x={15} y={21} textAnchor="middle" stroke="none" fill={colour} fontSize={17}>LO</text>
-        : <path d={active ? 'M15 0V30' : 'M0 15H30'} />}
+      {state === 3 ? <text x={15} y={21} textAnchor="middle" stroke="none" fill={colour} fontSize={17}>LO</text>
+        : <path d={state === 1 ? 'M0 15H30M15 0V30' : state === 0 ? 'M0 15H30' : 'M15 0V30'} />}
     </g>
+  );
+};
+
+type TransferProps = { x: number; y: number; flow: number; manual: boolean; fault: boolean };
+const Transfer = ({ x, y, flow, manual, fault }: TransferProps) => {
+  if (!flow) return null;
+  const colour = fault ? '#ffb500' : 'lime';
+  return (
+    <path transform={'translate(' + x + ' ' + y + ')'} stroke={colour} strokeWidth={2.4}
+      fill={manual || fault ? colour : 'none'} d={flow > 0 ? 'M12 0L-8 10V-10Z' : 'M-12 0L8 10V-10Z'} />
   );
 };
 

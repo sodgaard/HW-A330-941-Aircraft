@@ -8,6 +8,7 @@
 
 #include "DataManager.h"
 #include "TrimControl.hpp"
+#include "WingControl.hpp"
 
 // Make access to variables more readable
 enum EngineAndSide {
@@ -123,6 +124,10 @@ class FadecSimData_A339X {
     FLOAT64 cgPercent;
     FLOAT64 grossPounds;
     FLOAT64 pressureAltitude;          // Feet
+    FLOAT64 mainSelected[4];
+    FLOAT64 ctrActive[2];
+    FLOAT64 standbyActive[2];
+    FLOAT64 pumpPressure[8];
     FLOAT64 simEngineN1[2];            // Percent
     FLOAT64 simEngineN2[2];            // Percent
     FLOAT64 xFeedValve;                // Number
@@ -162,6 +167,22 @@ class FadecSimData_A339X {
       {"CG PERCENT", 0, UNITS.Percent},
       {"TOTAL WEIGHT", 0, UNITS.Pounds},
       {"PRESSURE ALTITUDE",            0,  UNITS.Feet     }, // pressureAltitude
+      {"FUELSYSTEM PUMP SWITCH", 2, UNITS.Number}, // mainSelected[0]
+      {"FUELSYSTEM PUMP SWITCH", 3, UNITS.Number}, // mainSelected[1]
+      {"FUELSYSTEM PUMP SWITCH", 5, UNITS.Number}, // mainSelected[2]
+      {"FUELSYSTEM PUMP SWITCH", 6, UNITS.Number}, // mainSelected[3]
+      {"FUELSYSTEM PUMP ACTIVE", 1, UNITS.Number}, // ctrActive[0]
+      {"FUELSYSTEM PUMP ACTIVE", 4, UNITS.Number}, // ctrActive[1]
+      {"FUELSYSTEM PUMP ACTIVE", 8, UNITS.Number}, // standbyActive[0]
+      {"FUELSYSTEM PUMP ACTIVE", 9, UNITS.Number}, // standbyActive[1]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 7, UNITS.Psi}, // pumpPressure[0]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 8, UNITS.Psi}, // pumpPressure[1]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 9, UNITS.Psi}, // pumpPressure[2]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 10, UNITS.Psi}, // pumpPressure[3]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 40, UNITS.Psi}, // pumpPressure[4]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 42, UNITS.Psi}, // pumpPressure[5]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 21, UNITS.Psi}, // pumpPressure[6]
+      {"FUELSYSTEM LINE FUEL PRESSURE", 22, UNITS.Psi}, // pumpPressure[7]
       {"TURB ENG N1",                  1,  UNITS.Percent  }, // simEngineN1[0]
       {"TURB ENG N1",                  2,  UNITS.Percent  }, // simEngineN1[1]
       {"TURB ENG N2",                  1,  UNITS.Percent  }, // simEngineN2[0]
@@ -171,8 +192,8 @@ class FadecSimData_A339X {
       {"FUELSYSTEM JUNCTION SETTING",  5,  UNITS.Number   }, // xfrCenterManual[1]
       {"FUELSYSTEM VALVE OPEN",        11, UNITS.Number   }, // xfrValveCenterAuto[0]
       {"FUELSYSTEM VALVE OPEN",        12, UNITS.Number   }, // xfrValveCenterAuto[1]
-      {"FUELSYSTEM VALVE OPEN",        9,  UNITS.Number   }, // xfrValveCenterOpen[0]
-      {"FUELSYSTEM VALVE OPEN",        10, UNITS.Number   }, // xfrValveCenterOpen[1]
+      {"FUELSYSTEM VALVE SWITCH",        9,  UNITS.Number   }, // xfrValveCenterOpen[0]
+      {"FUELSYSTEM VALVE SWITCH",        10, UNITS.Number   }, // xfrValveCenterOpen[1]
       {"FUELSYSTEM VALVE OPEN",        6,  UNITS.Number   }, // xfrValveOuter1[0]
       {"FUELSYSTEM VALVE OPEN",        7,  UNITS.Number   }, // xfrValveOuter1[1]
       {"FUELSYSTEM VALVE OPEN",        4,  UNITS.Number   }, // xfrValveOuter2[0]
@@ -220,6 +241,27 @@ class FadecSimData_A339X {
   NamedVariablePtr fuelCenterPre;    // Pounds
   NamedVariablePtr trimManualFwd;
   NamedVariablePtr trimFwdFlow;
+  WingControl wingControl{};
+  NamedVariablePtr ctrManual;
+  NamedVariablePtr autoFailed;
+  NamedVariablePtr pipeOpen;
+  NamedVariablePtr standbyOff[2];
+  NamedVariablePtr inletShut[2];
+  NamedVariablePtr inletOpen[2];
+  NamedVariablePtr outerShut[2];
+  NamedVariablePtr outerOpen[2];
+  NamedVariablePtr drySensor[2];
+  NamedVariablePtr pumpFailed[8];
+  NamedVariablePtr pumpSymbol[8];
+  NamedVariablePtr pumpFault[8];
+  NamedVariablePtr pumpRun[4];
+  NamedVariablePtr innerLow[2];
+  NamedVariablePtr innerValve[2];
+  NamedVariablePtr outerValve[2];
+  NamedVariablePtr outerGPS[2];
+  NamedVariablePtr centerFault;
+  NamedVariablePtr outerFault;
+  NamedVariablePtr outerDone;
   TrimControl trimControl{};
   NamedVariablePtr trimAC;
   NamedVariablePtr trClean;
@@ -402,6 +444,60 @@ class FadecSimData_A339X {
     trCL = dm->make_named_var("A32NX_A339_CENTER_TO_LEFT_GPS", UNITS.Number, AUTO_WRITE);
     trCR = dm->make_named_var("A32NX_A339_CENTER_TO_RIGHT_GPS", UNITS.Number, AUTO_WRITE);
     trRestored->setAndWriteToSim(0);
+    ctrManual = dm->make_named_var("A32NX_OVHD_FUEL_MODESEL_MANUAL", UNITS.Number, AUTO_READ);
+    autoFailed = dm->make_named_var("A32NX_A339_CTR_AUTO_FAILED", UNITS.Number, AUTO_READ);
+    pipeOpen = dm->make_named_var("A32NX_A339_TRIM_PIPE_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    standbyOff[0] = dm->make_named_var("A32NX_A339_L_STBY_OFF", UNITS.Number, AUTO_READ);
+    standbyOff[1] = dm->make_named_var("A32NX_A339_R_STBY_OFF", UNITS.Number, AUTO_READ);
+    inletShut[0] = dm->make_named_var("A32NX_A339_L_INLET_FAILED_SHUT", UNITS.Number, AUTO_READ);
+    inletShut[1] = dm->make_named_var("A32NX_A339_R_INLET_FAILED_SHUT", UNITS.Number, AUTO_READ);
+    inletOpen[0] = dm->make_named_var("A32NX_A339_L_INLET_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    inletOpen[1] = dm->make_named_var("A32NX_A339_R_INLET_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    outerShut[0] = dm->make_named_var("A32NX_A339_L_OUTR_FAILED_SHUT", UNITS.Number, AUTO_READ);
+    outerShut[1] = dm->make_named_var("A32NX_A339_R_OUTR_FAILED_SHUT", UNITS.Number, AUTO_READ);
+    outerOpen[0] = dm->make_named_var("A32NX_A339_L_OUTR_INLET_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    outerOpen[1] = dm->make_named_var("A32NX_A339_R_OUTR_INLET_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    drySensor[0] = dm->make_named_var("A32NX_A339_L_DRY", UNITS.Number, AUTO_READ);
+    drySensor[1] = dm->make_named_var("A32NX_A339_R_DRY", UNITS.Number, AUTO_READ);
+    pumpFailed[0] = dm->make_named_var("A32NX_A339_L1_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[1] = dm->make_named_var("A32NX_A339_R1_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[2] = dm->make_named_var("A32NX_A339_L2_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[3] = dm->make_named_var("A32NX_A339_R2_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[4] = dm->make_named_var("A32NX_A339_L_STBY_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[5] = dm->make_named_var("A32NX_A339_R_STBY_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[6] = dm->make_named_var("A32NX_A339_CTR_L_FAILED", UNITS.Number, AUTO_READ);
+    pumpFailed[7] = dm->make_named_var("A32NX_A339_CTR_R_FAILED", UNITS.Number, AUTO_READ);
+    pumpSymbol[0] = dm->make_named_var("A32NX_A339_L1_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[1] = dm->make_named_var("A32NX_A339_R1_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[2] = dm->make_named_var("A32NX_A339_L2_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[3] = dm->make_named_var("A32NX_A339_R2_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[4] = dm->make_named_var("A32NX_A339_L_STBY_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[5] = dm->make_named_var("A32NX_A339_R_STBY_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[6] = dm->make_named_var("A32NX_A339_CTR_L_STATE", UNITS.Number, AUTO_WRITE);
+    pumpSymbol[7] = dm->make_named_var("A32NX_A339_CTR_R_STATE", UNITS.Number, AUTO_WRITE);
+    pumpFault[0] = dm->make_named_var("A32NX_A339_L1_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[1] = dm->make_named_var("A32NX_A339_R1_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[2] = dm->make_named_var("A32NX_A339_L2_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[3] = dm->make_named_var("A32NX_A339_R2_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[4] = dm->make_named_var("A32NX_A339_L_STBY_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[5] = dm->make_named_var("A32NX_A339_R_STBY_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[6] = dm->make_named_var("A32NX_A339_CTR_L_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpFault[7] = dm->make_named_var("A32NX_A339_CTR_R_FAULT", UNITS.Number, AUTO_WRITE);
+    pumpRun[0] = dm->make_named_var("A32NX_A339_L_STBY_RUN", UNITS.Number, AUTO_WRITE);
+    pumpRun[1] = dm->make_named_var("A32NX_A339_R_STBY_RUN", UNITS.Number, AUTO_WRITE);
+    pumpRun[2] = dm->make_named_var("A32NX_A339_CTR_L_RUN", UNITS.Number, AUTO_WRITE);
+    pumpRun[3] = dm->make_named_var("A32NX_A339_CTR_R_RUN", UNITS.Number, AUTO_WRITE);
+    innerLow[0] = dm->make_named_var("A32NX_A339_L_INNER_LOW", UNITS.Number, AUTO_WRITE);
+    innerLow[1] = dm->make_named_var("A32NX_A339_R_INNER_LOW", UNITS.Number, AUTO_WRITE);
+    innerValve[0] = dm->make_named_var("A32NX_A339_L_INNER_VALVE", UNITS.Number, AUTO_WRITE);
+    innerValve[1] = dm->make_named_var("A32NX_A339_R_INNER_VALVE", UNITS.Number, AUTO_WRITE);
+    outerValve[0] = dm->make_named_var("A32NX_A339_L_OUTR_VALVE", UNITS.Number, AUTO_WRITE);
+    outerValve[1] = dm->make_named_var("A32NX_A339_R_OUTR_VALVE", UNITS.Number, AUTO_WRITE);
+    outerGPS[0] = dm->make_named_var("A32NX_A339_L_OUTR_GPS", UNITS.Number, AUTO_WRITE);
+    outerGPS[1] = dm->make_named_var("A32NX_A339_R_OUTR_GPS", UNITS.Number, AUTO_WRITE);
+    centerFault = dm->make_named_var("A32NX_A339_CTR_FAULT", UNITS.Number, AUTO_WRITE);
+    outerFault = dm->make_named_var("A32NX_A339_OUTR_FAULT", UNITS.Number, AUTO_WRITE);
+    outerDone = dm->make_named_var("A32NX_A339_OUTR_XFRD", UNITS.Number, AUTO_WRITE);
     trimAC = dm->make_named_var("A32NX_ELEC_AC_1_BUS_IS_POWERED", UNITS.Number, AUTO_READ);
     trimFwdFlow = dm->make_named_var("A32NX_A339_TRIM_TO_CENTER_GPS", UNITS.Number, AUTO_WRITE);
     fuelTrimPre    = dm->make_named_var("A32NX_FUEL_TRIM_PRE", UNITS.Number, AUTO_READ_WRITE);
