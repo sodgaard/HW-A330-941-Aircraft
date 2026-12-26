@@ -171,12 +171,12 @@ export const FuelPage = () => {
         </text>
       </>
 
-      {/* DSC-28-20. Quantity only until trim valve and pump feedback are available. */}
+      {/* Manual forward transfer. Keep the tank clear of the flow units on the left. */}
       <g>
-        {trimFlow > 0 && <path d="M296 386 V367 H289 L300 350 L311 367 H304 V386 Z" fill="green" className="Green" />}
-        <text className="White" x={300} y={408} textAnchor="middle">TRIM</text>
-        <path className="FlowShape" d="M240 419 H360 L347 455 H253 Z" />
-        <text className="TankQuantity" x={332} y={446}>
+        {trimFlow > 0 && <Triangle x={300} y={351} colour="Green" fill={1} orientation={0} />}
+        <text className="FuelUsed" x={300} y={384}>TRIM</text>
+        <path className="ThickShape" d="M239 395 H361 L350 437 H250 Z" />
+        <text className="TankQuantity" x={300} y={417} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankTrim, useMetric, fuelWeightPerGallon)}
         </text>
       </g>
