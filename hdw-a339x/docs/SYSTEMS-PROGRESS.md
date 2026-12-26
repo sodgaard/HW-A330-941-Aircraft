@@ -2,17 +2,17 @@
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [c153db01](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)** · [Open full resolution](Overhead.jpg)
 
-Yellow **A32X** stickers mark the 24 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
+Yellow **A32X** stickers mark the 23 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 [Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
 
-[C06 AIR](#c06-air-and-ecam-bleed) sits between CABIN PRESS and ELEC. Its switches now control the pneumatic system shown on ECAM BLEED. The model now has 10 left, 3 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
+[C05 CABIN PRESS](#c05-cabin-pressure-and-c06-isolation) now controls two outflow valves. [C06 AIR](#c06-air-and-ecam-bleed) drives the pneumatic system shown on ECAM BLEED. The model now has 10 left, 2 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
 
 ## Progress
 
@@ -20,15 +20,61 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
+| C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Verify airborne regulation, landing schedule, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
 
+### C05 cabin pressure and C06 isolation
+
+[Panel geometry](C05-Panel.png) · [Aircraft c153db01](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-21-20, describes the controls, automatic schedules and CAB PRESS indications. [A330neo MSN 1819](https://www.wp.maufox.net/a330neo/) provides the layout reference. The panel retains the project's 620 mm overhead envelope and square 16.31 by 16.33 mm pushbutton faces. A guarded selector chooses AFT, BOTH or FWD. In MAN the spring-loaded UP/DN switch moves only the selected valves. The unselected valve stays on its automatic motor. Closing the guard restores BOTH.
+
+Two actuators now feed an equal-area cabin flow model. The pressure controllers exchange duty on failure, on return to AUTO after at least three seconds in MAN, or 80 seconds after landing. Automatic control closes the aft valve with one pack operating above 4 psi differential, closes the valves at 15,000 ft cabin altitude, assists RAM AIR below 1 psi and limits excessive differential pressure. DITCHING closes automatic outflow valves and inhibits RAM AIR and packs. CAB PRESS shows individual valve positions, manual selection, landing elevation and controller status. It also indicates pressure, vertical speed, altitude, safety relief and the two packs.
+
+The earlier C06 result of about 6 psi came from air remaining in the manifold after the flow control valve closed. The new simulation vents the isolated duct towards ambient pressure. It considers the local regulating valve, APU, ground air and an open path from the opposite side. ECAM continues to read the outlet sensor.
+
+**MSFS 2024 1.9.37.0 at Frankfurt D1** · On [85d9a6b7](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/85d9a6b745305c7bfeebe2c6153d8ec7fc8945a7) both engines were off. With APU bleed on, closing the crossbleed produced the following samples, timed from the selector change. The right flow valve had closed by 6.2 seconds. [ECAM BLEED](C05-Isolated.jpg) then showed 34 psi on the left and amber 0 on the right. Reconnecting restored both packs.
+
+| Elapsed | Left outlet | Right outlet | Right pack flow |
+| ---: | ---: | ---: | ---: |
+| Before | 33.25 psi | 31.87 psi | 124.79% |
+| 3.0 s | 34.26 psi | 21.24 psi | 101.37% |
+| 6.2 s | 34.38 psi | 4.05 psi | 4.77% |
+| 9.5 s | 34.38 psi | 1.05 psi | 0.01% |
+| 18.1 s | 34.39 psi | 0.05 psi | 0% |
+| 33.3 s | 34.39 psi | 0.01 psi | 0% |
+| Reconnected | 33.26 psi | 31.89 psi | 124.53% |
+
+[Daylight](C05-Day.jpg) and [night](C05-Night.jpg) checks used external power. At 100% integrated lighting the labels were amber. There is a bright reflection on the ditching guard. A 1.96 s MAN selection left SYS 2 active. A longer selection followed by AUTO transferred control to SYS 1. The landing elevation display showed −2,000 and 14,000 ft at the selected limits.
+
+| Ground check | FWD open | AFT open |
+| --- | ---: | ---: |
+| Manual FWD, DN for 6.9 s | 87.43% | 100% |
+| Manual AFT, DN for 7.0 s | 100% | 87.37% |
+| DITCHING with manual AFT | 0% | 87.37% |
+| BOTH manual, UP with DITCHING | 8.85% | 96.22% |
+| AUTO with DITCHING | 0% | 0% |
+| FWD jammed open, AUTO with DITCHING | 100% | 0% |
+| Jam cleared, DITCHING released | 100% | 100% |
+| RAM AIR, automatic, low differential | 50.73% | 50.73% |
+
+SimConnect controlled cockpit inputs on the parked aircraft. These tests do not establish physical mouse operation. The first run exposed a spurious controller change at startup and a missing delta glyph. The subsequent revision requires airborne evidence to arm the landing timer and draws the delta explicitly above the pressure dial.
+
+**Cold-start retest on c153db01** · In the same Frankfurt D1 scenario, [CAB PRESS in AUTO](C05-Auto.jpg) showed a readable ΔP symbol and separated numbers. SYS 1 remained active across parked readings 94.57 seconds apart. With the [forward valve jammed](C05-Jam.jpg) and DITCHING selected, FWD showed amber at 100% and AFT closed. Both reopened after recovery. [Manual FWD](C05-Fwd.jpg) moved to 87.55% while AFT stayed at 100% and LDG ELEV showed 14,000 ft. [Manual BOTH](C05-Both.jpg) hid landing elevation. Returning to AUTO after 48.95 seconds in MAN selected SYS 2 and reopened both valves fully.
+
+With both valves open, cabin ΔP telemetry read −0.22 psi with ADIRS off and +0.01 psi once air data became available. Check the fallback pressure reference separately from the isolated bleed duct.
+
+**Offline tests** · All 25 build tests and the compiled PRESS and BLEED checks passed. Both new C05 controller tests passed. The wider native run passed 46 of 54 cases. The same eight cases failed on the preceding C06 baseline, covering decompression, takeoff rate and differential, cruise transition and stability, descent, open-door temperature and pack loss. A separate diagnostic run powered the pack sensors, revised the test exhaust and reduced the time step to 40 ms. It passed 51 of 54. Takeoff cabin rate, open-door temperature and the valve response to pack loss still failed. These diagnostic changes are outside the aircraft commit. Investigate these cases before relying on airborne behaviour.
+
+**Remaining work** · The isolated duct decay rate is an estimate. The two outflow valves share the previous total effective area and DC supply assumptions. Three safety valves use a common effective opening. The negative relief valve has no separate model. The residual cabin pressure controller uses indicated speed and engine speed proxies, with the inherited pressure threshold and delay. The full long-haul climb and cruise schedule, independent valve wiring, cargo and avionics ventilation, and backup sensor resolution still need work. Ground tests cannot validate flight behaviour or landing timing. The 80-second changeover, split-valve logic, high-altitude and differential-pressure cases have offline coverage.
+
 ### C06 AIR and ECAM BLEED
 
-[Panel geometry](C06-AIR.png) · [Aircraft 8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)
+[Panel geometry](C06-AIR.png) · [Aircraft c153db01](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c153db01b389f4572903553d43b79786178b9023)
 
 The layout follows the [A330neo photo reference](https://www.wp.maufox.net/a330neo/). The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-21-10 and DSC-36, provides the -941 reference for control logic and indication colours. The eight pushbutton faces measure 16.31 by 16.33 mm in the model. The project still assumes a 620 mm overhead width. PACK FLOW uses LO, AUTO and HI. Both cockpit and cabin temperature selectors control the inherited three-zone model. The two heater switches have position feedback only.
 
@@ -49,7 +95,7 @@ The first run also exposed hidden button caps, missing HOT AIR 2 initialization 
 | Two engines at idle, LO | 80.32% | 80.35% | 34.71 psi | 34.69 psi |
 | Left wing leak, HI selected | 0% | 80.11% | 6.11 psi | 34.79 psi |
 
-These are measured samples after changing configuration. They describe this simulation only. The isolated side retains about 6 psi after the flow stops. Validate pressure decay and precooler losses against a reference. The modeled 42/45 psi regulator targets are upstream of these displayed outlet measurements.
+These are measured samples after changing configuration. They describe this simulation only. This earlier build retained about 6 psi after the flow stopped. The [C05 retest](#c05-cabin-pressure-and-c06-isolation) records the correction. Precooler losses and decay timing still need calibration. The modeled 42/45 psi regulator targets are upstream of these displayed outlet measurements.
 
 [Engine start](C06-Start.jpg) closed both packs with the crossbleed open. On transfer to [both engines](C06-Engines.jpg), the left core passed 50% between 474.65 and 475.18 s. Left pack feedback changed from closed at 534.61 s to open at 535.17 s, consistent with the one-minute ground delay. A confirmed APU leak closed the APU valve and AUTO crossbleed. With both engines on, a left wing leak lit [ENG 1 BLEED FAULT](C06-Fault.jpg) and closed the left HP, regulating and pack valves. The right pack continued operating.
 
@@ -57,7 +103,7 @@ The ground tests used guarded simulator events and switch inputs. They do not es
 
 **Lighting retest** · [8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb) changes only the cockpit model. The AIR diagram was dark at night on the previous build. It now samples the same illuminated texture as 235VU. With both AC buses powered, the green schematic and amber legends were visible at [100%](C06-Night.jpg), dimmer at [50%](C06-Half.jpg) and unlit at [zero](C06-Off.jpg). The electrical annunciators stayed on. [Daylight](C06-Day.jpg) shows the final panel with integrated lighting off. This run checked appearance only.
 
-**Limits** · The passenger schedule, temperature derating slope, compressor temperatures, temperature valve position and ram capture area are estimates. Trim air still shares the inherited mixer. One outflow valve and one anti-ice feedback channel per wing remain. Core speed uses the simulator N2 mapping. Confirmed leak inputs do not model detection loops. Further work includes flight testing, complete fault annunciation, dual-channel failure testing, zone and heater modelling and C05 cabin pressure.
+**Limits** · The passenger schedule, temperature derating slope, compressor temperatures, temperature valve position and ram capture area are estimates. Trim air still shares the inherited mixer. At this stage there was one outflow valve. C05 now uses two. One anti-ice feedback channel remains per wing. Core speed uses the simulator N2 mapping. Confirmed leak inputs do not model detection loops. Further work includes flight testing, complete fault annunciation, dual-channel failure testing, zone and heater modelling.
 
 ### Overhead lighting checks
 
@@ -218,8 +264,8 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on and bleed cooldown exercised. Verify exact wiring. |
 | C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
-| C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
-| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. Check pressure decay, thermal calibration, flight, heaters and remaining fault messages. |
+| C05 | Cabin pressure | A339 | Two outflow valves, manual and split control, CPC transfer, pressure limits and ECAM CAB PRESS | D1 ground checks covered split control, manual travel, valve jam, DITCHING, RAM AIR and CPC transfer. Check flight scheduling, independent relief and electrical feeds. |
+| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The C05 retest confirmed the isolated duct decays to zero on BLEED. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |

@@ -2298,6 +2298,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C05_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_C06_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -4485,7 +4491,35 @@
                         </UseTemplate>
                     </Component>
 
-                    <!-- CABIN PRESS MAN C/S CTL -->
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_CABINPRESS_VALVESEL</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_CABINPRESS_VALVESEL</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_OVHD_PRESS_VALVE_GUARD, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>
+                            0 (&gt;L:A32NX_OVHD_PRESS_VALVE_SEL, Number)
+                            (L:A32NX_OVHD_PRESS_VALVE_GUARD, Bool) ! (&gt;L:A32NX_OVHD_PRESS_VALVE_GUARD, Bool)
+                        </LEFT_SINGLE_CODE>
+                        <TOOLTIPID>VALVE SEL guard (BOTH)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
+                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                    <NODE_ID>SWITCH_OVHD_CABINPRESS_VALVESEL</NODE_ID>
+                    <PART_ID>SWITCH_OVHD_CABINPRESS_VALVESEL</PART_ID>
+                    <ANIM_NAME>SWITCH_OVHD_CABINPRESS_VALVESEL</ANIM_NAME>
+                    <WWISE_EVENT>lswitch</WWISE_EVENT>
+                    <ANIMTIP_0>Manual aft valve</ANIMTIP_0>
+                    <CODE_POS_0>(L:A32NX_OVHD_PRESS_VALVE_GUARD, Bool) if{ 2 (&gt;L:A32NX_OVHD_PRESS_VALVE_SEL, Number) }</CODE_POS_0>
+                    <STATE0_TEST>(L:A32NX_OVHD_PRESS_VALVE_SEL, Number) 2 ==</STATE0_TEST>
+                    <ANIMTIP_1>Manual both valves</ANIMTIP_1>
+                    <CODE_POS_1>0 (&gt;L:A32NX_OVHD_PRESS_VALVE_SEL, Number)</CODE_POS_1>
+                    <STATE1_TEST>(L:A32NX_OVHD_PRESS_VALVE_SEL, Number) 0 ==</STATE1_TEST>
+                    <ANIMTIP_2>Manual forward valve</ANIMTIP_2>
+                    <CODE_POS_2>(L:A32NX_OVHD_PRESS_VALVE_GUARD, Bool) if{ 1 (&gt;L:A32NX_OVHD_PRESS_VALVE_SEL, Number) }</CODE_POS_2>
+                    <STATE2_TEST>(L:A32NX_OVHD_PRESS_VALVE_SEL, Number) 1 ==</STATE2_TEST>
+                    </UseTemplate>
+                    <!-- CABIN PRESS MAN V/S CTL -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>SWITCH</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_3State_Springloaded_Switch</ANIM_TEMPLATE>

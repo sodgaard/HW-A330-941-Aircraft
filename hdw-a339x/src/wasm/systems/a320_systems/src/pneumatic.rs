@@ -358,6 +358,25 @@ impl A320Pneumatic {
         self.cross_bleed_valve
             .update_move_fluid(context, left_system, right_system);
 
+        // A closed pack flow valve used to trap air indefinitely downstream
+        // of the precooler. Exhaust the actual duct only if neither the local
+        // nor a connected crossbleed source is available.
+        let left_feed = left_system.pressure_regulating_valve_is_open()
+            || self.apu_bleed_air_valve.is_open()
+            || self.air_starter_unit_bleed_air_valve.is_open();
+        let right_feed = right_system.pressure_regulating_valve_is_open();
+        let linked = self.cross_bleed_valve.is_open();
+        for (engine, supplied) in [
+            (left_system, left_feed || (linked && right_feed)),
+            (right_system, right_feed || (linked && left_feed)),
+        ] {
+            if !supplied && engine.precooler_outlet_pipe.pressure() > context.ambient_pressure() {
+                engine
+                    .duct_loss
+                    .update_move_fluid(context, &mut engine.precooler_outlet_pipe);
+            }
+        }
+
         self.green_hydraulic_reservoir_with_valve
             .update_flow_through_valve(context, &mut self.hydraulic_reservoir_bleed_air_pipe);
         self.blue_hydraulic_reservoir_with_valve
@@ -1162,6 +1181,7 @@ struct EngineBleedAirSystem {
     transfer_pressure_pipe: PneumaticPipe,
     regulated_pressure_pipe: PneumaticPipe,
     precooler_inlet_pipe: PneumaticPipe,
+    duct_loss: PneumaticExhaust,
     precooler_outlet_pipe: PneumaticPipe,
     precooler_supply_pipe: PneumaticPipe,
     engine_starter_exhaust: PneumaticExhaust,
@@ -1271,6 +1291,8 @@ impl EngineBleedAirSystem {
                 Pressure::new::<psi>(14.7),
                 ThermodynamicTemperature::new::<degree_celsius>(15.),
             ),
+            // Estimated effective rundown of an isolated manifold. No ECAM offset.
+            duct_loss: PneumaticExhaust::new(0.85, 0.85, Pressure::default()),
             precooler_outlet_pipe: PneumaticPipe::new(
                 Volume::new::<cubic_meter>(2.5),
                 Pressure::new::<psi>(14.7),
