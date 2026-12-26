@@ -74,7 +74,7 @@ const TankReadoutWidget = ({
 // The airframe is schematic. Each polygon has the same area per US gallon.
 // Linear interpolation along both vertical edges scales a trapezoid's area
 // exactly, including where the wing narrows. The two tail halves share one tank.
-const AREA_PER_GALLON = (192 * 158) / 10979;
+const AREA_PER_GALLON = (108 * 210) / 10979;
 
 function tankShape(x: number, y: number, span: number, sweep: number, rootDepth: number,
   gallons: number, fraction: number) {
@@ -102,22 +102,22 @@ function FuelPlanform({ left, right, center, trim }: {
         {[left, right].map(([inner, outer], i) => (
           <g key={i} transform={i === 0 ? 'scale(-1 1)' : undefined}>
             <g stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" opacity="0.8">
-              <path d="M66 3 L66 24 L592 253 L617 267 L627 298 L606 286 L268 221 L108 201 L66 201
-                       C65 238 55 265 40 297 L212 390 L228 410 L26 373 L9 407 L0 415" />
-              <path d="M108 43 L108 201 M428 183 L428 250 M517 222 L517 267 M40 297 L26 373" opacity="0.56" />
-              <path d="M209 86 L206 46 Q206 35 218 35 H259 Q270 35 270 46 L267 111 M207 51 H269
-                       M220 214 L225 238 L248 238 L254 220" />
-              <path d="M325 232 l9 25 6 -22 M416 250 l8 20 5 -17 M501 266 l7 15 5 -12" />
+              <path d="M60 2 V42 L592 266 L617 278 L629 308 L604 295 L398 240 L232 193 L60 160
+                       C60 244 47 281 29 317 L190 407 L207 427 L18 387 L7 426 L0 434" />
+              <path d="M60 42 V160 M402 186 L402 241 M483 220 L483 263 M29 317 L18 387" opacity="0.56" />
+              <path d="M208 104 L205 54 Q205 43 217 43 H258 Q269 43 269 54 L266 128 M206 59 H268
+                       M220 191 L225 214 L248 214 L254 199" />
+              <path d="M312 216 l9 25 6 -21 M399 241 l8 20 5 -17 M486 264 l7 15 5 -12" />
             </g>
-            {tank(114, 55, 309, 134, 139, 11095, inner)}
-            {tank(431, 193, 78, 34, 43, 964, outer)}
-            {tank(0, 291, 80, 44, 43, 823, trim / 2)}
+            {tank(68, 55, 330, 139, 100, 11095, inner)}
+            {tank(406, 198, 72, 30, 34, 964, outer)}
+            {tank(0, 322, 70, 39, 32, 823, trim / 2)}
           </g>
         ))}
-        {tank(-96, 36, 192, 0, 158, 10979, center)}
-        <path d="M0 204 V280 M0 345 V401" stroke="currentColor" strokeDasharray="6 6" opacity="0.42" />
-        <path d="M83 338 H157 L198 385 H280" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.65" />
-        <circle cx="83" cy="338" r="4" fill="currentColor" />
+        {tank(-54, 9, 108, 0, 210, 10979, center)}
+        <path d="M0 228 V312 M0 363 V420" stroke="currentColor" strokeDasharray="6 6" opacity="0.42" />
+        <path d="M72 369 H154 L181 385 H280" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.65" />
+        <circle cx="72" cy="369" r="4" fill="currentColor" />
       </g>
     </svg>
   );
