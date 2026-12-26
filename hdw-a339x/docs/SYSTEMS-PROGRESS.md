@@ -2,17 +2,17 @@
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [7a24d14a](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)** · [Open full resolution](Overhead.jpg)
 
-Yellow **A32X** stickers mark the 25 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
+Yellow **A32X** stickers mark the 24 inherited panel positions awaiting panel conversion. Both the model and this straight-on render omit stickers on fittings and on panels with partial work, including CALLS, the recorder and manual engine start. The [panel register](#overhead-panel-register) distinguishes layout, systems work and testing.
 
-**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748)
+**Work in progress · 26 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)
 
 The goal is to replace inherited A320 behaviour with A330-941 systems, panel by panel. Each change should connect the cockpit control to the simulated system and show the result on ECAM. This branch brings the changes together for feedback and testing. Individual changes will be proposed separately.
 
 [Overhead panel register](#overhead-panel-register) · [Simulator evidence](#simulator-evidence)
 
-[7a24d14a](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7a24d14aa5ed0dd187e264fe2aa6d69f6dbd1748) adds the round seats and four edge screws on 235VU shown above. The model now has 10 left, 4 centre and 11 right A32X markers. Of the 26 positions with inherited layouts, only L04 has no marker because its recorder logic has been revised. A missing sticker does not imply a complete system. See [overhead lighting checks](#overhead-lighting-checks) for the latest visual test.
+[C06 AIR](#c06-air-and-ecam-bleed) sits between CABIN PRESS and ELEC. Its switches now control the pneumatic system shown on ECAM BLEED. The model now has 10 left, 3 centre and 11 right A32X markers. L04 retains its inherited layout with revised recorder logic. A missing sticker does not imply a complete system.
 
 ## Progress
 
@@ -26,9 +26,42 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ## Simulator evidence
 
+### C06 AIR and ECAM BLEED
+
+[Panel geometry](C06-AIR.png) · [Aircraft 8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb)
+
+The layout follows the [A330neo photo reference](https://www.wp.maufox.net/a330neo/). The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-21-10 and DSC-36, provides the -941 reference for control logic and indication colours. The eight pushbutton faces measure 16.31 by 16.33 mm in the model. The project still assumes a 620 mm overhead width. PACK FLOW uses LO, AUTO and HI. Both cockpit and cabin temperature selectors control the inherited three-zone model. The two heater switches have position feedback only.
+
+The pack controllers move the pneumatic flow valves and measure mass flow. They include ground start inhibition, door and fire interlocks, bleed temperature reduction and the 125% APU or single-pack demand. Each HOT AIR control commands its own pressure regulating valve. RAM AIR has flap travel, ditching inhibition and a differential pressure gate for mixer flow and automatic outflow assistance. BLEED uses precooler outlet pressure and separate valve position and disagreement signals.
+
+**First MSFS run** · [6c2f9399](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6c2f9399bc21d55a65a24416cac5ec8dc44553fc) at Frankfurt D1. With APU bleed on, both pack flow valves opened and the crossbleed opened in AUTO. HOT AIR 1 and 2 independently closed their respective valves. A simulated APU leak closed the APU valve and automatic crossbleed. Both engines started, the packs closed for starting and the source transferred from APU to engines. With X BLEED selected OPEN and a simulated right wing leak, the right bleed valve closed, the fault latched, the crossbleed stayed open and both pack demands fell from 120% to 80%. RAM AIR moved from open to closed with DITCHING and reopened on release.
+
+The first run also exposed hidden button caps, missing HOT AIR 2 initialization and approximately 80% delivered flow against a 125% APU demand. The next revision limits visible cap travel to the available recess, initializes HOT AIR 2 alongside HOT AIR 1 in six flight presets, adds green backlighting control and increases pack discharge capacity.
+
+**MSFS 2024 1.9.37.0 retest** · Aircraft [64221f00](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/64221f00831cd4672bbeaabd98a4e0d35c28abcf) at Frankfurt D1. All eight [button faces](C06-Overhead.jpg) were visible under power. Both HOT AIR selectors initialized ON in the updated D1 flight. At [APU supply with crossbleed AUTO](C06-APU.jpg), the pack flow gauges rose past HI and the outlet pressures indicated 33 and 32 psi. [Manual isolation](C06-Isolated.jpg) closed the right pack valve, displayed amber. Each pack also closed separately on its own pushbutton.
+
+| Ground configuration | Left flow | Right flow | Left outlet | Right outlet |
+| --- | ---: | ---: | ---: | ---: |
+| APU, AUTO | 124.96% | 124.99% | 33.26 psi | 31.89 psi |
+| APU, X BLEED closed | 125.05% | 0.01% | 34.39 psi | 6.19 psi |
+| Two engines at idle, AUTO at this load | 79.98% | 79.87% | 35.10 psi | 35.10 psi |
+| Two engines at idle, HI | 118.71% | 119.36% | 30.52 psi | 30.28 psi |
+| Two engines at idle, LO | 80.32% | 80.35% | 34.71 psi | 34.69 psi |
+| Left wing leak, HI selected | 0% | 80.11% | 6.11 psi | 34.79 psi |
+
+These are measured samples after changing configuration. They describe this simulation only. The isolated side retains about 6 psi after the flow stops. Validate pressure decay and precooler losses against a reference. The modeled 42/45 psi regulator targets are upstream of these displayed outlet measurements.
+
+[Engine start](C06-Start.jpg) closed both packs with the crossbleed open. On transfer to [both engines](C06-Engines.jpg), the left core passed 50% between 474.65 and 475.18 s. Left pack feedback changed from closed at 534.61 s to open at 535.17 s, consistent with the one-minute ground delay. A confirmed APU leak closed the APU valve and AUTO crossbleed. With both engines on, a left wing leak lit [ENG 1 BLEED FAULT](C06-Fault.jpg) and closed the left HP, regulating and pack valves. The right pack continued operating.
+
+The ground tests used guarded simulator events and switch inputs. They do not establish all mouse hitboxes or in-flight behavior.
+
+**Lighting retest** · [8545b523](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8545b523e801f6d04871ea9e193511cc8fad35eb) changes only the cockpit model. The AIR diagram was dark at night on the previous build. It now samples the same illuminated texture as 235VU. With both AC buses powered, the green schematic and amber legends were visible at [100%](C06-Night.jpg), dimmer at [50%](C06-Half.jpg) and unlit at [zero](C06-Off.jpg). The electrical annunciators stayed on. [Daylight](C06-Day.jpg) shows the final panel with integrated lighting off. This run checked appearance only.
+
+**Limits** · The passenger schedule, temperature derating slope, compressor temperatures, temperature valve position and ram capture area are estimates. Trim air still shares the inherited mixer. One outflow valve and one anti-ice feedback channel per wing remain. Core speed uses the simulator N2 mapping. Confirmed leak inputs do not model detection loops. Further work includes flight testing, complete fault annunciation, dual-channel failure testing, zone and heater modelling and C05 cabin pressure.
+
 ### Overhead lighting checks
 
-The overhead now has rounded cutouts around 114 full edge seats and two partial seats at a joint. The ten former 235VU face screws are gone. Four edge fasteners use the same geometry, material and texture coordinates as their centre-column neighbours. [Compare the adjacent panels](Overhead-235VU.png). The cutouts follow the screw heads on the 620 mm model. Their dimensions are estimates pending a measured A330-941 panel. The conversion retains 25 non-emissive A32X markers, 823 animations and the existing lighting controls.
+The overhead now has rounded cutouts around 114 full edge seats and two partial seats at a joint. The ten former 235VU face screws are gone. Four edge fasteners use the same geometry, material and texture coordinates as their centre-column neighbours. [Compare the adjacent panels](Overhead-235VU.png). The cutouts follow the screw heads on the 620 mm model. Their dimensions are estimates pending a measured A330-941 panel. That earlier revision retained 25 non-emissive A32X markers, 823 animations and the existing lighting controls.
 
 **MSFS 2024 · Frankfurt D1 · external power A · engines stopped**
 
@@ -186,7 +219,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A32X | Inherited | Review outflow selector, manual rate, mode, elevation and ditching. |
-| C06 | Air conditioning | A32X | APU bleed exercised | PACK FLOW, X BLEED and three temperature scales re-centred. Review zones, foot heaters, both hot-air paths and crossbleed. |
+| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. Check pressure decay, thermal calibration, flight, heaters and remaining fault messages. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |

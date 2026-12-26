@@ -41,7 +41,9 @@ use uom::si::{
     volume_rate::liter_per_second,
 };
 
-use crate::payload::A320Pax;
+use crate::{c06, payload::A320Pax};
+use systems::pneumatic::EngineState;
+use uom::si::length::foot;
 
 pub(super) struct A320AirConditioning {
     a320_cabin: A320Cabin,
@@ -79,6 +81,14 @@ impl A320AirConditioning {
     ) {
         self.pressurization_updater.update(context);
 
+        self.a320_cabin
+            .update_number_of_passengers(number_of_passengers);
+        self.a320_air_conditioning_system.passengers = self.a320_cabin.number_of_passengers[1..]
+            .iter()
+            .map(|n| *n as usize)
+            .sum();
+        self.a320_air_conditioning_system.door_open =
+            self.a320_cabin.fwd_door_is_open || self.a320_cabin.rear_door_is_open;
         self.a320_air_conditioning_system.update(
             context,
             adirs,
@@ -91,6 +101,7 @@ impl A320AirConditioning {
             lgciu,
         );
 
+        self.a320_pressurization_system.ram_assist = self.a320_air_conditioning_system.ram.assist;
         // This is here due to the ADIRS updating at a different rate than the pressurization system
         self.update_pressurization_ambient_conditions(context, adirs);
 
@@ -249,6 +260,13 @@ impl SimulationElement for A320Cabin {
 }
 
 pub struct A320AirConditioningSystem {
+    fcv: [c06::Pack; 2],
+    passengers: usize,
+    door_open: bool,
+    ram: c06::RamAir,
+    other_door_open: bool,
+    doors: [VariableIdentifier; 3],
+    trim_feedback: [VariableIdentifier; 2],
     acs_interface: [AirConditioningSystemInterfaceUnit; 2],
     acsc: [AirConditioningSystemController<3, 2>; 2],
     cabin_fans: [CabinFan; 2],
@@ -265,6 +283,15 @@ impl A320AirConditioningSystem {
 
     pub(crate) fn new(context: &mut InitContext, cabin_zones: &[ZoneType; 3]) -> Self {
         Self {
+            fcv: [1, 2].map(|i| c06::Pack::new(context, i)),
+            passengers: 0,
+            door_open: false,
+            ram: c06::RamAir::new(context),
+            other_door_open: false,
+            doors: [1, 3, 4]
+                .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
+            trim_feedback: [1, 2]
+                .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_OPEN", n))),
             acs_interface: [
                 AirConditioningSystemInterfaceUnit::new(
                     context,
@@ -329,7 +356,7 @@ impl A320AirConditioningSystem {
             trim_air_system: TrimAirSystem::new(
                 context,
                 cabin_zones,
-                &[1],
+                &[1, 2],
                 Volume::new::<cubic_meter>(4.),
                 Volume::new::<cubic_meter>(0.03),
             ),
@@ -362,6 +389,41 @@ impl A320AirConditioningSystem {
             lgciu,
         );
 
+        let ditch = pressurization_overhead.ditching_is_on();
+        let door_lockout = context.is_on_ground()
+            && (self.door_open || self.other_door_open)
+            && (1..=2).any(|n| pneumatic.engine_state(n) == EngineState::On);
+        let enabled = [0, 1].map(|i| {
+            self.air_conditioning_overhead.pack_pbs[i].is_on()
+                && !door_lockout
+                && !ditch
+                && !engine_fire_push_buttons.is_released(i + 1)
+        });
+        let powered = [0, 1].map(|i| !self.acsc[i].both_channels_failure());
+        let outlet = [0, 1].map(|i| {
+            self.packs[i]
+                .outlet_air()
+                .temperature()
+                .get::<degree_celsius>()
+        });
+        // Same nominal mass flow as the inherited cabin model.
+        let normal = 0.5675 + 0.00001828 * pressurization.altitude().get::<foot>().max(0.);
+        c06::Pack::update_pair(
+            &mut self.fcv,
+            context,
+            pneumatic,
+            self.air_conditioning_overhead.flow_selector,
+            self.passengers,
+            normal,
+            enabled,
+            powered,
+            outlet,
+        );
+        self.ram.update(
+            context,
+            ditch,
+            cabin_simulation.cabin_pressure() - context.ambient_pressure(),
+        );
         self.update_fans(cabin_simulation);
 
         self.update_packs(context);
@@ -374,10 +436,19 @@ impl A320AirConditioningSystem {
 
         self.air_conditioning_overhead
             .set_pack_pushbutton_fault(self.pack_fault_determination());
-        self.air_conditioning_overhead.set_hot_air_pushbutton_fault(
-            self.acsc[0].hot_air_pb_fault_light_determination()
-                || self.acsc[1].hot_air_pb_fault_light_determination(),
-        );
+        let ducts = self.duct_temperature();
+        for i in 0..2 {
+            let t = if i == 0 {
+                ducts[0].get::<degree_celsius>()
+            } else {
+                ducts[1]
+                    .get::<degree_celsius>()
+                    .max(ducts[2].get::<degree_celsius>())
+            };
+            let pb = &mut self.air_conditioning_overhead.hot_air_pb[i];
+            self.fcv[i].trim_trip = t >= 88. || (self.fcv[i].trim_trip && (t >= 70. || pb.is_on()));
+            pb.set_fault(self.fcv[i].trim_trip);
+        }
     }
 
     fn update_acsc(
@@ -442,6 +513,9 @@ impl A320AirConditioningSystem {
         for fan in self.cabin_fans.iter() {
             mixer_intakes.push(fan)
         }
+        if self.ram.assist {
+            mixer_intakes.push(&self.ram.intake);
+        }
         self.mixer_unit.update(mixer_intakes);
     }
 
@@ -449,10 +523,13 @@ impl A320AirConditioningSystem {
         self.trim_air_system.update(
             context,
             &self.mixer_unit,
-            [
-                self.acsc[0].trim_air_pressure_regulating_valve_controller(),
-                self.acsc[1].trim_air_pressure_regulating_valve_controller(),
-            ],
+            [0, 1].map(|i| {
+                let mut controller = self.acsc[i].trim_air_pressure_regulating_valve_controller();
+                if !self.air_conditioning_overhead.hot_air_pb[i].is_on() || self.fcv[i].trim_trip {
+                    controller.update(false);
+                }
+                controller
+            }),
             &[&self.acsc[0], &self.acsc[1], &self.acsc[1]],
         );
     }
@@ -469,10 +546,7 @@ impl A320AirConditioningSystem {
     }
 
     pub fn pack_fault_determination(&self) -> [bool; 2] {
-        [
-            self.acsc[0].pack_fault_determination(),
-            self.acsc[1].pack_fault_determination(),
-        ]
+        [self.fcv[0].fault, self.fcv[1].fault]
     }
 
     pub fn mix_packs_air_update(&mut self, pack_container: &mut [impl PneumaticContainer; 2]) {
@@ -481,12 +555,11 @@ impl A320AirConditioningSystem {
 }
 
 impl PackFlowControllers for A320AirConditioningSystem {
-    type PackFlowControllerSignal =
-        <AirConditioningSystemController<3, 2> as PackFlowControllers>::PackFlowControllerSignal;
+    type PackFlowControllerSignal = c06::Pack;
 
     fn pack_flow_controller(&self, pack_id: usize) -> &Self::PackFlowControllerSignal {
         // // Pack ID 1 or 2
-        self.acsc[pack_id - 1].pack_flow_controller(pack_id - 1)
+        &self.fcv[pack_id - 1]
     }
 }
 
@@ -500,7 +573,9 @@ impl OutletAir for A320AirConditioningSystem {
     fn outlet_air(&self) -> Air {
         let mut outlet_air = Air::new();
         outlet_air.set_flow_rate(
-            self.acsc[0].individual_pack_flow() + self.acsc[1].individual_pack_flow(),
+            self.acsc[0].individual_pack_flow()
+                + self.acsc[1].individual_pack_flow()
+                + self.ram.intake.flow_rate(),
         );
         outlet_air.set_pressure(self.trim_air_system.trim_air_outlet_pressure());
         outlet_air.set_temperature(self.duct_temperature().iter().average());
@@ -514,7 +589,24 @@ impl OutletAir for A320AirConditioningSystem {
 impl VcmShared for A320AirConditioningSystem {}
 
 impl SimulationElement for A320AirConditioningSystem {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        self.other_door_open = self.doors.iter().any(|id| {
+            let value: f64 = reader.read(id);
+            value > 0.
+        });
+    }
+    fn write(&self, writer: &mut SimulatorWriter) {
+        for i in 0..2 {
+            writer.write(
+                &self.trim_feedback[i],
+                self.trim_air_system
+                    .trim_air_pressure_regulating_valve_is_open(i + 1),
+            );
+        }
+    }
     fn accept<V: SimulationElementVisitor>(&mut self, visitor: &mut V) {
+        accept_iterable!(self.fcv, visitor);
+        self.ram.accept(visitor);
         accept_iterable!(self.acs_interface, visitor);
         accept_iterable!(self.acsc, visitor);
         self.trim_air_system.accept(visitor);
@@ -612,7 +704,7 @@ pub(crate) struct A320AirConditioningSystemOverhead<const ZONES: usize> {
     flow_selector_id: VariableIdentifier,
 
     pack_pbs: [OnOffFaultPushButton; 2],
-    hot_air_pb: OnOffFaultPushButton,
+    hot_air_pb: [OnOffFaultPushButton; 2],
     cabin_fans_pb: OnOffPushButton,
     temperature_selectors: Vec<ValueKnob>,
     flow_selector: OverheadFlowSelector,
@@ -628,7 +720,8 @@ impl<const ZONES: usize> A320AirConditioningSystemOverhead<ZONES> {
                 OnOffFaultPushButton::new_on(context, "COND_PACK_1"),
                 OnOffFaultPushButton::new_on(context, "COND_PACK_2"),
             ],
-            hot_air_pb: OnOffFaultPushButton::new_on(context, "COND_HOT_AIR"),
+            hot_air_pb: ["COND_HOT_AIR", "COND_HOT_AIR_2"]
+                .map(|id| OnOffFaultPushButton::new_on(context, id)),
             cabin_fans_pb: OnOffPushButton::new_on(context, "VENT_CAB_FANS"),
             temperature_selectors: Vec::new(),
             flow_selector: OverheadFlowSelector::Norm,
@@ -637,7 +730,7 @@ impl<const ZONES: usize> A320AirConditioningSystemOverhead<ZONES> {
             let knob_id = format!("COND_{}_SELECTOR", id);
             overhead
                 .temperature_selectors
-                .push(ValueKnob::new_with_value(context, &knob_id, 24.));
+                .push(ValueKnob::new_with_value(context, &knob_id, 150.));
         }
         overhead
     }
@@ -648,17 +741,13 @@ impl<const ZONES: usize> A320AirConditioningSystemOverhead<ZONES> {
             .enumerate()
             .for_each(|(index, pushbutton)| pushbutton.set_fault(pb_has_fault[index]));
     }
-
-    fn set_hot_air_pushbutton_fault(&mut self, hot_air_pb_has_fault: bool) {
-        self.hot_air_pb.set_fault(hot_air_pb_has_fault);
-    }
 }
 
 impl<const ZONES: usize> AirConditioningOverheadShared
     for A320AirConditioningSystemOverhead<ZONES>
 {
     fn selected_cabin_temperature(&self, zone_id: usize) -> ThermodynamicTemperature {
-        let knob = &self.temperature_selectors[zone_id];
+        let knob = &self.temperature_selectors[zone_id.min(1)];
         // Map from knob range 0-300 to 18-30 degrees C
         ThermodynamicTemperature::new::<degree_celsius>(knob.value() * 0.04 + 18.)
     }
@@ -668,7 +757,7 @@ impl<const ZONES: usize> AirConditioningOverheadShared
     }
 
     fn hot_air_pushbutton_is_on(&self, _hot_air_id: usize) -> bool {
-        self.hot_air_pb.is_on()
+        self.hot_air_pb.iter().any(|pb| pb.is_on())
     }
 
     fn cabin_fans_is_on(&self) -> bool {
@@ -694,7 +783,7 @@ impl<const ZONES: usize> SimulationElement for A320AirConditioningSystemOverhead
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         accept_iterable!(self.temperature_selectors, visitor);
         accept_iterable!(self.pack_pbs, visitor);
-        self.hot_air_pb.accept(visitor);
+        accept_iterable!(self.hot_air_pb, visitor);
         self.cabin_fans_pb.accept(visitor);
 
         visitor.visit(self);
@@ -702,6 +791,7 @@ impl<const ZONES: usize> SimulationElement for A320AirConditioningSystemOverhead
 }
 
 struct A320PressurizationSystem {
+    ram_assist: bool,
     is_excessive_residual_pressure_id: VariableIdentifier,
 
     cpc: [CabinPressureController<A320PressurizationConstants>; 2],
@@ -722,6 +812,7 @@ impl A320PressurizationSystem {
         let active = 2 - (random % 2);
 
         Self {
+            ram_assist: false,
             is_excessive_residual_pressure_id: context
                 .get_identifier("PRESS_EXCESS_RESIDUAL_PR".to_owned()),
 
@@ -787,7 +878,12 @@ impl A320PressurizationSystem {
         );
 
         // The outflow valve(s) is(are) controlled by either the CPC, the RCPU (both in auto) or the overhead (manual)
-        if self.residual_pressure_controller.signal().is_some() {
+        if self.ram_assist && !self.pressurization_overhead.is_in_man_mode() {
+            for valve in &mut self.outflow_valve {
+                let target = c06::HalfOpen(valve.open_amount().get::<percent>());
+                valve.update(context, &target, false);
+            }
+        } else if self.residual_pressure_controller.signal().is_some() {
             self.outflow_valve.iter_mut().for_each(|valve| {
                 valve.update(
                     context,
