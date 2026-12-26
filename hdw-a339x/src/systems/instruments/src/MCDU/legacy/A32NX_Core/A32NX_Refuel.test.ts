@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { A32NX_Refuel } from './A32NX_Refuel';
 
+const command = 'L:A32NX_A339_REFUEL_COMMAND';
+const position = 'L:A32NX_A339_REFUEL_POSITION';
 const started = 'L:A32NX_REFUEL_STARTED_BY_USR';
 const center = 'FUEL TANK CENTER QUANTITY';
 const left = 'FUEL TANK LEFT MAIN QUANTITY';
@@ -32,6 +34,7 @@ describe('A339X refuel completion', () => {
     const target = 10843.86648;
     values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = target;
     values['L:A32NX_FUEL_RIGHT_MAIN_DESIRED'] = target;
+    values[position] = 6;
     values[left] = target - 0.4;
     values[right] = target - 0.4;
     controller.update(150);
@@ -49,6 +52,7 @@ describe('A339X refuel completion', () => {
 
   it('drains the last fraction of a gallon before completing', () => {
     const { values, write, controller } = setup(0);
+    values[position] = 1;
     values[center] = 3.5;
     controller.update(150);
     expect(write).not.toHaveBeenCalledWith(started, 'Bool', false);
@@ -68,6 +72,7 @@ describe('A339X refuel completion', () => {
       'FUEL TANK ' + name.replace('_', ' ') + ' QUANTITY');
     values['L:A32NX_A339_REFUEL_SINGLE'] = single;
     vi.mocked(SimVar.SetSimVarValue).mockImplementation((name, _, v) => {
+      if (name === command) values[position] = Number(v);
       values[name] = Number(v);
       return Promise.resolve();
     });
@@ -95,6 +100,7 @@ describe('A339X refuel completion', () => {
   it.each([0, 1])('closes on manual stop and resumes only outstanding tanks at rate %i', (rate) => {
     const { values, controller } = setup(rate);
     vi.mocked(SimVar.SetSimVarValue).mockImplementation((name, _, v) => {
+      if (name === command) values[position] = Number(v);
       values[name] = Number(v);
       return Promise.resolve();
     });
@@ -113,6 +119,30 @@ describe('A339X refuel completion', () => {
     expect(values['L:A32NX_A339_REFUEL_CENTER_OPEN']).toBe(1);
     expect(values[center]).toBeGreaterThan(before);
     expect(values['L:A32NX_FUEL_CENTER_DESIRED']).toBe(100);
+  });
+
+  it.each([1, 2, 4, 8, 16, 32])('requires independent feedback for refuel bit %i', (bit) => {
+    const { values, controller, write } = setup(1);
+    for (const n of ['CENTER', 'LEFT_MAIN', 'RIGHT_MAIN', 'LEFT_AUX', 'RIGHT_AUX', 'TRIM']) {
+      values['L:A32NX_FUEL_' + n + '_DESIRED'] = 100;
+    }
+    values[position] = 63 ^ bit;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 63);
+    expect(write.mock.calls.some(([name]) => name.includes('QUANTITY'))).toBe(false);
+    values[position] = 63;
+    controller.update(150);
+    expect(write.mock.calls.filter(([name]) => name.includes('QUANTITY'))).toHaveLength(6);
+  });
+
+  it('stops timed flow on a stuck-open branch without rewriting the targets', () => {
+    const { values, controller, write } = setup(0);
+    values['L:A32NX_FUEL_CENTER_DESIRED'] = 100;
+    values[position] = 33;
+    for (let i = 0; i < 34; i++) controller.update(150);
+    expect(write.mock.calls.some(([name]) => name.includes('QUANTITY') || name.includes('DESIRED'))).toBe(false);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 0);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
   });
 
   it('does not acknowledge an unconfirmed trim write', () => {

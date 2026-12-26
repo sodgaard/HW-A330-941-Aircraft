@@ -8,7 +8,8 @@ struct WingControl {
   struct Pump {
     bool active{}, failed{};
     double psi{};
-    bool good() const { return active && !failed && psi > 0.1; }
+    bool pressureFailure{};
+    bool good() const { return active && !failed && !pressureFailure && psi > 0.1; }
   };
   struct Side {
     double inner{}, outer{};
@@ -28,7 +29,7 @@ struct WingControl {
   };
   struct Delivery {
     Status main[2]{}, standby{}, ctr{};
-    bool inlet{}, outerValve{}, low{}, feed{};
+    bool inlet{}, outerValve{}, low{}, feed{}, ctrPressure{};
     double fromCenter{}, toOuter{}, gravity{};
   };
   struct Result {
@@ -38,7 +39,16 @@ struct WingControl {
     bool moved() const { return used() > 0 || side[0].gravity > 0 || side[1].gravity > 0; }
   };
   struct Memory {
-    bool filling{}, draining{};
+    bool filling{}, draining{}, established{};
+    // MSFS can report a single zero sample on a live outlet. Bridge only
+    // one short sample after confirmed delivery, never a stop or failure.
+    bool pressure(const Pump& pump, bool commanded, double dt) {
+      const bool valid = commanded && pump.active && !pump.failed && !pump.pressureFailure;
+      const bool confirmed = valid && pump.good();
+      const bool hold = valid && established && dt > 0 && dt <= .075;
+      established = confirmed;
+      return confirmed || hold;
+    }
     double empty{}, low{}, delay[4]{};
   } state[2]{};
   bool outerStarted{};
@@ -80,8 +90,11 @@ struct WingControl {
       const bool backup = w.standby.good() && w.inner > 0;
       d.standby = status(m.delay[2], in.dt, !w.standbyOff, standbyDemand, backup);
       d.feed |= d.standby.run && backup;
-      const bool pressure = in.center > 0 && w.ctr.good();
+      const bool pressure = m.pressure(w.ctr, w.ctrSelected && in.center > 0, in.dt);
+      d.ctrPressure = pressure;
       d.ctr = status(m.delay[3], in.dt, w.ctrSelected, in.ctrManual || in.center > 0, pressure, warn);
+      // A stopped motor and a running motor with low pressure have different indications.
+      if (d.ctr.symbol == LowPressure && (!w.ctr.active || w.ctr.failed)) d.ctr.symbol = Off;
       // DSC-28-20: keep monitoring the selected pumps and actual low levels.
       // During service the refuel controller owns the inlets and all six quantities.
       out.ctrFault |= in.center > 0 && (d.low || centerAutoLost);
@@ -94,7 +107,7 @@ struct WingControl {
       }
       pumpCommanded |= d.ctr.run;
       if (d.ctr.run && pressure) supply += electric * in.dt;
-      if (d.ctr.run && d.ctr.symbol != LowPressure) pressureLost = false;
+      if (d.ctr.run && m.delay[3] < 1.) pressureLost = false;
 
       if (in.center <= 0 || w.inner >= full) m.filling = false;
       else if (w.inner <= full - 2000.) m.filling = true;
