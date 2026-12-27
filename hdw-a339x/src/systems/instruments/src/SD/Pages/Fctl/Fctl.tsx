@@ -16,14 +16,11 @@ interface HydraulicSystemPairProps {
 }
 
 export const FctlPage = () => {
-  const fcdc1DiscreteWord1 = useArinc429Var('L:A32NX_FCDC_1_DISCRETE_WORD_1');
-  const fcdc2DiscreteWord1 = useArinc429Var('L:A32NX_FCDC_2_DISCRETE_WORD_1');
   const fcdc1DiscreteWord2 = useArinc429Var('L:A32NX_FCDC_1_DISCRETE_WORD_2');
   const fcdc2DiscreteWord2 = useArinc429Var('L:A32NX_FCDC_2_DISCRETE_WORD_2');
   const fcdc1DiscreteWord3 = useArinc429Var('L:A32NX_FCDC_1_DISCRETE_WORD_3');
   const fcdc2DiscreteWord3 = useArinc429Var('L:A32NX_FCDC_2_DISCRETE_WORD_3');
 
-  const fcdcDiscreteWord1ToUse = !fcdc1DiscreteWord1.isFailureWarning() ? fcdc1DiscreteWord1 : fcdc2DiscreteWord1;
   const fcdcDiscreteWord2ToUse = !fcdc1DiscreteWord2.isFailureWarning() ? fcdc1DiscreteWord2 : fcdc2DiscreteWord2;
   const fcdcDiscreteWord3ToUse = !fcdc1DiscreteWord3.isFailureWarning() ? fcdc1DiscreteWord3 : fcdc2DiscreteWord3;
 
@@ -61,18 +58,8 @@ export const FctlPage = () => {
           fcdcDiscreteWord3={fcdcDiscreteWord3ToUse}
         />
 
-        <text className="Center Standard" x={248} y={226}>
-          ELAC
-        </text>
-        <Elac x={215} y={234} num={1} fcdcDiscreteWord1={fcdcDiscreteWord1ToUse} />
-        <Elac x={245} y={252} num={2} fcdcDiscreteWord1={fcdcDiscreteWord1ToUse} />
-
-        <text className="Center Standard" x={430} y={226}>
-          SEC
-        </text>
-        <Sec x={395} y={234} num={1} fcdcDiscreteWord1={fcdcDiscreteWord1ToUse} />
-        <Sec x={425} y={252} num={2} fcdcDiscreteWord1={fcdcDiscreteWord1ToUse} />
-        <Sec x={455} y={270} num={3} fcdcDiscreteWord1={fcdcDiscreteWord1ToUse} />
+        <ComputerGroup x={200} label="PRIM" />
+        <ComputerGroup x={410} label="SEC" />
 
         <Elevator
           x={212}
@@ -369,40 +356,24 @@ const Aileron = ({
   );
 };
 
-interface ElacSecProps extends ComponentPositionProps {
-  num: number;
-  fcdcDiscreteWord1: Arinc429Word;
-}
-
-const Elac = ({ x, y, num, fcdcDiscreteWord1 }: ElacSecProps) => {
-  const infoAvailable = !fcdcDiscreteWord1.isFailureWarning();
-  const computerFailed = fcdcDiscreteWord1.bitValueOr(22 + num, false);
-  return <ElacSecShape x={x} y={y} num={num} infoAvailable={infoAvailable} computerFailed={computerFailed} />;
-};
-
-const Sec = ({ x, y, num, fcdcDiscreteWord1 }: ElacSecProps) => {
-  const infoAvailable = !fcdcDiscreteWord1.isFailureWarning();
-  const computerFailed = fcdcDiscreteWord1.bitValueOr(num === 3 ? 29 : 24 + num, false);
-
-  return <ElacSecShape x={x} y={y} num={num} infoAvailable={infoAvailable} computerFailed={computerFailed} />;
-};
-
-interface ElacSecShapeProps {
-  x: number;
-  y: number;
-  num: number;
-  infoAvailable: boolean;
-  computerFailed: boolean;
-}
-
-const ElacSecShape = ({ x, y, num, infoAvailable, computerFailed }: ElacSecShapeProps) => (
-  <SvgGroup x={x} y={y}>
-    <path className={!computerFailed || !infoAvailable ? 'LightGreyLine' : 'AmberLine'} d="M0 0 l97,0 l0,-33 l-10,0" />
-    <text x={84} y={-7} className={`Large Center ${!computerFailed && infoAvailable ? 'Green' : 'Amber'}`}>
-      {infoAvailable ? num : 'X'}
-    </text>
-  </SvgGroup>
+const ComputerGroup = ({ x, label }: { x: number; label: 'PRIM' | 'SEC' }) => (
+  <g transform={`translate(${x} 218)`}>
+    <text className="Standard White" y={9}>{label}</text>
+    <Computer id={label} num={1} />
+    <Computer id={label} num={2} />
+    {label === 'PRIM' && <Computer id={label} num={3} />}
+  </g>
 );
+
+const Computer = ({ id, num }: { id: string; num: number }) => {
+  const [available] = useSimVar(`L:A32NX_A339_${id}_${num}_AVAILABLE`, 'bool', 150);
+  return (
+    <g transform={`translate(${90 + (num - 1) * 36} 0)`}>
+      <rect x={-15} y={-18} width={30} height={36} fill="none" className={available ? 'LightGreyLine' : 'AmberLine'} />
+      <text y={10} className={`Large Center ${available ? 'Green' : 'Amber'}`}>{num}</text>
+    </g>
+  );
+};
 
 const AileronAxis = ({ x, y, side }: ComponentPositionProps & ComponentSidePositionProps) => {
   const d1 = `M0 0 l${side === 'left' ? '-' : ''}6 0 l0 -25 l${

@@ -1,25 +1,25 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/32f414cddb4fe2878b94fcad310d24dab11afafe)
 
 ## Overhead panel register
 
 | Column | Positions | A339 | Mixed | A32X | Replace | Void | Shared |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 5 | 0 | 8 | 3 | 1 | 3 |
+| [Left · L01–L20](#left-column) | 20 | 6 | 0 | 7 | 3 | 1 | 3 |
 | [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
-| [Right · R01–R19](#right-column) | 19 | 7 | 0 | 3 | 7 | 0 | 2 |
-| **All positions** | 52 | 24 | 0 | 11 | 10 | 1 | 6 |
+| [Right · R01–R19](#right-column) | 19 | 8 | 0 | 2 | 7 | 0 | 2 |
+| **All positions** | 52 | 26 | 0 | 9 | 10 | 1 | 6 |
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [be4acabe](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [32f414cd](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/32f414cddb4fe2878b94fcad310d24dab11afafe)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 11 inherited positions awaiting rework. The render shows 8 markers on the left, 0 in the centre and 3 on the right. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
+Yellow **A32X** stickers mark the 9 inherited positions awaiting rework. The render shows 7 markers on the left, 0 in the centre and 2 on the right. [L08 and R06](#flight-control-panels) now have A339 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
@@ -36,7 +36,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | L05 | GPWS | A32X | Inherited | Marker moved above TERR, clear of the recorder. Reconcile GPWS control count and TERR function. |
 | L06 | Emergency electrical | A32X | Inherited | Check LAND RECOVERY and emergency generation independently of C07. |
 | L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
-| L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
+| L08 | Flight controls left | A339 | TURB DAMP selection, eligibility and fault latch. PRIM 1 and SEC 1 switch existing FBW channels. | EDDF D1 power-up, OFF, reset, memo and injected damping fault passed. Verify airborne damping and hydraulic reconfiguration. |
 | L09 | Forward spare left | Replace | Restore the inner-tank split and left flight-control stack ahead of ADIRS. | Use with L07–L10. TAP shows no standalone spare here. |
 | L10 | ADIRS · 221VU | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
 | L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
@@ -77,7 +77,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | R03 | Ventilation · 212VU | A339 | Cabin fan feedback, extract modes, ditching priority and AVNCS smoke. | [Ground test](#right-overhead-and-cargo-protection). Check physical input and airflow in flight. |
 | R04 | Cargo smoke · 212VU | A339 | Detector voting, SDF test, guarded AGENT buttons, two shared bottles and automatic isolation. | [Ground test](#right-overhead-and-cargo-protection). Verify discharge curves, warning sequencing and audio. |
 | R05 | Cargo ventilation · 212VU | A339 | FWD and BULK valves, cooling, temperature control, heat and 285VU fan trips. | [Ground test](#right-overhead-and-cargo-protection). Verify wiring, separate door signals and thermal calibration. |
-| R06 | Flight controls right | A32X | Inherited | Map PRIM 2, SEC 2 and PRIM 3. |
+| R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 currently switches the third spoiler channel. | Power-up, deselection and recovery passed at D1. Outboard aileron and THS takeover remain supervisory only. |
 | R07 | Forward spare right | Replace | Install overhead radio management panel 3 immediately aft of the flight controls. | R06 and R09 define the stack. Preserve the two pedestal radios. |
 | R08 | Spare below audio | Replace | Reposition the overhead ACP and provide the passenger systems bay, including PAX SYS, SATCOM, COM and IFEC where fitted. | Repartition with R07 and R09. The TAP fit has no intervening spare. |
 | R09 | Audio control | A32X | Inherited | Verify third audio control panel and radio integration. |
@@ -132,9 +132,25 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ## Simulator evidence
 
+### Flight control panels
+
+**Systems 85** · [Aircraft 32f414cd](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/32f414cddb4fe2878b94fcad310d24dab11afafe) · [Overhead](Overhead.jpg)
+
+The [TAP A330neo overhead](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) establishes the switch order. The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) describes the crew controls and indications in DSC-27-20-30, computer assignments in DSC-27-10-20 and turbulence damping in DSC-27-20-10-60. Five guarded computer switches and one unguarded TURB DAMP control replace the inherited two ELAC, three SEC and two FAC switches.
+
+**Ground checks** · MSFS 2024 1.9.37.0, EDDF D1, engines off, parking brake set, 1×. Preset 3 supplied power, then was cancelled during alignment with APU bleed on. All 55 SimConnect checks passed. [Cold-start trace](Fctl85-Timing.svg) from each supply to available measured 8.16 and 8.15 s for PRIM 1 and 2, 30.01 s for PRIM 3 and 30.15 and 30.01 s for SEC 1 and 2. Both SEC lamps flashed at the end. [PRIM test lamps](Fctl85-Power.jpg) and [daylight OFF legends](Fctl85-Off.jpg) were checked with guards closed. [Both SECs off at night](Fctl85-Night.jpg) shows 37% integral lighting. SimConnect drove the guards and switch inputs. Physical mouse operation remains open.
+
+[Normal F/CTL](Fctl85-Normal.jpg) showed all five available. With [PRIM 1 and 2 off](Fctl85-Transfer.jpg), both boxes changed to amber. The preferred elevator source switched to SEC 1 and stabiliser to PRIM 3. With [all three off](Fctl85-Memo.jpg) the preferred electric stabiliser source cleared. This view also shows the green TURB DAMP OFF memo. With the computers restored, an [injected damping failure](Fctl85-Fault.jpg) produced an amber caution, master caution and automatic F/CTL page. The fault cleared on the ground. All five computers recovered after their individual cycles.
+
+**Known discrepancies** · With both first primaries off the existing aileron feedback showed XX despite SEC availability. With [both SECs off](Fctl85-Secondary.jpg) the display marked spoilers 3–6 unavailable on both wings. DSC-27-10-20 assigns roll spoilers 3 and 6 to SECs and 2, 4 and 5 to PRIMs. Verify surface routing and feedback independently of the five computer boxes. Check the viewing angle for the PRIM 3 FAULT legend. The 235VU lightplate has 14 fine illuminated outlines around button openings. The newer flight-control, fuel, hydraulic and cargo faces share the dimmer but lack those outlines. Verify the pattern against night photographs before standardising it. Keep panel cut edges dark.
+
+**Scope** · PRIM 1 and 2 operate the existing ELAC inputs. SEC 1 and 2 retain their channels. PRIM 3 uses the third spoiler computer as a temporary interface. Both FACs remain in service. The system reads computer validity, FCDC faults and the current DC ESS and DC 2 supplies. The F/CTL page reports each computer. The E/WD shows caution titles and the green TURB DAMP OFF memo. Lamp timing and feed assignments are provisional. The model calculates the preferred elevator, stabiliser and outer aileron sources separately. Those outputs do not change the inherited actuator routing or flight laws. Computer assignment across all six spoilers, jack-level reconfiguration, independent third primary, alert procedures and exact electrical feeds still need work.
+
+**Offline checks** · 796 assertions and 30 native feedback replays cover the 32 switch combinations, individual feedback failures, fault annunciation, power-up lamps, the 200 kt threshold and a damping fault held until landing. Turbulence damping eligibility uses the normal-law or autopilot condition, airborne state and a VLS–VMAX speed envelope approximation. The model has no calibrated Nz/Ny structural response or additional elevator and yaw commands. No airborne behaviour was verified in this ground test.
+
 ### Right overhead and cargo protection
 
-**Systems 82 and 83** · [Aircraft 6cc767c0](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6cc767c014e93e1487953bdb815eeae1f50331ae) · [Visual corrections be4acabe](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86) · [Overhead render](Overhead.jpg)
+**Systems 82 and 83** · [Aircraft 6cc767c0](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6cc767c014e93e1487953bdb815eeae1f50331ae) · [Visual corrections be4acabe](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86) · [Overhead render](https://github.com/sodgaard/HW-A330-941-Aircraft/blob/0dfb314a085987401fb4f69467c9f46cd5c721a0/hdw-a339x/docs/Overhead.jpg)
 
 The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) covers the ventilation and cargo installations in DSC-21-10, 21-30 and 21-40 and smoke protection in DSC-26-30 and 26-50. The forward cooling and heating option follows RP-C3900–3902 and MSN 1967–1970. The [TAP A330neo photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) supplies the layout reference. The R numbers identify survey positions within the right assembly.
 
