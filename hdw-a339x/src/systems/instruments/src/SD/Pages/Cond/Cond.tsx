@@ -32,7 +32,7 @@ function Zone({ name, x, cargo, metric }: { name: string; x: number; cargo: bool
   return <g transform={'translate(' + x + ' ' + (cargo ? 341 : 95) + ')'}>
     <text style={ink()}>{name}</text>
     <text y={31} style={ink(green, 26)}>{show(zone)}</text>
-    <text y={61} style={ink(hot ? amber : green, 22)}>{show(duct)}</text>
+    <text y={70} style={ink(hot ? amber : green, 22)}>{show(duct)}</text>
     <path d="M-27 90 Q0 66 27 90" style={line()} />
     <text x={-40} y={98} style={ink(green, 17)}>C</text>
     <text x={40} y={98} style={ink(green, 17)}>H</text>
