@@ -217,6 +217,9 @@ class FadecSimData_A339X {
   NamedVariablePtr airlinerToFlexTemp;  // Celsius
   NamedVariablePtr apuRpmPercent;       // Percent
   NamedVariablePtr engineEgt[2];
+  NamedVariablePtr igniterA[2];
+  NamedVariablePtr igniterB[2];
+  NamedVariablePtr hpFuelCommand[2];
   NamedVariablePtr engineFF[2];
   NamedVariablePtr engineFuelUsed[2];
   NamedVariablePtr engineIdleEGT;
@@ -386,6 +389,12 @@ class FadecSimData_A339X {
     engineEgt[L] = dm->make_named_var("A32NX_ENGINE_EGT:1", UNITS.Number, AUTO_READ_WRITE);
     engineEgt[R] = dm->make_named_var("A32NX_ENGINE_EGT:2", UNITS.Number, AUTO_READ_WRITE);
 
+    igniterA[L] = dm->make_named_var("A32NX_FADEC_IGNITER_A_ACTIVE_ENG1", UNITS.Number, AUTO_WRITE);
+    igniterA[R] = dm->make_named_var("A32NX_FADEC_IGNITER_A_ACTIVE_ENG2", UNITS.Number, AUTO_WRITE);
+    igniterB[L] = dm->make_named_var("A32NX_FADEC_IGNITER_B_ACTIVE_ENG1", UNITS.Number, AUTO_WRITE);
+    igniterB[R] = dm->make_named_var("A32NX_FADEC_IGNITER_B_ACTIVE_ENG2", UNITS.Number, AUTO_WRITE);
+    hpFuelCommand[L] = dm->make_named_var("A32NX_A339_HP_FUEL_CMD:1", UNITS.Number, AUTO_WRITE);
+    hpFuelCommand[R] = dm->make_named_var("A32NX_A339_HP_FUEL_CMD:2", UNITS.Number, AUTO_WRITE);
     engineFF[L] = dm->make_named_var("A32NX_ENGINE_FF:1", UNITS.Number, AUTO_READ_WRITE);
     engineFF[R] = dm->make_named_var("A32NX_ENGINE_FF:2", UNITS.Number, AUTO_READ_WRITE);
 
@@ -553,6 +562,12 @@ class FadecSimData_A339X {
     aircraftPresetQuickMode->setAndWriteToSim(0);
     engineEgt[L]->setAndWriteToSim(0);
     engineEgt[R]->setAndWriteToSim(0);
+    igniterA[L]->setAndWriteToSim(0);
+    igniterA[R]->setAndWriteToSim(0);
+    igniterB[L]->setAndWriteToSim(0);
+    igniterB[R]->setAndWriteToSim(0);
+    hpFuelCommand[L]->setAndWriteToSim(0);
+    hpFuelCommand[R]->setAndWriteToSim(0);
     engineFF[L]->setAndWriteToSim(0);
     engineFF[R]->setAndWriteToSim(0);
     engineFuelUsed[L]->setAndWriteToSim(0);

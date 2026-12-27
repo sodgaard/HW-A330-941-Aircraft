@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ca1988a938340ef5936b9a3dd7ae5f650b7d9a8c)
 
 ## Overhead panel register
 
@@ -15,7 +15,9 @@
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [c7e07d20](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [ca1988a9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ca1988a938340ef5936b9a3dd7ae5f650b7d9a8c)** · [Open full resolution](Overhead.jpg)
+
+**Corner markings** · Each surveyed position has a reference. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
 Yellow **A32X** stickers mark the 21 inherited positions awaiting rework. L04 retains its A32X face with revised recorder logic, so it has no sticker. The render shows 10 markers on the left, 0 in the centre and 11 on the right.
 
@@ -36,7 +38,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
 | L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
 | L09 | Forward spare left | Structure | — | Check space for inner tank split and ADIRS. |
-| L10 | ADIRS | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
+| L10 | ADIRS · 221VU | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
 | L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
 | L12 | Upper filler left | Structure | — | Check the door backup boundary. |
 | L13 | Aft spare left | Structure | — | Check ELT and reset bank locations. |
@@ -52,15 +54,15 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
-| C01 | Exterior lights | A339 | Single LAND and separate RWY TURN OFF | Independent switching tested. Check alternate NAV lamp feeds and exterior effects. |
-| C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on, bleed cooldown and normal taxi preset exercised. Verify exact wiring. |
-| C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
+| C01 | Exterior lights · 215VU | A339 | Single LAND and separate RWY TURN OFF | Independent switching tested. Check alternate NAV lamp feeds and exterior effects. |
+| C02 | APU · 215VU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on, bleed cooldown and normal taxi preset exercised. Verify exact wiring. |
+| C03 | Interior lights and signs · 215VU | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A339 | Two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
-| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
+| C06 | Air conditioning · AIR · 225VU | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested, including GPU A to APU to engine generators. Check emergency states and service loads. |
-| C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
-| C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
+| C08 | Fuel · 245VU | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
+| C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
 | C11 | Forward spare centre · survey boundary | Structure | Included in 265VU with C12. The pedestal floodlight occupies this area. | Check lamp aim. No separate spare assumed. |
 | C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
@@ -71,7 +73,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
 | R01 | FO wiper · 212VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| R02 | Manual engine start | Mixed | Guarded starter requests and cutoff | ENG 2 motoring and cutoff checked. Verify ENG 1, wet cranking, ignition and feeds. |
+| R02 | Manual engine start | Mixed | Guarded starter requests, cutoff and dual ignition request | ENG 2 motoring and cutoff checked. Dual ignition checked offline. Verify ENG 1, wet cranking, ignition and feeds. |
 | R03 | Ventilation | A32X | Inputs traced | Check both cabin fans, power, extraction and failure feedback. |
 | R04 | Cargo smoke | A32X | Inherited | Verify forward and aft agent controls and indications. |
 | R05 | Cargo ventilation | A32X | Inherited | Check cooling, bulk heat, isolation valves and hot air. |
@@ -98,6 +100,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
+| [Engine ignition and panel numbers](#engine-start-ignition-and-panel-references) | FADEC commands, model N2 on ENG and all 52 overhead references. | Repeat starts, aborted starts, manual and airborne operation. |
 | [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and [normal taxi preset from cold and dark](Taxi-Profile.svg) tested with GPU A. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
 | C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
@@ -105,6 +108,25 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Engine start ignition and panel references
+
+[Aircraft ca1988a9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ca1988a938340ef5936b9a3dd7ae5f650b7d9a8c) · [Timing comparison](Ignition.svg) · [ECAM ENG 1](Ignition-1.jpg) · [ECAM ENG 2](Ignition-2.jpg) · [Forward overhead](Numbers-Forward.jpg) · [Aft overhead](Numbers-Aft.jpg)
+
+**Why the indications disagreed.** At c7e07d20, fuel flow came from the FADEC start curve. Separately, MCDU code inherited from the A320 only enabled the igniter flags above 25% and below 55% model N2. The ENG page used simulator RPM while the EWD used model N2. The previous timing difference was between computed signals. It could not establish physical fuel admission before a spark.
+
+**Change.** The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-70-80-30, 00020625.0007001, lists ground ignition within 20–25% N2 before HP fuel admission. DSC-70-80-20, 00020605.0008001, specifies a single alternating igniter for successive normal automatic ground starts. The model uses the lower edge of the range for a normal ground start with starter pressure. One FADEC instance per engine now commands the igniters and gates computed start flow. It requires a prior ignition command before admitting scheduled fuel and ends ground start ignition at starter closure or exit from the starting state. The ENG page reads the same model N2 as the EWD. The MCDU retains power logic.
+
+**Frankfurt D1 in MSFS 2024.** A single normal preset request through SimConnect from cold and dark with GPU A available completed in 635.62 s at 1×. Both starter valves opened sequentially. There were no sampled losses of AC 1, AC 2 or DC ESS after power-up. Timing below is relative to each starter opening. A positive lead means ignition was commanded before the first positive fuel flow.
+
+| Engine | Previous lead | First IGN A at model N2 | HP command | First flow | Revised lead |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | -2.53 s | 9.86 s at 20.01% | 16.20 s | 16.20 s | +6.34 s |
+| 2 | -2.66 s | 9.85 s at 20.05% | 16.23 s | 16.23 s | +6.38 s |
+
+The HP command is internal to the fuel model. Neither independent valve travel nor spark timing was measured. The longest sample interval was 0.28 s. Offline checks included an RPM jump across the threshold, lost air before ignition, an abort, alternation and dual channel requests. Repeat starts, manual operation, in-flight relight, retry after a failed light-off and failure modes still need simulator coverage.
+
+The installed model retains all 21 yellow markers. Both overhead camera views were checked in daylight. Check the lettering at other viewing distances and confirm remaining VU assignments against the operator configuration.
 
 ### Centre overhead and startup
 
@@ -124,7 +146,7 @@ The [Cebu Pacific A330 FCOM](https://www.scribd.com/document/631072327/A330-Flig
 
 That run stalled at the flap check because my change had omitted three after-start actions. [aaa2d667](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/aaa2d667980483ac3d494eeb8bb45f73e5d3d194) restored spoiler arming, rudder trim reset and flap selection. The regression check now requires all three in sequence. The first run verified power and engine start only.
 
-**Remaining engine-model discrepancy**. DSC-70-80-30, second step 00020625.0007001, puts ground ignition at 20–25% N2, followed by HP fuel valve opening. The installed MCDU code derives the igniter indication from a separate 25–55% N2 window. On engines 1 and 2, the first nonzero computed fuel flows appeared at 23.64% and 23.57% model N2. Igniter A first indicated at 25.13% and 25.07%, **2.64 s later on each engine**. ECAM ENG also reads simulator RPM separately. The signals do not establish physical spark timing or HP valve position. Reconcile the FADEC, indication and RPM sources separately. Aborted starts and automatic retries remain untested.
+**Original discrepancy, addressed in [ca1988a9](#engine-start-ignition-and-panel-references)**. DSC-70-80-30, second step 00020625.0007001, puts ground ignition at 20–25% N2, followed by HP fuel valve opening. The installed MCDU code derives the igniter indication from a separate 25–55% N2 window. On engines 1 and 2, the first nonzero computed fuel flows appeared at 23.64% and 23.57% model N2. Igniter A first indicated at 25.13% and 25.07%, **2.64 s later on each engine**. ECAM ENG also reads simulator RPM separately. The signals do not establish physical spark timing or HP valve position. Aborted starts and automatic retries remain untested.
 
 **Offline checks**. The build passed all 25 regression tests and both compiled PRESS and BLEED checks. The model check matched all 21 markers and verified the new pushbutton animation. The two hosts matched the expected electrical and refuelling changes against clean main and the published package.
 
@@ -153,7 +175,7 @@ The monitor recorded 15,404 samples through the post-start checks. The longest i
 
 The separate APU TEST began at 23.07 s. Both engine TEST inputs were active together from 37.22 to 39.15 s. Neither monitored engine AGENT 1 discharge command activated. After startup, injecting the lavatory occupancy and wireless OFF inputs lit OCCPD and OFF. The simulated connectivity signal went low. Resetting the inputs extinguished both legends and restored connectivity. Physical switch use, cabin integration, isolation and actual discharge paths remain unverified.
 
-ENG 1 showed computed fuel flow at 23.64% N2 and the first igniter flag at 25.06% N2, 2.53 s later. ENG 2 showed computed fuel flow at 23.56% N2 and the first igniter flag at 25.07% N2, 2.66 s later. The indication discrepancy remains open.
+ENG 1 showed computed fuel flow at 23.64% N2 and the first igniter flag at 25.06% N2, 2.53 s later. ENG 2 showed computed fuel flow at 23.56% N2 and the first igniter flag at 25.07% N2, 2.66 s later. This baseline is retained for comparison with the revised FADEC.
 
 ### C05 flight schedule and cabin protection
 

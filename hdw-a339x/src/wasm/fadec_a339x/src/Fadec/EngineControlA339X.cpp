@@ -137,6 +137,21 @@ void EngineControl_A339X::update() {
         // updateOil(engine, imbalance, thrust, simN3, deltaN2, deltaTime, ambientTemp);
     }
 
+    // The A339X FADEC owns both the ignition indications and start fuel permission.
+    auto& ignition = startIgnition[engineIdx];
+    const bool running = simData.engineState[engineIdx]->get() == ON;
+    if (!running && (engineState == STARTING || engineState == RESTARTING) && engineStarter) {
+      ignition.update(msfsHandlerPtr->getSimOnGround(), simData.manualStartRequest[engineIdx]->getAsBool(),
+                      engineIgniter == 2, engineFuelValveFullyOpen, simData.starterValveOpen[engineIdx]->getAsBool(),
+                      engineStarterPressurized > 0, simData.engineN2[engineIdx]->get(), simData.engineFF[engineIdx]->get());
+    } else {
+      ignition.endStart(running && engineFuelValveFullyOpen);
+    }
+    if (!ignition.hpFuel()) simData.engineFF[engineIdx]->set(0);
+    simData.igniterA[engineIdx]->set(ignition.igniterA());
+    simData.igniterB[engineIdx]->set(ignition.igniterB());
+    simData.hpFuelCommand[engineIdx]->set(ignition.hpFuel());
+
     // set highest N1 from either engine
     simN1highest                      = (std::max)(simN1highest, simN1);
     prevEngineMasterPos[engineIdx]    = engineFuelValveOpen;
