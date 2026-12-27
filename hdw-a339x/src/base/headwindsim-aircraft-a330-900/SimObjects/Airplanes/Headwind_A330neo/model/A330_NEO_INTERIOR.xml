@@ -1969,46 +1969,6 @@
                     </Update>
                 </Component>
 
-                <Component ID="A339_Calls">
-                    <Update Frequency="10">
-                        (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) (&gt;O:Powered)
-                        (L:A32NX_A339_HANDSET_RESET, Bool) (O:Powered) ! or if{
-                        0 (&gt;L:A32NX_CALLS_EMER_ON, Bool) 0 (&gt;L:A32NX_A339_EMER_IN, Bool) 0 (&gt;O:Dest)
-                        }
-                        (L:A32NX_CALLS_EMER_ON, Bool) (L:A32NX_A339_EMER_IN, Bool) or (O:Powered) and (&gt;L:A32NX_A339_CALL_PRIORITY, Bool)
-                        (L:PUSH_OVHD_CALLS_MECH, Bool) (O:Powered) and (&gt;L:A32NX_A339_GROUND_CALL, Bool)
-                        (L:PUSH_OVHD_CALLS_FLT_REST, Bool) (O:Powered) and (O:Last1) ! and if{ 1 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_FLT_REST, Bool) (&gt;O:Last1)
-                        (L:PUSH_OVHD_CALLS_CAB_REST, Bool) (O:Powered) and (O:Last2) ! and if{ 2 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_CAB_REST, Bool) (&gt;O:Last2)
-                        (L:PUSH_OVHD_CALLS_PURS, Bool) (O:Powered) and (O:Last3) ! and if{ 3 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_PURS, Bool) (&gt;O:Last3)
-                        (L:PUSH_OVHD_CALLS_FWD, Bool) (O:Powered) and (O:Last4) ! and if{ 4 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_FWD, Bool) (&gt;O:Last4)
-                        (L:PUSH_OVHD_CALLS_MID, Bool) (O:Powered) and (O:Last5) ! and if{ 5 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_MID, Bool) (&gt;O:Last5)
-                        (L:PUSH_OVHD_CALLS_EXIT, Bool) (O:Powered) and (O:Last6) ! and if{ 6 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_EXIT, Bool) (&gt;O:Last6)
-                        (L:PUSH_OVHD_CALLS_AFT, Bool) (O:Powered) and (O:Last7) ! and if{ 7 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_AFT, Bool) (&gt;O:Last7)
-                        (L:PUSH_OVHD_CALLS_ALL, Bool) (O:Powered) and (O:Last8) ! and if{ 8 (&gt;O:Dest) }
-                        (L:PUSH_OVHD_CALLS_ALL, Bool) (&gt;O:Last8)
-                        (L:A32NX_A339_CALL_PRIORITY, Bool) if{ 9 (&gt;O:Dest) } els{ (O:Dest) 9 == if{ 0 (&gt;O:Dest) } }
-                        (O:Dest) (&gt;L:A32NX_A339_CALL_DEST, Number)
-                        (O:Dest) (O:Previous) != if{
-                        (O:Dest) 9 == if{ 3 } els{ (O:Dest) 0 != } (&gt;L:A32NX_A339_CALL_CHIMES, Number)
-                        (O:Dest) (&gt;O:Previous)
-                        }
-                        (O:Dest) 1 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_FLT_REST, Bool)
-                        (O:Dest) 2 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_CAB_REST, Bool)
-                        (O:Dest) 3 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_PURS, Bool)
-                        (O:Dest) 4 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_FWD, Bool)
-                        (O:Dest) 5 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_MID, Bool)
-                        (O:Dest) 6 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_EXIT, Bool)
-                        (O:Dest) 7 == (O:Dest) 8 &gt;= or (&gt;L:A32NX_A339_CALL_AFT, Bool)
-                    </Update>
-                </Component>
-
                 <!-- INT SEATBELTS -->
                 <UseTemplate Name="A32NX_GT_Switch_Dummy">
                     <NODE_ID>SWITCH_OVHD_INTLT_SEATBELT</NODE_ID>
@@ -2295,6 +2255,12 @@
 
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_235VU_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_L234_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
@@ -3276,8 +3242,6 @@
                         <NODE_ID>PUSH_OXYGEN_TWRRESET</NODE_ID>
                         <LEFT_SINGLE_CODE>
                             (L:A32NX_OXYGEN_TMR_RESET, Bool) ! (&gt;L:A32NX_OXYGEN_TMR_RESET, Bool)
-                            (L:A32NX_OXYGEN_MASKS_DEPLOYED, Bool) ! (&gt;L:A32NX_OXYGEN_MASKS_DEPLOYED, Bool)
-                            0 (&gt;L:A32NX_OXYGEN_PASSENGER_LIGHT_ON)
                         </LEFT_SINGLE_CODE>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
                         <SEQ1_CODE>(L:A32NX_OXYGEN_TMR_RESET_FAULT, Bool)</SEQ1_CODE>
@@ -3474,12 +3438,20 @@
                     <!-- ENG MAN START -->
                     <Component ID="Eng_Man_Start">
                         <!-- ENG MAN START 1 -->
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_ENGMANSTART_1</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_ENGMANSTART_1</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_ENGMANSTART1_TOGGLE_LOCK, Bool) 68 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_ENGMANSTART1_TOGGLE_LOCK, Bool) ! (&gt;L:A32NX_ENGMANSTART1_TOGGLE_LOCK, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle ENGMANSTART 1 guard</TOOLTIPID>
+                        </UseTemplate>
                         <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                             <NODE_ID>PUSH_OVHD_ENGMANSTART_1</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_ENGMANSTART_1</LOCK_NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_ENGMANSTART1_TOGGLE</TOGGLE_SIMVAR>
+                            <LEFT_SINGLE_CODE>(L:A32NX_ENGMANSTART1_TOGGLE_LOCK, Bool) if{ (L:A32NX_ENGMANSTART1_TOGGLE, Bool) ! (&gt;L:A32NX_ENGMANSTART1_TOGGLE, Bool) }</LEFT_SINGLE_CODE>
+                            <DOWN_CODE>(L:A32NX_ENGMANSTART1_TOGGLE, Bool)</DOWN_CODE>
                             <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
                             <SEQ2_CODE>(L:A32NX_ENGMANSTART1_TOGGLE, Bool)</SEQ2_CODE>
                             <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
@@ -3490,12 +3462,20 @@
                         </UseTemplate>
 
                         <!-- ENG MAN START 2 -->
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_ENGMANSTART_2</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_ENGMANSTART_2</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_ENGMANSTART2_TOGGLE_LOCK, Bool) 68 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_ENGMANSTART2_TOGGLE_LOCK, Bool) ! (&gt;L:A32NX_ENGMANSTART2_TOGGLE_LOCK, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle ENGMANSTART 2 guard</TOOLTIPID>
+                        </UseTemplate>
                         <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                             <NODE_ID>PUSH_OVHD_ENGMANSTART_2</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_ENGMANSTART_2</LOCK_NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_ENGMANSTART2_TOGGLE</TOGGLE_SIMVAR>
+                            <LEFT_SINGLE_CODE>(L:A32NX_ENGMANSTART2_TOGGLE_LOCK, Bool) if{ (L:A32NX_ENGMANSTART2_TOGGLE, Bool) ! (&gt;L:A32NX_ENGMANSTART2_TOGGLE, Bool) }</LEFT_SINGLE_CODE>
+                            <DOWN_CODE>(L:A32NX_ENGMANSTART2_TOGGLE, Bool)</DOWN_CODE>
                             <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
                             <SEQ2_CODE>(L:A32NX_ENGMANSTART2_TOGGLE, Bool)</SEQ2_CODE>
                             <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
@@ -4127,33 +4107,6 @@
                             </UseTemplate>
                         </Component>
 
-                        <!-- DSC-23-10-40 / DSC-31-60-10. Simulated recorder run signals only.
-                             AC 1 is the provisional feed. Keep manual indication separate. -->
-                        <Component ID="A339_RECORDER_LOGIC">
-                            <Update Frequency="4">
-                                (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (&gt;O:Power)
-                                (A:ENG COMBUSTION:1, Bool) (A:ENG COMBUSTION:2, Bool) or (&gt;O:Running)
-                                (E:SIMULATION TIME, seconds) (&gt;O:Now)
-                                (O:Power) ! if{
-                                    0 (&gt;O:Until)
-                                    0 (&gt;L:A32NX_RCDR_GROUND_CONTROL_ON, Bool)
-                                } els{
-                                    (O:HadPower) ! (O:HadEngine) (O:Running) ! and or if{
-                                        (O:Now) 300 + (&gt;O:Until)
-                                    }
-                                    (O:Running) (A:SIM ON GROUND, Bool) ! or if{
-                                        0 (&gt;L:A32NX_RCDR_GROUND_CONTROL_ON, Bool)
-                                    }
-                                }
-                                (O:Power) (&gt;O:HadPower)
-                                (O:Running) (&gt;O:HadEngine)
-                                (O:Until) (O:Now) - 0 max (&gt;L:A32NX_A339_RCDR_TIMER, Number)
-                                (O:Running) (A:SIM ON GROUND, Bool) ! or (O:Now) (O:Until) &lt; or
-                                (L:A32NX_RCDR_GROUND_CONTROL_ON, Bool) or (O:Power) and (&gt;O:Active)
-                                (O:Active) (&gt;L:A32NX_A339_CVR_ACTIVE, Bool)
-                                (O:Active) (&gt;L:A32NX_A339_DFDR_ACTIVE, Bool)
-                            </Update>
-                        </Component>
                         <Component ID="RCDR">
                             <!-- RCDR GND CTL -->
                             <UseTemplate Name="FBW_Anim_Interactions">
@@ -4174,6 +4127,7 @@
                                 <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
                                 <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
                                 <NODE_ID>PUSH_OVHD_RCDR_ERASE</NODE_ID>
+                                <HOLD_SIMVAR>L:A32NX_RCDR_ERASE</HOLD_SIMVAR>
                                 <TOOLTIPID>Erase CVR</TOOLTIPID>
                             </UseTemplate>
                             <!-- RCDR CVR TEST -->
@@ -4189,19 +4143,23 @@
 
                         <Component ID="OXYGEN">
                             <!-- OXYGEN MASK MAN ON -->
+                            <UseTemplate Name="ASOBO_GT_Switch_Code">
+                                <NODE_ID>LOCK_OVHD_OXYGEN_RATMANON</NODE_ID>
+                                <ANIM_NAME>LOCK_OVHD_OXYGEN_RATMANON</ANIM_NAME>
+                                <ANIM_CODE>(L:A32NX_A339_MASK_MAN_ON_LOCK, Bool) 68 *</ANIM_CODE>
+                                <ANIM_LAG>400</ANIM_LAG>
+                                <LEFT_SINGLE_CODE>(L:A32NX_A339_MASK_MAN_ON_LOCK, Bool) ! (&gt;L:A32NX_A339_MASK_MAN_ON_LOCK, Bool)</LEFT_SINGLE_CODE>
+                                <TOOLTIPID>Toggle OXYGEN RATMANON guard</TOOLTIPID>
+                            </UseTemplate>
                             <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                                 <NODE_ID>PUSH_OVHD_OXYGEN_RATMANON</NODE_ID>
-                                <LOCK_NODE_ID>LOCK_OVHD_OXYGEN_RATMANON</LOCK_NODE_ID>
-                                <LEFT_SINGLE_CODE>
-                                    1 (&gt;L:A32NX_OXYGEN_MASKS_DEPLOYED)
-                                    1 (&gt;L:A32NX_OXYGEN_PASSENGER_LIGHT_ON)
-                                </LEFT_SINGLE_CODE>
-                                <TOOLTIPID>%((L:A32NX_OXYGEN_MASKS_DEPLOYED, Bool))%{if}Cabin oxygen masks deployed%{else}Deploy cabin oxygen masks%{end}</TOOLTIPID>
+                                <LEFT_SINGLE_CODE>(L:A32NX_A339_MASK_MAN_ON_LOCK, Bool) if{ 1 (&gt;L:A32NX_A339_MASK_MAN_ON, Bool) }</LEFT_SINGLE_CODE>
                                 <MOMENTARY/>
                                 <NO_SEQ1 />
                                 <NO_SEQ2 />
+                                <TOOLTIPID>%((L:A32NX_OXYGEN_MASKS_DEPLOYED, Bool))%{if}Cabin oxygen masks deployed%{else}Deploy cabin oxygen masks%{end}</TOOLTIPID>
                             </UseTemplate>
 
                             <!-- OXYGEN PASSENGER -->
@@ -4209,6 +4167,7 @@
                                 <NODE_ID>PUSH_OVHD_OXYGEN_PASSENGER</NODE_ID>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
                                 <SEQ1_CODE>(L:A32NX_OXYGEN_PASSENGER_LIGHT_ON, Bool)</SEQ1_CODE>
+                                <SEQ2_CODE>(L:A32NX_OXYGEN_PASSENGER_LIGHT_ON, Bool)</SEQ2_CODE>
                                 <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                                 <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                                 <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
@@ -4224,6 +4183,7 @@
                                 <PART_ID>Crew_Supply</PART_ID>
                                 <TOGGLE_SIMVAR>L:PUSH_OVHD_OXYGEN_CREW</TOGGLE_SIMVAR>
                                 <DOWN_CODE>(L:PUSH_OVHD_OXYGEN_CREW, Bool) !</DOWN_CODE>
+                                <SEQ2_CODE>(L:PUSH_OVHD_OXYGEN_CREW, Bool)</SEQ2_CODE>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
                                 <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
                                 <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
@@ -4294,18 +4254,26 @@
                                 <HOLD_SIMVAR>L:PUSH_OVHD_CALLS_AFT</HOLD_SIMVAR>
                             </UseTemplate>
                             <!-- CALLS EMER -->
+                            <UseTemplate Name="ASOBO_GT_Switch_Code">
+                                <NODE_ID>LOCK_OVHD_CALLS_EMER</NODE_ID>
+                                <ANIM_NAME>LOCK_OVHD_CALLS_EMER</ANIM_NAME>
+                                <ANIM_CODE>(L:A32NX_CALLS_EMER_ON_LOCK, Bool) 68 *</ANIM_CODE>
+                                <ANIM_LAG>400</ANIM_LAG>
+                                <LEFT_SINGLE_CODE>(L:A32NX_CALLS_EMER_ON_LOCK, Bool) ! (&gt;L:A32NX_CALLS_EMER_ON_LOCK, Bool)</LEFT_SINGLE_CODE>
+                                <TOOLTIPID>Toggle CALLS EMER guard</TOOLTIPID>
+                            </UseTemplate>
                             <UseTemplate Name="FBW_Anim_Interactions">
                                 <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
+                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
                                 <NODE_ID>PUSH_OVHD_CALLS_EMER</NODE_ID>
-                                <LOCK_NODE_ID>LOCK_OVHD_CALLS_EMER</LOCK_NODE_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_CALLS_EMER_ON</TOGGLE_SIMVAR>
-                                <TOOLTIPID>%((L:A32NX_CALLS_EMER_ON, Bool))%{if}Turn OFF emergency call%{else}Turn ON emergency call%{end}</TOOLTIPID>
+                                <LEFT_SINGLE_CODE>(L:A32NX_CALLS_EMER_ON_LOCK, Bool) if{ (L:A32NX_CALLS_EMER_ON, Bool) ! (&gt;L:A32NX_CALLS_EMER_ON, Bool) }</LEFT_SINGLE_CODE>
+                                <DOWN_CODE>(L:A32NX_CALLS_EMER_ON, Bool)</DOWN_CODE>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                                <SEQ1_CODE>(L:A32NX_A339_CALL_PRIORITY, Bool)</SEQ1_CODE>
-                                <SEQ2_CODE>(L:A32NX_A339_CALL_PRIORITY, Bool) (L:A32NX_A339_EMER_IN, Bool) ! (E:ABSOLUTE TIME, seconds) 1 % 0.5 &gt; or and</SEQ2_CODE>
+                                <SEQ1_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ1_CODE>
+                                <SEQ2_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ2_CODE>
                                 <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                                 <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
+                                <TOOLTIPID>%((L:A32NX_CALLS_EMER_ON, Bool))%{if}Turn OFF emergency call%{else}Turn ON emergency call%{end}</TOOLTIPID>
                             </UseTemplate>
                         </Component>
                     </Component>
@@ -5217,10 +5185,10 @@
                         <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     </OverrideTemplateParameters>
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
+                    <UseTemplate Name="FBW_Push_Held">
                         <NODE_ID>PUSH_AUDIOL_RESET</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
-                        <SEQ2_POWERED>0</SEQ2_POWERED>
+                        <HOLD_SIMVAR>L:A32NX_A339_ACP_RESET_L</HOLD_SIMVAR>
+                        <TOOLTIPID>Reset incoming calls</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOL_PA</NODE_ID>
@@ -5229,12 +5197,12 @@
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOL_ATT</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
+                        <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_ATT, Bool)</SEQ1_EMISSIVE_CODE>
                         <SEQ2_POWERED>0</SEQ2_POWERED>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOL_MECH</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
+                        <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_MECH, Bool)</SEQ1_EMISSIVE_CODE>
                         <SEQ2_POWERED>0</SEQ2_POWERED>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
@@ -5374,10 +5342,10 @@
                         <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
                         <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                     </OverrideTemplateParameters>
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
+                    <UseTemplate Name="FBW_Push_Held">
                         <NODE_ID>PUSH_AUDIOR_RESET</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
-                        <SEQ2_POWERED>0</SEQ2_POWERED>
+                        <HOLD_SIMVAR>L:A32NX_A339_ACP_RESET_R</HOLD_SIMVAR>
+                        <TOOLTIPID>Reset incoming calls</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOR_PA</NODE_ID>
@@ -5386,12 +5354,12 @@
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOR_ATT</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
+                        <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_ATT, Bool)</SEQ1_EMISSIVE_CODE>
                         <SEQ2_POWERED>0</SEQ2_POWERED>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOR_MECH</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
+                        <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_MECH, Bool)</SEQ1_EMISSIVE_CODE>
                         <SEQ2_POWERED>0</SEQ2_POWERED>
                     </UseTemplate>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">

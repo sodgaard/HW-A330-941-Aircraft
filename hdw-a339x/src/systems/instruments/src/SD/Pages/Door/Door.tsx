@@ -9,7 +9,12 @@ export const DoorPage = () => {
   const [catering1] = useSimVar('INTERACTIVE POINT OPEN:1', 'percent', 1000);
   const [catering2] = useSimVar('INTERACTIVE POINT OPEN:3', 'percent', 1000);
   const [cargo] = useSimVar('INTERACTIVE POINT OPEN:4', 'percent', 1000);
-  const [oxygen] = useSimVar('L:PUSH_OVHD_OXYGEN_CREW', 'bool', 1000);
+  const [supplyOff] = useSimVar('L:PUSH_OVHD_OXYGEN_CREW', 'bool', 200);
+  const [capt] = useSimVar('L:A32NX_A339_OXY_PSI:1', 'number', 200);
+  const [fo] = useSimVar('L:A32NX_A339_OXY_PSI:2', 'number', 200);
+  const [low1] = useSimVar('L:A32NX_A339_OXY_REG_LOW:1', 'bool', 200);
+  const [low2] = useSimVar('L:A32NX_A339_OXY_REG_LOW:2', 'bool', 200);
+  const oxygen = supplyOff || low1 || low2 || Math.min(capt, fo) < 200;
   const [slides] = useSimVar('L:A32NX_SLIDES_ARMED', 'bool', 1000);
   const [cockpit] = useSimVar('L:A32NX_COCKPIT_DOOR_LOCKED', 'bool', 1000);
 
@@ -323,15 +328,19 @@ export const DoorPage = () => {
             CKPT OXY
           </text>
 
-          <text id="psi_val" className="Value" x="432" y="42" textAnchor="middle" alignmentBaseline="central">
-            1700
-          </text>
-          <text id="psi_unit" className="Unit" x="486" y="43" textAnchor="middle" alignmentBaseline="central">
-            PSI
-          </text>
-          <text id="psi_val_right" className="Value" x="538" y="42" textAnchor="middle" alignmentBaseline="central">
-            1700
-          </text>
+          {[capt, fo].map((psi, i) => (
+            <g key={i} transform={`translate(${i ? 552 : 426} 48)`}>
+              {psi < 800 && <path d="M-32 -16 V14 H32" className="OxyBracket" />}
+              <text className={psi < 200 ? 'OxyWarn' : psi < 500 ? 'Value OxyPulse' : 'Value'}
+                textAnchor="middle" alignmentBaseline="central">{psi}</text>
+            </g>
+          ))}
+          <text className="Unit" x="489" y="48" textAnchor="middle" alignmentBaseline="central">PSI</text>
+          {!!(low1 || low2) && (
+            <text className="Warning" x="489" y="86" textAnchor="middle">
+              REGUL {low1 && low2 ? '1+2' : low1 ? '1' : '2'} LO PR
+            </text>
+          )}
 
           <text
             id="cab_vs"

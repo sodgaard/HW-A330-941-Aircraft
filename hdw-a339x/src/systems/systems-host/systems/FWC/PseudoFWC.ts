@@ -46,6 +46,7 @@ import { A32NXElectricalSystemEvents } from '../../../shared/src/publishers/A32N
 import { A32NXFcuBusEvents } from '../../../shared/src/publishers/A32NXFcuBusPublisher';
 import { FwsSoundManager } from 'systems-host/systems/FWC/FwsSoundManager';
 import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/PseudoFwcPublisher';
+import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
 
 export function xor(a: boolean, b: boolean): boolean {
@@ -1516,6 +1517,10 @@ export class PseudoFWC {
 
   private readonly eng1Agent2PB = Subject.create(false);
 
+  private readonly cabinEquipment = new CabinEquipment();
+  private readonly passengerOxyMemo = Subject.create(0);
+  private readonly cvrFault = Subject.create(false);
+  private readonly dfdrFault = Subject.create(false);
   private readonly eng1StartFault = Subject.create(0);
   private readonly eng2StartFault = Subject.create(0);
   private readonly eng1FireTest = Subject.create(false);
@@ -3974,14 +3979,18 @@ export class PseudoFWC {
 
     this.configPortableDevices.set(NXDataStore.getLegacy('CONFIG_USING_PORTABLE_DEVICES', '1') !== '0');
 
-    /* CABIN READY */
-
-    const callPushAft = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_AFT', 'bool');
-    const callPushAll = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_ALL', 'bool');
-    const callPushFwd = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_FWD', 'bool');
-    if (callPushAft || callPushAll || callPushFwd) {
-      SimVar.SetSimVarValue('L:A32NX_CABIN_READY', 'bool', 1);
-    }
+    // DSC-35. A rejected CPC cannot vote against the remaining healthy channel.
+    const vote = (word: Arinc429Register) =>
+      !word.isNormalOperation() || word.bitValueOr(12, false) ? -1 : Number(word.bitValueOr(14, false));
+    const cabinAltitude = Arinc429Word.fromSimVarValue(
+      `L:A32NX_PRESS_CPC_${activeCpcNumber}_CABIN_ALTITUDE`,
+    ).valueOr(SimVar.GetSimVarValue('L:A32NX_PRESS_MAN_CABIN_ALTITUDE', 'feet'));
+    const equipment = this.cabinEquipment.update(
+      deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
+    );
+    this.passengerOxyMemo.set(equipment.oxygen);
+    this.cvrFault.set(equipment.cvr);
+    this.dfdrFault.set(equipment.dfdr);
 
     /* MASTER CAUT/WARN BUTTONS */
     if (this.masterCautionCancelPulseUp) {
@@ -5018,6 +5027,26 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    2310401: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.cvrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['231040101'],
+      memoInhibit: () => false,
+      failure: 1,
+      sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
+    3160101: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.dfdrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['316010101'],
+      memoInhibit: () => false,
+      failure: 1,
+      sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
     8000010: {
       flightPhaseInhib: [],
       simVarIsActive: this.eng1StartFault.map((fault) => fault > 0),
@@ -5533,9 +5562,8 @@ export class PseudoFWC {
         this.cabAltSetResetState2.get() ? 11 : null,
         this.cabAltSetResetState2.get() ? 12 : null,
         this.cabAltSetResetState2.get() ? 13 : null,
-        14,
-        15,
-        16,
+        this.passengerOxyMemo.get() === 0 ? 14 : null,
+        this.passengerOxyMemo.get() === 0 ? 15 : null,
       ],
       codesToReturn: [
         '213122101',
@@ -6511,6 +6539,14 @@ export class PseudoFWC {
       ],
       memoInhibit: () => false,
       side: 'LEFT',
+    },
+    '0000951': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.passengerOxyMemo.map((value) => value > 0),
+      whichCodeToReturn: () => [this.passengerOxyMemo.get() - 1],
+      codesToReturn: ['000095101', '000095102'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
     },
     '0000050': {
       // REFUEL IN PROCESS

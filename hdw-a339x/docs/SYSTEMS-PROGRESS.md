@@ -1,54 +1,54 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/84553da8f445f29f19d4ea61bbb43c8efd170f96)
 
 ## Overhead panel register
 
-| Column | Positions | A339 | Mixed | A32X | Structure |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 1 | 1 | 11 | 7 |
-| [Centre · C01–C13](#centre-column) | 13 | 11 | 0 | 0 | 2 |
-| [Right · R01–R19](#right-column) | 19 | 2 | 0 | 11 | 6 |
-| **All positions** | 52 | 14 | 1 | 22 | 15 |
+| Column | Positions | A339 | Mixed | A32X | Replace | Void | Shared |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Left · L01–L20](#left-column) | 20 | 4 | 0 | 9 | 5 | 1 | 1 |
+| [Centre · C01–C13](#centre-column) | 13 | 11 | 0 | 0 | 1 | 0 | 1 |
+| [Right · R01–R19](#right-column) | 19 | 3 | 0 | 11 | 5 | 0 | 0 |
+| **All positions** | 52 | 18 | 0 | 20 | 11 | 1 | 2 |
 
-**Centre column** · C01–C10 and C12 have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed) and [255VU and 265VU](#centre-overhead-and-startup). C11 is part of the 265VU installation. **C13 still needs the aft equipment layout.** The two structural entries reflect the original Headwind survey. Neither is a circuit-breaker board. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
+**Centre column** · C01–C10 and C12 have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed) and [255VU and 265VU](#centre-overhead-and-startup). C11 is part of the 265VU installation. **C13 still needs the aft equipment layout.** The centre has no overhead breaker board. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [84553da8](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/84553da8f445f29f19d4ea61bbb43c8efd170f96)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Each surveyed position has a reference. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 21 inherited positions awaiting rework. L04 retains its A32X face with revised recorder logic, so it has no sticker. The render shows 10 markers on the left, 0 in the centre and 11 on the right.
+Yellow **A32X** stickers mark the 20 inherited positions awaiting rework. The render shows 9 markers on the left, 0 in the centre and 11 on the right.
 
-Updated with each Systems milestone. These 52 IDs follow the project survey from the windshield towards the rear. They include blanking plates and fittings. Airbus VU numbers are shown where identified. The ID stays with the surveyed position as its equipment changes.
+The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
-**A339** means the face has been adapted for the A330-941. **Mixed** means the controls have been revised on an inherited plate. **A32X** means the inherited layout remains, including where systems work has started. **Structure** covers fittings and blanking under review. The common rescale and lettering work apply across the overhead. Test results are limited to the cases listed.
+**All 15 former structural entries have a disposition.** [See the evidence and dependencies](#former-structural-positions). R10 now carries the CVR test panel. Count L04 and R10 as two positions in one recorder system.
 
 ### Left column
 
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
 | L01 | Captain wiper · 211VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| L02 | Calls | Mixed | Cabin destinations, MECH, ALL and EMER | Routing exercised. Cabin response, sound and mouse actions remain open. |
-| L03 | Oxygen | A32X | Inherited | Check passenger mask deployment, crew supply and shared recorder plate. |
-| L04 | Recorder | A32X | A339 recorder logic | Five-minute window and GND CTL tested. Check engine, flight and bus transitions. |
+| L02 | Calls · 211VU | A339 | Cabin stations, ALL, guarded EMER, MECH horn, external lamp, ATT and MECH indications, ACP reset and sound requests. | Seven stations, ALL, MECH, emergency calls and responses tested. Verify physical clicks and audible routing. |
+| L03 | Oxygen · 211VU | A339 | Dual crew circuits, passenger mask release, generator timer and reset, DOOR/OXY and EWD memo. | Isolation, pressure boundaries, regulator faults, manual and automatic release and both memo colours tested. Verify direct mask demand and feeds. |
+| L04 | Recorder · 211VU | A339 | Shared row with L03. GND CTL, automatic CVR and DFDR run windows and fault alerts. TEST and ERASE moved to R10. | Power-up, manual, standby, engine, shutdown and airborne states tested. Confirm bus assignments. |
 | L05 | GPWS | A32X | Inherited | Marker moved above TERR, clear of the recorder. Reconcile GPWS control count and TERR function. |
 | L06 | Emergency electrical | A32X | Inherited | Check LAND RECOVERY and emergency generation independently of C07. |
 | L07 | Evacuation | A32X | Inputs traced | Check cabin authority, timing and horn cancellation. |
 | L08 | Flight controls left | A32X | Inherited | Map TURB DAMP, PRIM 1 and SEC 1. |
-| L09 | Forward spare left | Structure | — | Check space for inner tank split and ADIRS. |
+| L09 | Forward spare left | Replace | Restore the inner-tank split and left flight-control stack ahead of ADIRS. | Use with L07–L10. TAP shows no standalone spare here. |
 | L10 | ADIRS · 221VU | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
 | L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
-| L12 | Upper filler left | Structure | — | Check the door backup boundary. |
-| L13 | Aft spare left | Structure | — | Check ELT and reset bank locations. |
-| L14 | Left twin fittings | Structure | — | Identify both fittings. |
-| L15 | Captain reading light | A32X | Inherited | Check lamp aim, location and dimming. |
-| L16 | Aft spare above reading light | Structure | — | Confirm aft blanking. |
+| L12 | Upper filler left | Replace | Relocate the ELT above the cockpit door backup and video controls. | Align L11 and L18 to the TAP order. No second ELT. |
+| L13 | Aft spare left | Void | Two blanking plates between ELT and the left reset panel in the TAP fit. | Keep blank. The plate seam is a cosmetic detail. |
+| L14 | Left twin fittings | Replace | Use this space for the left reset bank, 261VU. | Map switches by effectivity before wiring. Do not copy the inherited twin outlets here. |
+| L15 | Captain reading light | A32X | Inherited | Relocate to C13 and check aim and dimming. |
+| L16 | Aft spare above reading light | Replace | Finish the left reset and adjacent service area after moving the reading lamp centrally. | Coordinate with L14 and L15. The reset bank is one installation. |
 | L17 | Cockpit door communications | A32X | Inherited | Check door communications against backup and video controls. |
 | L18 | Emergency locator | A32X | Inherited | Verify ELT guard, ON and TEST. |
-| L19 | Rear spare left | Structure | — | Check reset bank coverage. |
-| L20 | Rear closure left | Structure | — | Confirm rear seam and perimeter. |
+| L19 | Rear spare left | Replace | Reserve the rear left location for the aft service and indication plate. | Use with L17–L18 after ELT relocation. Verify exact option legends. |
+| L20 | Rear closure left | Shared | Rear perimeter of the L19 installation. | No independent control panel or systems task. Retain the perimeter. |
 
 ### Centre column
 
@@ -64,33 +64,49 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | C08 | Fuel · 245VU | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
 | C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
-| C11 | Forward spare centre · survey boundary | Structure | Included in 265VU with C12. The pedestal floodlight occupies this area. | Check lamp aim. No separate spare assumed. |
+| C11 | Forward spare centre · survey boundary | Shared | Already part of the C12 pedestal lamp assembly, 265VU. | Count once under C12. No separate plate. |
 | C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
-| C13 | Aft centre cover · placeholder | Structure | The inherited cover still needs 285VU maintenance equipment and reading lights mapped against the side panels. | Confirm the -941 fit and boundaries. No overhead breaker board. |
+| C13 | Aft centre cover | Replace | Install 285VU maintenance controls and the 252VU supplementary reading lights with their dimmers. | Relocate functions from both sides. Match aft access and optional equipment to the target aircraft. |
 
 ### Right column
 
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
 | R01 | FO wiper · 212VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| R02 | Manual engine start · 212VU | A339 | Guarded ENG 1 and 2 controls, starter air, ignition, fuel, automatic retry and relight | Ground starts, no light-up and rotor lock checked. Both assisted and quick relights tested. Verify guard operation and the ON legend in the cockpit. |
+| R02 | Manual engine start · 212VU | A339 | Animated interlocked guards, moving ON legends, starter air, ignition, fuel, wet and dry motoring, retry and relight. | Wet crank, failed manual, locked rotor, hot restart and two quick relights tested. See the [corrective check](#man-start-and-avail). Verify hardware clicks and the EEC envelope. |
 | R03 | Ventilation | A32X | Inputs traced | Check both cabin fans, power, extraction and failure feedback. |
 | R04 | Cargo smoke | A32X | Inherited | Verify forward and aft agent controls and indications. |
 | R05 | Cargo ventilation | A32X | Inherited | Check cooling, bulk heat, isolation valves and hot air. |
 | R06 | Flight controls right | A32X | Inherited | Map PRIM 2, SEC 2 and PRIM 3. |
-| R07 | Forward spare right | Structure | — | Check overhead radio management panel clearance. |
-| R08 | Spare below audio | Structure | — | Check boundary with the audio panel. |
+| R07 | Forward spare right | Replace | Install overhead radio management panel 3 immediately aft of the flight controls. | R06 and R09 define the stack. Preserve the two pedestal radios. |
+| R08 | Spare below audio | Replace | Reposition the overhead ACP and provide the passenger systems bay, including PAX SYS, SATCOM, COM and IFEC where fitted. | Repartition with R07 and R09. The TAP fit has no intervening spare. |
 | R09 | Audio control | A32X | Inherited | Verify third audio control panel and radio integration. |
-| R10 | Aft spare right | Structure | — | Confirm passenger systems and SATCOM equipment fit. |
+| R10 | Aft spare right · CVR test | A339 | TEST and ERASE with headset and boomset fittings below the right reset bank on the reference aircraft. | Both ECAM faults, CVR test, short and long erase, and airborne inhibit tested. Verify headset audio and direct clicks. |
 | R11 | Data loading | A32X | Inherited | Identify installed data loading equipment and inactive functions. |
-| R12 | FO reading light | A32X | Inherited | Check lamp aim, location and dimming. |
-| R13 | Spare above reading light | Structure | — | Check right reset bank clearance. |
-| R14 | Aft right cover | Structure | — | Confirm aft layout and fasteners. |
-| R15 | Aft right filler | Structure | — | Confirm filler depth. |
+| R12 | FO reading light | A32X | Inherited | Relocate to C13 and check aim and dimming. |
+| R13 | Spare above reading light | Replace | Provide the right reset panel, 262VU, above the CVR test controls. | Combine with the space released by moving the R12 lamp to C13. |
+| R14 | Aft right cover | Replace | Complete the right reset and data-loading stack. | One right reset bank. Reposition the R11 data loader above it. |
+| R15 | Aft right filler | Replace | Reserve the rear right bay for the twin circular fittings shown on the neo illustration. | Move the R16–R18 maintenance functions to C13. Confirm the fitting type before assigning functions. |
 | R16 | APU and FADEC maintenance | A32X | Inherited | Check extinguishing test and reset separately from C02. |
 | R17 | Hydraulic maintenance | A32X | Inherited | Review maintenance controls independently of C09. |
 | R18 | Oxygen and services | A32X | Inherited | Verify service interphone and oxygen servicing. |
-| R19 | Headset | A32X | Inherited | Check headset jacks and CVR controls. |
+| R19 | Headset | A32X | Inherited | Remove the duplicate headset and CVR legend when rebuilding the right rear bay. See R10. |
+
+## Former structural positions
+
+![Allocation of the 15 former structural positions](Left76-Allocation.svg)
+
+The survey identified empty space on the inherited model. Panel sizes and boundaries differ on the A330. Each replacement assigns that space to an installation. The original survey coordinates only approximate the Airbus panel boundaries. Shared rows and voids have no separate systems task.
+
+| Decision | Positions | Evidence |
+| --- | --- | --- |
+| Retain blanking | L13 | The [TAP A330neo photograph](https://www.wp.maufox.net/a330neo/) shows two blank faces directly aft of the ELT. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) agrees. This is specific to the illustrated fit. |
+| Count with the adjacent assembly | C11, L20 | C11 is occupied by the 265VU installation. The neo drawing shows a continuous rear left boundary, with no second panel behind the rear service plate. |
+| Reworked in this milestone | R10 | The TAP photograph shows CVR ERASE and TEST beside the two jacks under the right reset bank. The [A330 panel training reference](https://www.scribd.com/document/1024584001/Ata00-Ata80-Cockpit-Panel) identifies the test panel with 262VU and the ground control with 211VU. |
+| Replace with equipment visible on TAP | L09, L12, R07, R08 | The photographed order establishes the flight controls, ADIRS, door backup and ELT on the left and the radio, audio and passenger systems on the right. |
+| Rebuild the aft installation | L14, L16, L19, C13, R13, R14, R15 | The [component index](https://www.scribd.com/document/836411570/A330-Panels-Racks) identifies 261VU and 262VU as reset panels and 285VU as maintenance. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists S33743 and overhead reset functions. Rear equipment placement outside the TAP crop follows the neo drawing provisionally. Fitting identities and exact operator options still need aircraft-specific evidence. |
+
+The two reset arrays are separate from the main circuit-breaker installation in the electronics bay. C13 also receives the two supplementary reading lights currently on L15 and R12. [A330 lighting training, ATA 33](https://www.scribd.com/document/675269954/Ata-33-Lights) identifies the paired lights as 252VU and the pedestal lamp as 265VU. This earlier A330 source supports component identification only. The Cebu FCOM modification list includes S19224 for 252VU and 272VU, and S33743 for changes to 265VU and 285VU on the neo. The general component index uses the data-loader designation for 265VU. Confirm the full 272VU and data-loader installation against the target MSN before modelling the aft panels. R19's inherited CVR legend is redundant with R10 and must disappear when the rear right bay is rebuilt.
 
 ## Progress
 
@@ -100,7 +116,8 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
-| [R02 manual start and relight](#r02-manual-start-and-relight) | Starter air, two igniters per engine, downstream fuel control, start fault messages, ENG and AVAIL indications. [Earlier work on ignition and panel numbers](#engine-start-ignition-and-panel-references). | Check cockpit guard operation, unassisted relight across the flight envelope, maintenance wet cranking and further failure cases. |
+| [Calls, oxygen and recorders](#calls-oxygen-and-recorders) | 211VU, right CVR panel, DOOR/OXY and recorder faults. | Confirm aircraft-specific wiring, mask demand and cabin audio. |
+| [R02 manual start and relight](#r02-manual-start-and-relight) | Starter air, two igniters per engine, downstream fuel control, start fault messages, ENG and AVAIL indications. [Earlier work on ignition and panel numbers](#engine-start-ignition-and-panel-references). | See the latest R02 checks above the original trace. The full automatic windmill schedule remains unverified. |
 | [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and [normal taxi preset from cold and dark](Taxi-Profile.svg) tested with GPU A. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
 | C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
@@ -109,7 +126,39 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ## Simulator evidence
 
+### Calls, oxygen and recorders
+
+[Aircraft 6a46addf](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6a46addf06e6b0d0dec2c4ad99daba444cf30f24) · [Overhead render](Overhead.jpg)
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) provides the operating logic. DSC-23-10-40, DSC-23-20-20/30 and DSC-31-60 cover the call and recorder functions. DSC-35-20 and DSC-35-30 distinguish the two crew oxygen systems fitted on RP-C3900/3901/3902 from the passenger generators. DSC-70-80 and DSC-70-90 cover engine starting.
+
+**MSFS 2024 1.9.37.0** · [Recorded timeline](Left76-Flight.svg) · [DOOR/OXY](Cabin-Regulators.jpg) · [Recorder faults](Cabin-Recorders.jpg) · [Manual release](Cabin-Manual.jpg) · [Automatic release](Cabin-Automatic.jpg)
+
+The D1 run began cold and dark at Frankfurt. The pushback preset powered the aircraft and was cancelled after the APU transfer, before engine start. The log contains 7,858 samples at 1×. Test inputs, equipment failures and simulated maintenance actions used SimConnect. Both airborne cases held position, attitude and altitude. Airspeed varied and was reset between checks.
+
+| Test on 6a46addf | Observation |
+| --- | --- |
+| Calls | All seven destinations and ALL produced their routing and chime requests. MECH issued the horn command while pressed and left the external lamp latched. Incoming cabin and ground inputs, both ACP resets, outbound priority, incoming priority and handset reset were exercised. Sound quality and physical clicks remain open. |
+| Crew oxygen | CREW SUPPLY OFF isolated both feeds. Tested 799/800, 500/499 and 199/200 psi pairs. The pressure advisory appeared below 500. DOOR/OXY showed 199 in amber and the single right regulator fault. At 45/47 psi it showed REGUL 1+2 LO PR. Check pulse cadence and the 800 psi brackets visually. |
+| Passenger oxygen | Manual release gave white SYS ON and amber OXY PAX ON. The mask pull started a 900 s countdown. An injected stuck timer raised the fault about 30 s after release. Reset cleared the indication but did not restow the masks. Ground servicing rearmed the system. |
+| Cabin altitude | At 18,500 ft both outflow valves were opened manually to about 56% and the packs switched off. The last sample with masks stowed read 13,998 ft cabin altitude. The next read 14,015 ft with release and a green OXY PAX ON memo alongside the excess cabin altitude warning. |
+| Recorders | AC power started both recorders about two seconds before GND CTL. The initial timer lasted 300.05 s. Manual ground control sustained operation. Deselecting it after expiry produced standby. Engine combustion restored operation and last-engine shutdown restarted the five-minute timer. Both ran in flight. |
+| Test and erase | A failed CVR test and a DFDR failure generated separate EWD messages. Both cleared after recovery. A 1.3 s erase request failed to complete. A 2.55 s hold on the ground with parking brake set completed. Airborne erase was inhibited. |
+
+### MAN START and AVAIL
+
+With the ENG 1 starter active in CRANK, the HP valve opened and the estimated fuel flow reached 492 kg/h at 22.7% N2. Neither igniter was commanded and no combustion occurred. A separate manual start with both ignition channels unavailable raised NO LIGHT UP and remained on attempt one until shutdown. ENG 2 rotor lock inhibited retry. The ENG 1 hot restart withheld fuel and ignition at 250.34°C and selected B with fuel at 249.53°C. In NORM, ENG 1 relit at 8,500 ft and ENG 2 at 18,500 ft. Both used dual ignition without opening the starter valve.
+
+Two discrepancies remained on 6a46addf. The [pressed switches](Cabin-GuardDepth.jpg) disappeared behind the panel, and the [airborne capture](Cabin-Automatic.jpg) shows both AVAIL indications beyond one minute. [Aircraft 84553da8](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/84553da8f445f29f19d4ea61bbb43c8efd170f96) reduces switch travel from 3.92 to 1.57 mm and times each AVAIL command in the FADEC. The lens surfaces now remain at least 1.13 mm proud of the panel. Only the two pressed animation endpoints changed in the model.
+
+**Corrective run on 84553da8** · MSFS 2024 1.9.37.0, EDDF D1 at 1×. Both [blue ON legends](Cabin-GuardFixed.jpg) remained visible at full travel. ENG 1 first showed its starter valve closed and both igniters off at 50.07% N2. [AVAIL timing](Left77-Avail.svg) gave last active samples of 9.86 s for the manual ground start and 9.88 s for the automatic start. The two quick relights at held altitudes of 8,500 and 18,500 ft each produced 60 pulses. The last active samples were 59.46 and 59.54 s respectively, with no later pulses. The EWD showed [ENG 2 during its pulse](Cabin-AvailPulse.jpg) and [both indications cleared](Cabin-AvailClear.jpg). SimConnect operated the controls. The automated pointer highlighted the guard without opening it, so physical mouse operation still needs checking. The two held points do not validate the full relight envelope.
+
+**Simulation limits** · DC ESS and AC 1 are provisional supply assignments. Crew bottle initialization, pressure regulation and consumption rates are engineering estimates. The passenger oxygen generator models a representative mask pull. Cabin stations, maintenance, mask demand, handset response and headset connection use simulator inputs. The PA output is a request signal. No spoken announcement or animated masks are included. The two sockets are visual fittings. CVR controls simulate recorder states only. They never capture microphone audio or erase files.
+
+
 ### R02 manual start and relight
+
+[Latest MAN START and AVAIL checks](#man-start-and-avail). The results below document the earlier builds.
 
 [Aircraft d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c) · [Overhead](Overhead.jpg)
 
@@ -155,7 +204,7 @@ The FADEC now requests native ignition on the affected turbine for a quick relig
 | Quick relight, one engine at a time | At 8,500 ft the input was a MASTER cycle from NORM, with the other engine running. Each side recovered combustion with both ignition commands and the starter valve closed. The native ignition switch for that engine temporarily read IGN, then returned to NORM. Both engines reached idle and there was no start fault. |
 | ENG 1 assisted manual relight | At about 211 kt indicated, combustion resumed before the starter closed at 30.1% N2. Both igniters cut out at 50.1%. Both engines returned to idle. |
 
-The manual start lamp lit in the overhead view, although the ON legend was difficult to distinguish. Hardware click operation, continuous pulse timing of AVAIL and unrelated warnings during the held reposition remain unverified. The first run's disabled-igniter manual failure, locked rotor and hot successive start have yet to be repeated on the corrective revision.
+On d47dba0c the manual start lamp lit in the overhead view, although the ON legend was difficult to distinguish. Hardware click operation, continuous pulse timing of AVAIL and unrelated warnings during the held reposition remain unverified. The first run's disabled-igniter manual failure, locked rotor and hot successive start were subsequently repeated on 6a46addf.
 
 The airborne tests used a controlled reposition, with position, altitude and attitude held and airspeed reset between cases. Airspeed varied during the trials. These results cover specific simulator conditions. They do not establish the relight envelope or handling in free flight. Automated pointer input highlighted the guard without proving physical mouse operation.
 
