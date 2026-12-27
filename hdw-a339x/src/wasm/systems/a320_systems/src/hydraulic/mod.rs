@@ -1573,6 +1573,8 @@ pub(super) struct A320Hydraulic {
     slat_system: FlapSlatAssembly,
     slats_flaps_complex: SlatFlapComplex,
 
+    emergency_drive: EmergencyDrive,
+    emer_test_id: VariableIdentifier,
     gcu: GeneratorControlUnit,
     emergency_gen: HydraulicGeneratorMotor,
 
@@ -1857,6 +1859,8 @@ impl A320Hydraulic {
             ),
             slats_flaps_complex: SlatFlapComplex::new(context),
 
+            emergency_drive: EmergencyDrive::default(),
+            emer_test_id: context.get_identifier("EMERELECPWR_GEN_TEST".to_owned()),
             gcu: GeneratorControlUnit::default(),
 
             emergency_gen: HydraulicGeneratorMotor::new(context, Volume::new::<cubic_inch>(0.19)),
@@ -1961,6 +1965,14 @@ impl A320Hydraulic {
         reservoir_pneumatics: &impl ReservoirAirPressure,
         adirs: &(impl AdirsDiscreteOutputs + AdirsMeasurementOutputs),
     ) {
+        let slats_out = self.slat_system.left_position().max(self.slat_system.right_position()) > 0.001;
+        let running = engine1.is_above_minimum_idle() || engine2.is_above_minimum_idle();
+        let edp = (0..2).any(|i| self.green_circuit.pump_section_switch_pressurised(i));
+        self.emergency_drive.step(
+            context.is_in_flight(), running, edp, self.hsmu.deploy(),
+            self.green_circuit.system_section().is_pressure_switch_pressurised(),
+            slats_out, emergency_elec.is_in_emergency_elec(), rat_and_emer_gen_man_on.is_pressed(),
+        );
         self.core_hydraulic_updater.update(context);
 
         self.update_with_sim_rate(
@@ -2094,7 +2106,7 @@ impl A320Hydraulic {
     fn update_physics(
         &mut self,
         context: &UpdateContext,
-        rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
+        _rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
         emergency_elec: &(impl EmergencyElectricalState + EmergencyGeneratorPower),
         lgcius: &LandingGearControlInterfaceUnitSet,
         adirs: &impl AdirsDiscreteOutputs,
@@ -2118,8 +2130,8 @@ impl A320Hydraulic {
             context,
             &self.emergency_gen,
             self.green_circuit.system_section(),
-            emergency_elec,
-            rat_and_emer_gen_man_on,
+            &self.emergency_drive,
+            &self.emergency_drive,
             lgcius.lgciu1(),
         );
 
@@ -2707,7 +2719,51 @@ impl A320Hydraulic {
         self.brake_steer_computer.brakes_hot()
     }
 }
+// CEB DSC-24-10-30-30. TEST is momentary. Keep the hydraulic GCU's legacy
+// manual latch clear so that it cannot override the RAT slat interlock.
+#[derive(Default)]
+struct EmergencyDrive {
+    test: bool,
+    latched: bool,
+    rat_only: bool,
+    inhibited: bool,
+    enabled: bool,
+}
+
+impl EmergencyDrive {
+    fn step(&mut self, flying: bool, running: bool, edp: bool, rat: bool,
+            pressure: bool, slats: bool, lost: bool, manual: bool) {
+        self.rat_only = !edp && flying && (rat || !running);
+        if !flying && !running {
+            self.latched = false;
+            self.inhibited = false;
+        } else if self.rat_only && slats {
+            self.latched = false;
+            self.inhibited = true;
+        } else if manual || (flying && lost && (!self.inhibited || edp)) {
+            self.inhibited = false;
+            self.latched = true;
+        }
+        self.enabled = pressure && (self.latched || (self.test && !slats));
+    }
+}
+
+impl EmergencyElectricalState for EmergencyDrive {
+    fn is_in_emergency_elec(&self) -> bool { self.enabled }
+}
+impl EmergencyElectricalRatPushButton for EmergencyDrive {
+    fn is_pressed(&self) -> bool { false }
+}
+impl A320Hydraulic {
+    pub(crate) fn emergency_drive(&self) -> (bool, bool) {
+        (self.emergency_drive.enabled, self.emergency_drive.rat_only)
+    }
+}
 impl SimulationElement for A320Hydraulic {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        self.emergency_drive.test = reader.read(&self.emer_test_id);
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.hsmu.accept(visitor);
         self.green_2.accept(visitor);
@@ -3648,14 +3704,14 @@ impl A320RamAirTurbineController {
         &mut self,
         context: &UpdateContext,
         overhead_panel: &A320HydraulicOverheadPanel,
-        rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
+        _rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
         deploy: bool,
     ) {
         let solenoid_1_should_trigger_deployment_if_powered =
             overhead_panel.rat_man_on_push_button_is_pressed();
 
         let solenoid_2_should_trigger_deployment_if_powered =
-            deploy || rat_and_emer_gen_man_on.is_pressed();
+            deploy; // ELEC MAN ON drives the generator, not the RAT release solenoid.
 
         // due to initialization issues the RAT will not deployed in any case when simulation has just started
         self.should_deploy = context.is_sim_ready()

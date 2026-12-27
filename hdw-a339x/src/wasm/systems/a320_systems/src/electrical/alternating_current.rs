@@ -24,6 +24,9 @@ pub(super) struct A320AlternatingCurrentElectrical {
     ac_ess_feed_contactors: A320AcEssFeedContactors,
     ac_bus_1: ElectricalBus,
     ac_bus_2: ElectricalBus,
+    ac_land_bus: ElectricalBus,
+    recovery_id: systems::simulation::VariableIdentifier,
+    recovery: bool,
     ac_ess_bus: ElectricalBus,
     ac_ess_shed_bus: ElectricalBus,
     ac_ess_shed_contactor: Contactor,
@@ -33,6 +36,7 @@ pub(super) struct A320AlternatingCurrentElectrical {
     tr_apu: TransformerRectifier,
     tr_ess: TransformerRectifier,
     ac_ess_to_tr_ess_contactor: Contactor,
+    pub(super) emergency_drive: (bool, bool),
     emergency_gen_contactor: Contactor,
     static_inv_to_ac_ess_bus_contactor: Contactor,
     ac_stat_inv_bus: ElectricalBus,
@@ -47,6 +51,9 @@ impl A320AlternatingCurrentElectrical {
             ac_ess_feed_contactors: A320AcEssFeedContactors::new(context),
             ac_bus_1: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrent(1)),
             ac_bus_2: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrent(2)),
+            ac_land_bus: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrentNamed("AC_LAND_RECOVERY")),
+            recovery_id: context.get_identifier("A339_LAND_RECOVERY".to_owned()),
+            recovery: false,
             ac_ess_bus: ElectricalBus::new(context, ElectricalBusType::AlternatingCurrentEssential),
             ac_ess_shed_bus: ElectricalBus::new(
                 context,
@@ -59,6 +66,7 @@ impl A320AlternatingCurrentElectrical {
             tr_apu: TransformerRectifier::new(context, 4),
             tr_ess: TransformerRectifier::new(context, 3),
             ac_ess_to_tr_ess_contactor: Contactor::new(context, "15XE1"),
+            emergency_drive: (false, false),
             emergency_gen_contactor: Contactor::new(context, "2XE"),
             static_inv_to_ac_ess_bus_contactor: Contactor::new(context, "15XE2"),
             ac_stat_inv_bus: ElectricalBus::new(
@@ -149,7 +157,10 @@ impl A320AlternatingCurrentElectrical {
         );
         electricity.transform_in(&self.tr_2);
 
+        // Interlock 3XC1/2 with 2XE. Leave normal sources on the main buses during TEST.
+        let transfer = self.emergency_drive.0 && emergency_generator.output_within_normal_parameters();
         self.ac_ess_feed_contactors.update(
+            transfer,
             context,
             electricity,
             &self.ac_bus_1,
@@ -160,10 +171,7 @@ impl A320AlternatingCurrentElectrical {
         self.ac_ess_feed_contactors
             .power_ac_ess_bus(electricity, &self.ac_ess_bus);
 
-        self.emergency_gen_contactor.close_when(
-            !self.any_non_essential_bus_powered(electricity)
-                && emergency_generator.output_within_normal_parameters(),
-        );
+        self.emergency_gen_contactor.close_when(transfer);
         electricity.supplied_by(emergency_generator);
         electricity.flow(emergency_generator, &self.emergency_gen_contactor);
 
@@ -209,6 +217,9 @@ impl A320AlternatingCurrentElectrical {
             &self.static_inv_to_ac_ess_bus_contactor,
         );
         electricity.flow(&self.static_inv_to_ac_ess_bus_contactor, &self.ac_ess_bus);
+        if self.land_available() {
+            electricity.flow(&self.ac_ess_bus, &self.ac_land_bus);
+        }
     }
 
     /// ## Dependencies:
@@ -239,7 +250,7 @@ impl A320AlternatingCurrentElectrical {
             || electricity.is_powered(&self.ac_bus_2)
             || electricity.is_powered(emergency_generator);
         self.ac_ess_shed_contactor
-            .close_when(ac_bus_or_emergency_gen_provides_power);
+            .close_when(ac_bus_or_emergency_gen_provides_power && !self.rat_only_supply());
 
         electricity.flow(&self.ac_ess_shed_contactor, &self.ac_ess_shed_bus);
     }
@@ -328,6 +339,14 @@ impl A320AlternatingCurrentElectrical {
     }
 }
 impl A320AlternatingCurrentElectricalSystem for A320AlternatingCurrentElectrical {
+    fn land_available(&self) -> bool {
+        !self.emergency_gen_contactor.is_closed() || self.recovery
+    }
+
+    fn rat_only_supply(&self) -> bool {
+        self.emergency_gen_contactor.is_closed() && self.emergency_drive.1
+    }
+
     fn ac_bus_2_powered(&self, electricity: &Electricity) -> bool {
         electricity.is_powered(&self.ac_bus_2)
     }
@@ -358,6 +377,11 @@ impl AlternatingCurrentElectricalSystem for A320AlternatingCurrentElectrical {
     }
 }
 impl SimulationElement for A320AlternatingCurrentElectrical {
+    fn read(&mut self, reader: &mut systems::simulation::SimulatorReader) {
+        use systems::simulation::Read;
+        self.recovery = reader.read(&self.recovery_id);
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.main_power_sources.accept(visitor);
         self.ac_ess_feed_contactors.accept(visitor);
@@ -374,6 +398,7 @@ impl SimulationElement for A320AlternatingCurrentElectrical {
 
         self.ac_bus_1.accept(visitor);
         self.ac_bus_2.accept(visitor);
+        self.ac_land_bus.accept(visitor);
         self.ac_ess_bus.accept(visitor);
         self.ac_ess_shed_bus.accept(visitor);
         self.ac_stat_inv_bus.accept(visitor);
@@ -587,6 +612,7 @@ impl A320AcEssFeedContactors {
 
     fn update(
         &mut self,
+        transfer: bool,
         context: &UpdateContext,
         electricity: &mut Electricity,
         ac_bus_1: &ElectricalBus,
@@ -597,12 +623,12 @@ impl A320AcEssFeedContactors {
             .update(context, !electricity.is_powered(ac_bus_1));
 
         self.ac_ess_feed_contactor_1.close_when(
-            electricity.is_powered(ac_bus_1)
+            !transfer && electricity.is_powered(ac_bus_1)
                 && (!self.ac_ess_feed_contactor_delay_logic_gate.output()
                     && overhead.ac_ess_feed_is_normal()),
         );
         self.ac_ess_feed_contactor_2.close_when(
-            electricity.is_powered(ac_bus_2)
+            !transfer && electricity.is_powered(ac_bus_2)
                 && (self.ac_ess_feed_contactor_delay_logic_gate.output()
                     || overhead.ac_ess_feed_is_altn()),
         );

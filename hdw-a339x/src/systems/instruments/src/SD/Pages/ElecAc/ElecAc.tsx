@@ -187,6 +187,7 @@ export const ElecAcPage = ({ loads }: { loads: ReturnType<typeof useGeneratorLoa
   const from2 = useClosed('3XC2');
   const essTr = useClosed('15XE1');
   const emergency = useClosed('2XE');
+  const recovery = useFlag('A339_LAND_RECOVERY');
   const emergencyFault = useFlag('OVHD_EMER_ELEC_RAT_AND_EMER_GEN_HAS_FAULT');
   const inverter = useClosed('15XE2');
   const invFault = useFlag('ELEC_STAT_INV_HAS_FAILED');
@@ -211,6 +212,7 @@ export const ElecAcPage = ({ loads }: { loads: ReturnType<typeof useGeneratorLoa
       {essTr && <Wire description="15XE1" d="M300 117 V40" />}
       {emergency && <Wire description="2XE" d="M261 43 H300" />}
       {inverter && ess && <Wire description="15XE2" d="M339 43 H300 V117" />}
+      {recovery && <text x={300} y={96} className="Small Middle Green">LND RCVRY</text>}
       <Backup emergency active={emergency} fault={emergencyFault} />
       <Backup emergency={false} active={inverter && ess} fault={invFault} />
       <TrLabel x={300} y={20} number={3} supplied={essTr} />

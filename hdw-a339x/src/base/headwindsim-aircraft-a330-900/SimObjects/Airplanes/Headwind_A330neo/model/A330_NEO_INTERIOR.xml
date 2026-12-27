@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_L567_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_KORRY_GLOW_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2968,34 +2974,42 @@
                         </UseTemplate>
 
                     <Component ID="EVAC">
-                        <!-- EVAC COMMAND -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_EVAC_COMMAND</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_EVAC_COMMAND</LOCK_NODE_ID>
-
-                            <LEFT_SINGLE_CODE>0 (&gt;L:PUSH_OVHD_EVAC_HORN) (L:A32NX_EVAC_COMMAND_TOGGLE) ! (&gt;L:A32NX_EVAC_COMMAND_TOGGLE)</LEFT_SINGLE_CODE>
-                            <INVERTED_ANIMATION/>
-
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                            <SEQ1_CODE>(L:A32NX_EVAC_COMMAND_TOGGLE, Bool) ! (E:ABSOLUTE TIME, seconds) 1 % 0.4 &gt; and</SEQ1_CODE>
-                            <SEQ2_CODE>(L:A32NX_EVAC_COMMAND_TOGGLE, Bool) !</SEQ2_CODE>
-                            <TOOLTIPID>%((L:A32NX_EVAC_COMMAND_TOGGLE, Bool))%{if}Turn ON evacuation horn%{else}Turn OFF evacuation horn%{end}</TOOLTIPID>
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_EVAC_COMMAND</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_EVAC_COMMAND</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_EVAC_GUARD, Bool) 100 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EVAC_GUARD, Bool) ! (&gt;L:A32NX_A339_EVAC_GUARD, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle COMMAND guard</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_EVAC_COMMAND</NODE_ID>
+                        <PART_ID>PUSH_OVHD_EVAC_COMMAND</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EVAC_GUARD, Bool) if{ 1 (&gt;L:A32NX_A339_EVAC_PRESS, Bool) }</LEFT_SINGLE_CODE>
+                        <MOMENTARY/>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Activate or cancel evacuation</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_EVAC_HORN</NODE_ID>
+                        <PART_ID>PUSH_OVHD_EVAC_HORN</PART_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_EVAC_HORN_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <MOMENTARY/>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Silence cockpit evacuation horn</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_L567_LAMP_EVAC_FLASH" Node="OH_L567_LAMP_EVAC_FLASH">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_EVAC_FLASH, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-
-                        <!-- EVAC HORN SHUT OFF -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_EVAC_HORN</NODE_ID>
-                            <LEFT_SINGLE_CODE>1 (&gt;L:PUSH_OVHD_EVAC_HORN)</LEFT_SINGLE_CODE>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                            <ROUND />
-                        </UseTemplate>
-
+                    </Component>
                         <!-- EVAC CAPT & PURS -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>SWITCH</ANIM_TYPE>
@@ -3014,59 +3028,69 @@
 
 
                     <Component ID="EMER_ELEC_PWR">
-                        <!-- EMER ELEC PWR EMER GEN TEST -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_EMERELECPWR_EMERTEST</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_EMERELECPWR_EMERTEST</LOCK_NODE_ID>
-                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_EMERELECPWR_GEN_TEST)</LEFT_SINGLE_CODE>
-                            <TOOLTIPID>Test emergency generator (Inop.)</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_EMERELECPWR_EMERTEST</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_EMERELECPWR_EMERTEST</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_EMER_TEST_GUARD, Bool) 100 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EMER_TEST_GUARD, Bool) ! (&gt;L:A32NX_A339_EMER_TEST_GUARD, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle EMERTEST guard</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_EMERELECPWR_EMERTEST</NODE_ID>
+                        <PART_ID>PUSH_OVHD_EMERELECPWR_EMERTEST</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EMER_TEST_GUARD, Bool) if{ 1 (&gt;L:A32NX_EMERELECPWR_GEN_TEST, Bool) }</LEFT_SINGLE_CODE>
+                        <MOMENTARY/>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_EMERELECPWR_GEN_TEST, Bool)</LEFT_LEAVE_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Hold for emergency generator test</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_LAND_RECOVERY</NODE_ID>
+                        <PART_ID>PUSH_OVHD_LAND_RECOVERY</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_LAND_RECOVERY, Bool) ! (&gt;L:A32NX_A339_LAND_RECOVERY, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_LAND_RECOVERY, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Toggle landing recovery</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_EMERELECPWR_MANON</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_EMERELECPWR_MANON</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_EMER_MAN_GUARD, Bool) 100 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EMER_MAN_GUARD, Bool) ! (&gt;L:A32NX_A339_EMER_MAN_GUARD, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle MANON guard</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_EMERELECPWR_MANON</NODE_ID>
+                        <PART_ID>PUSH_OVHD_EMERELECPWR_MANON</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EMER_MAN_GUARD, Bool) if{ 1 (&gt;L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_IS_PRESSED, Bool) }</LEFT_SINGLE_CODE>
+                        <MOMENTARY/>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_IS_PRESSED, Bool)</LEFT_LEAVE_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Start emergency generator</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_L567_LAMP_LAND_RECOVERY" Node="OH_L567_LAMP_LAND_RECOVERY">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_LAND_RECOVERY, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-
-                        <!-- EMER ELEC PWR GEN 1 LINE -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_EMERELECPWR_GEN1</NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_OVHD_EMER_ELEC_GEN_1_LINE_PB_IS_ON</TOGGLE_SIMVAR>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                            <SEQ1_CODE>(L:A32NX_OVHD_EMER_ELEC_GEN_1_LINE_PB_HAS_FAULT, Bool)</SEQ1_CODE>
-                            <SEQ2_CODE>(L:A32NX_OVHD_EMER_ELEC_GEN_1_LINE_PB_IS_ON, Bool) !</SEQ2_CODE>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                            <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                            <TOOLTIPID>%((L:A32NX_OVHD_EMER_ELEC_GEN_1_LINE_PB_IS_ON, Bool))%{if}Turn OFF gen 1 line%{else}Turn ON gen 1 line%{end}</TOOLTIPID>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_EMER_FAULT" Node="OH_L567_LAMP_EMER_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_EMER_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-
-                        <!-- EMER ELEC PWR RAT & EMER GEN -->
-                        <UseTemplate Name="FBW_Push_Toggle">
-                            <NODE_ID>PUSH_OVHD_EMERELECPWR_RAT</NODE_ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                            <SEQ1_CODE>(L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_HAS_FAULT, Bool)</SEQ1_CODE>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                            <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                            <TOOLTIPID>%((L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_HAS_FAULT, Bool))%{if}RAT and emer gen FAULT%{else}RAT and emer gen NORMAL%{end}</TOOLTIPID>
-                            <DUMMY_BUTTON/>
-                        </UseTemplate>
-
-                        <!-- EMER ELEC PWR MAN ON -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_EMERELECPWR_MANON</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_EMERELECPWR_MANON</LOCK_NODE_ID>
-                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_IS_PRESSED)</LEFT_SINGLE_CODE>
-                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_IS_PRESSED)</LEFT_LEAVE_CODE>
-                            <TOOLTIPID>%((L:A32NX_OVHD_EMER_ELEC_RAT_AND_EMER_GEN_IS_PRESSED, Bool))%{if}Ram air turbine deployed (Inop.)%{else}Deploy ram air turbine (Inop.)%{end}</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                        </UseTemplate>
+                    </Component>
                     </Component>
                 </Component>
 
@@ -4777,78 +4801,86 @@
                     <Component ID="Left_Column">
 
                         <Component ID="GPWS">
-                            <!-- GPWS TERR -->
-                            <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                                <NODE_ID>PUSH_OVHD_GPWS_TERR</NODE_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_GPWS_TERR_OFF</TOGGLE_SIMVAR>
-                                <DOWN_CODE>(L:A32NX_GPWS_TERR_OFF, Bool) !</DOWN_CODE>
-                                <SEQ1_CODE>(L:A32NX_GPWS_TERR_FAULT, Bool) (L:A32NX_GPWS_TERR_OFF, Bool) ! and</SEQ1_CODE>
-                                <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                                <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                                <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                                <TOOLTIPID>%((L:A32NX_GPWS_TERR_OFF, Bool))%{if}(Inop.) Turn ON GPWS TERR%{else}(Inop.) Turn OFF GPWS TERR%{end}</TOOLTIPID>
-                            </UseTemplate>
-                            <!-- GPWS SYS -->
-                            <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                                <NODE_ID>PUSH_OVHD_GPWS_SYS</NODE_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_GPWS_SYS_OFF</TOGGLE_SIMVAR>
-                                <DOWN_CODE>(L:A32NX_GPWS_SYS_OFF, Bool) !</DOWN_CODE>
-                                <SEQ1_CODE>(L:A32NX_GPWS_SYS_FAULT, Bool) (L:A32NX_GPWS_SYS_OFF, Bool) ! and</SEQ1_CODE>
-                                <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                                <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                                <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                                <TOOLTIPID>%((L:A32NX_GPWS_SYS_OFF, Bool))%{if}Turn ON GPWS SYS%{else}Turn OFF GPWS SYS%{end}</TOOLTIPID>
-                            </UseTemplate>
-                            <!-- GPWS G/S MODE -->
-                            <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                                <NODE_ID>PUSH_OVHD_GPWS_GSMODE</NODE_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_GPWS_GS_OFF</TOGGLE_SIMVAR>
-                                <DOWN_CODE>(L:A32NX_GPWS_GS_OFF, Bool) !</DOWN_CODE>
-                                <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                                <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                                <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                                <TOOLTIPID>%((L:A32NX_GPWS_GS_OFF, Bool))%{if}Turn ON GPWS G/S mode%{else}Turn OFF GPWS G/S mode%{end}</TOOLTIPID>
-                            </UseTemplate>
-                            <!-- GPWS FLAP MODE -->
-                            <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                                <NODE_ID>PUSH_OVHD_GPWS_FLAP</NODE_ID>
-                                <PART_ID>GPWS_Flap</PART_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_GPWS_FLAP_OFF</TOGGLE_SIMVAR>
-                                <DOWN_CODE>(L:A32NX_GPWS_FLAP_OFF, Bool) !</DOWN_CODE>
-                                <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                                <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                                <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                                <TOOLTIPID>%((L:A32NX_GPWS_FLAP_OFF, Bool))%{if}Turn ON GPWS flap mode%{else}Turn OFF GPWS flap mode%{end}</TOOLTIPID>
-                            </UseTemplate>
-                            <!-- GPWS LDG FLAP 3 -->
-                            <UseTemplate Name="FBW_Anim_Interactions">
-                                <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                                <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                                <NODE_ID>PUSH_OVHD_GPWS_LDG</NODE_ID>
-                                <PART_ID>GPWS_Flap3</PART_ID>
-                                <TOGGLE_SIMVAR>L:A32NX_GPWS_FLAPS3</TOGGLE_SIMVAR>
-                                <DOWN_CODE>(L:A32NX_GPWS_FLAPS3, Bool)</DOWN_CODE>
-                                <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                                <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                                <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                                <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                                <TOOLTIPID>%((L:A32NX_GPWS_FLAPS3, Bool))%{if}Switch landing flaps to FULL%{else}Switch landing flaps to 3%{end}</TOOLTIPID>
-                            </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_GPWS_TERR</NODE_ID>
+                        <PART_ID>PUSH_OVHD_GPWS_TERR</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_GPWS_TERR_OFF, Bool) ! (&gt;L:A32NX_GPWS_TERR_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_GPWS_TERR_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Toggle GPWS predictive terrain</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_GPWS_SYS</NODE_ID>
+                        <PART_ID>PUSH_OVHD_GPWS_SYS</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_GPWS_SYS_OFF, Bool) ! (&gt;L:A32NX_GPWS_SYS_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_GPWS_SYS_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Toggle GPWS basic modes</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_GPWS_GSMODE</NODE_ID>
+                        <PART_ID>PUSH_OVHD_GPWS_GSMODE</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_GPWS_GS_OFF, Bool) ! (&gt;L:A32NX_GPWS_GS_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_GPWS_GS_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Toggle GPWS glide slope</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_GPWS_FLAP</NODE_ID>
+                        <PART_ID>PUSH_OVHD_GPWS_FLAP</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_GPWS_FLAP_OFF, Bool) ! (&gt;L:A32NX_GPWS_FLAP_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_GPWS_FLAP_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Toggle GPWS flap warning</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_TERR_FAIL" Node="OH_L567_LAMP_GPWS_TERR_FAIL">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_GPWS_TERR_FAIL, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_TERR_OFF" Node="OH_L567_LAMP_GPWS_TERR_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_GPWS_TERR_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_SYS_FAIL" Node="OH_L567_LAMP_GPWS_SYS_FAIL">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_GPWS_SYS_FAIL, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_SYS_OFF" Node="OH_L567_LAMP_GPWS_SYS_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_GPWS_SYS_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_GS_OFF" Node="OH_L567_LAMP_GPWS_GS_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_GPWS_GS_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L567_LAMP_GPWS_FLAP_OFF" Node="OH_L567_LAMP_GPWS_FLAP_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_GPWS_FLAP_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
                         </Component>
 
                         <Component ID="RCDR">
