@@ -18,6 +18,24 @@ class StartIgnition_A339X {
     bool hpOpen;
   };
 
+  // MSFS does not respond to the custom igniter outputs by itself. Request
+  // ignition only for this turbine, then release the override on light-off.
+  int nativeIgnition(int selector) {
+    if (nativeRestore >= 0) {
+      if (selector != 2) {
+        nativeRestore = -1;  // A new pilot selection takes precedence.
+      } else if (!quick || !hp || ignitionTime > 15.) {
+        const int restore = nativeRestore;
+        nativeRestore = -1;
+        return restore;
+      }
+    } else if (quick && hp && selector != 2 && ignitionTime <= 15.) {
+      nativeRestore = selector;
+      return 2;
+    }
+    return -1;
+  }
+
   Phase phase = Idle;
   Fault fault = None;
   int attempt = 0;
@@ -51,7 +69,7 @@ class StartIgnition_A339X {
       return;
     }
     const bool request = in.manualButton && !cutout;
-    if (!in.master || (in.mode == 0 && !quick)) {
+    if (!in.master || (in.mode == 0 && !quick && phase != Starting)) {
       // CRANK to NORM does not stop established dry cranking on the neo.
       if (request && (in.mode != 1 || cranking)) {
         phase = Cranking;
@@ -154,6 +172,7 @@ class StartIgnition_A339X {
   }
 
  private:
+  int nativeRestore = -1;
   bool recentShutdown = false, quick = false;
   bool nextB = false, cutout = false, cranking = false;
   bool ignitionCut = false;

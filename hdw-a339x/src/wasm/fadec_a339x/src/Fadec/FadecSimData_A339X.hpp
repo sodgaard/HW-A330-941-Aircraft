@@ -215,6 +215,7 @@ class FadecSimData_A339X {
   ClientEventPtr toggleEngineStarter2Event;
   CallbackID     toggleEngineStarter1EventCallback{};
   CallbackID     toggleEngineStarter2EventCallback{};
+  ClientEventPtr setNativeIgnition[2];
   ClientEventPtr setStarterHeldEvent[2];
   ClientEventPtr setStarterEvent[2];
 
@@ -380,6 +381,8 @@ class FadecSimData_A339X {
     toggleEngineStarter2Event = dm->make_client_event("TOGGLE_STARTER2", true);
     toggleEngineStarter2Event->addClientEventToNotificationGroup(NOTIFICATION_GROUP_0, true);
 
+    setNativeIgnition[L] = dm->make_client_event("TURBINE_IGNITION_SWITCH_SET1", true, NOTIFICATION_GROUP_0);
+    setNativeIgnition[R] = dm->make_client_event("TURBINE_IGNITION_SWITCH_SET2", true, NOTIFICATION_GROUP_0);
     setStarterHeldEvent[L] = dm->make_client_event("SET_STARTER1_HELD", true, NOTIFICATION_GROUP_0);
     setStarterHeldEvent[R] = dm->make_client_event("SET_STARTER2_HELD", true, NOTIFICATION_GROUP_0);
 

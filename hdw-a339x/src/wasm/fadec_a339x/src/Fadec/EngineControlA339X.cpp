@@ -98,8 +98,9 @@ void EngineControl_A339X::update() {
     seq.update({deltaTime, lastN2, lastEgt, engineIgniter,
                 static_cast<int>(simData.startFailures[engineIdx]->get()), ground,
                 simData.manualStartRequest[engineIdx]->getAsBool(), master, engineFuelValveFullyOpen,
-                valve, airAvailable, burning, (wasRunning && (burning || simN3 > 50)) ||
-                (engineIgniter == 1 && burning && simN3 > 50), hpOpen});
+                valve, airAvailable, burning, wasRunning && (burning || simN3 > 50), hpOpen});
+    const int nativeIgnition = seq.nativeIgnition(engineIgniter);
+    if (nativeIgnition >= 0) simData.setNativeIgnition[engineIdx]->trigger(nativeIgnition);
     simData.startAir[engineIdx]->set(seq.air ? 1 : 2);
     simData.startFault[engineIdx]->set(seq.fault);
     simData.startAttempt[engineIdx]->set(seq.attempt);
@@ -115,6 +116,13 @@ void EngineControl_A339X::update() {
       engineStarter = drive;
     }
     const bool engineStarterTurnedOff = prevEngineStarterState[engineIdx] == 1 && !engineStarter;
+    // Continue on the indicated spool-down curve after a dry crank. The
+    // raw turbine RPM and the A339 indicated N2 use different scales.
+    if (previousPhase == Start::Cranking && seq.phase == Start::Idle) {
+      simData.engineState[engineIdx]->set(SHUTTING);
+      simData.engineTimer[engineIdx]->set(1.8);
+      engineTimer = 1.8;
+    }
     const bool startEdge = starting && (engineMasterTurnedOn || previousPhase != seq.phase);
     EngineState engineState = engineStateMachine(engine, starting ? 2 : engineIgniter, engineStarter,
                                                  engineStarterTurnedOff, startEdge,
@@ -151,7 +159,11 @@ void EngineControl_A339X::update() {
     if (!running && (purge || (starting && (!seq.fuelPath || !burning)))) {
       // Motoring must neither synthesise a light-off from the start polynomial
       // nor jump between native and indicated spool speeds at MASTER ON.
-      const double n3 = motoring ? Polynomial_A339X::startN2(simN3, 0., idleN3) : simN3;
+      // Avoid switching to native RPM for one frame during valve transit.
+      const double target = motoring ? Polynomial_A339X::startN2(simN3, 0., idleN3) : simN3;
+      const double prior = (std::max)(0., lastN2 - 0.7);
+      const double limit = 5. * deltaTime;
+      const double n3 = (std::max)(prior - limit, (std::min)(prior + limit, target));
       simData.engineN3[engineIdx]->set(n3);
       simData.engineN2[engineIdx]->set(n3 > 0 ? n3 + 0.7 : 0.);
       const double decay = motoring ? 0.025 : 0.002;
@@ -159,6 +171,13 @@ void EngineControl_A339X::update() {
                                        std::exp(-decay * deltaTime));
     } else if (!ground && !master) {
       simData.engineN2[engineIdx]->set((std::max)(simN3, simData.engineN2[engineIdx]->get()));
+    }
+    if (starting && burning && !simData.aircraftPresetQuickMode->getAsBool()) {
+      // Preserve residual temperature through the transition from motoring
+      // to the polynomial light-off curve, including an airborne restart.
+      const double limit = 45. * deltaTime;
+      const double target = simData.engineEgt[engineIdx]->get();
+      simData.engineEgt[engineIdx]->set((std::max)(lastEgt - limit, (std::min)(lastEgt + limit, target)));
     }
     if (!master || !hpOpen || (!running && (!seq.hp || !engineFuelValveFullyOpen || !seq.fuelPath))) {
       simData.engineFF[engineIdx]->set(0);
