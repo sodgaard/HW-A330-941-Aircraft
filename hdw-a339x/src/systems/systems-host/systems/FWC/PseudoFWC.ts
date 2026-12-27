@@ -1516,6 +1516,8 @@ export class PseudoFWC {
 
   private readonly eng1Agent2PB = Subject.create(false);
 
+  private readonly eng1StartFault = Subject.create(0);
+  private readonly eng2StartFault = Subject.create(0);
   private readonly eng1FireTest = Subject.create(false);
 
   private readonly eng2Agent1PB = Subject.create(false);
@@ -3560,6 +3562,8 @@ export class PseudoFWC {
     this.fireButton1.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_ENG1', 'bool'));
     this.fireButton2.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_ENG2', 'bool'));
     this.fireButtonAPU.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_APU', 'bool'));
+    this.eng1StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:1', 'number'));
+    this.eng2StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:2', 'number'));
     this.eng1FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG1', 'bool'));
     this.eng2FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG2', 'bool'));
     this.apuFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool'));
@@ -5012,6 +5016,48 @@ export class PseudoFWC {
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
+    8000010: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.eng1StartFault.map((fault) => fault > 0),
+      whichCodeToReturn: () => [0, this.eng1StartFault.get()],
+      codesToReturn: [
+        '800001001',
+        '800001002',
+        '800001003',
+        '800001004',
+        '800001005',
+        '800001006',
+        '800001007',
+        '800001008',
+        '800001009',
+        '800001010',
+      ],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.ENG,
+      side: 'LEFT',
+    },
+    8000020: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.eng2StartFault.map((fault) => fault > 0),
+      whichCodeToReturn: () => [0, this.eng2StartFault.get()],
+      codesToReturn: [
+        '800002001',
+        '800002002',
+        '800002003',
+        '800002004',
+        '800002005',
+        '800002006',
+        '800002007',
+        '800002008',
+        '800002009',
+        '800002010',
+      ],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.ENG,
       side: 'LEFT',
     },
     2600010: {

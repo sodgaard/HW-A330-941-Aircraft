@@ -109,6 +109,9 @@ class FadecSimData_A339X {
     FLOAT64 apuFuelConsumption;        // Gallons per hour
     FLOAT64 engineAntiIce[2];          // Bool
     FLOAT64 engineFuelValveOpen[2];    // Number
+    FLOAT64 hpPosition[2];
+    FLOAT64 master[2];
+    FLOAT64 combustion[2];
     FLOAT64 engineIgniter[2];          // Number
     FLOAT64 engineStarter[2];          // Bool
     FLOAT64 fuelPump1[2];              // Number
@@ -147,6 +150,12 @@ class FadecSimData_A339X {
       {"ENG ANTI ICE",                 2,  UNITS.Bool     }, // engineAntiIce[1]
       {"FUELSYSTEM VALVE OPEN",        1,  UNITS.Number   }, // engineFuelValveOpen[0]
       {"FUELSYSTEM VALVE OPEN",        2,  UNITS.Number   }, // engineFuelValveOpen[1]
+      {"FUELSYSTEM VALVE OPEN",       13,  UNITS.Number   },
+      {"FUELSYSTEM VALVE OPEN",       14,  UNITS.Number   },
+      {"FUELSYSTEM VALVE SWITCH",      1,  UNITS.Bool     },
+      {"FUELSYSTEM VALVE SWITCH",      2,  UNITS.Bool     },
+      {"GENERAL ENG COMBUSTION",       1,  UNITS.Bool     },
+      {"GENERAL ENG COMBUSTION",       2,  UNITS.Bool     },
       {"TURB ENG IGNITION SWITCH EX1", 1,  UNITS.Number   }, // engineIgniter[0]
       {"TURB ENG IGNITION SWITCH EX1", 2,  UNITS.Number   }, // engineIgniter[1]
       {"GENERAL ENG STARTER",          1,  UNITS.Bool     }, // engineStarter[0]
@@ -220,6 +229,12 @@ class FadecSimData_A339X {
   NamedVariablePtr igniterA[2];
   NamedVariablePtr igniterB[2];
   NamedVariablePtr hpFuelCommand[2];
+  NamedVariablePtr startAir[2];
+  NamedVariablePtr startFeed[2];
+  NamedVariablePtr startFault[2];
+  NamedVariablePtr startAttempt[2];
+  NamedVariablePtr startPhase[2];
+  NamedVariablePtr startFailures[2];
   NamedVariablePtr engineFF[2];
   NamedVariablePtr engineFuelUsed[2];
   NamedVariablePtr engineIdleEGT;
@@ -395,6 +410,18 @@ class FadecSimData_A339X {
     igniterB[R] = dm->make_named_var("A32NX_FADEC_IGNITER_B_ACTIVE_ENG2", UNITS.Number, AUTO_WRITE);
     hpFuelCommand[L] = dm->make_named_var("A32NX_A339_HP_FUEL_CMD:1", UNITS.Number, AUTO_WRITE);
     hpFuelCommand[R] = dm->make_named_var("A32NX_A339_HP_FUEL_CMD:2", UNITS.Number, AUTO_WRITE);
+    startAir[L] = dm->make_named_var("A32NX_A339_START_AIR:1", UNITS.Number, AUTO_WRITE);
+    startAir[R] = dm->make_named_var("A32NX_A339_START_AIR:2", UNITS.Number, AUTO_WRITE);
+    startFeed[L] = dm->make_named_var("A32NX_A339_START_FEED:1", UNITS.Number, AUTO_WRITE);
+    startFeed[R] = dm->make_named_var("A32NX_A339_START_FEED:2", UNITS.Number, AUTO_WRITE);
+    startFault[L] = dm->make_named_var("A32NX_A339_START_FAULT:1", UNITS.Number, AUTO_WRITE);
+    startFault[R] = dm->make_named_var("A32NX_A339_START_FAULT:2", UNITS.Number, AUTO_WRITE);
+    startAttempt[L] = dm->make_named_var("A32NX_A339_START_ATTEMPT:1", UNITS.Number, AUTO_WRITE);
+    startAttempt[R] = dm->make_named_var("A32NX_A339_START_ATTEMPT:2", UNITS.Number, AUTO_WRITE);
+    startPhase[L] = dm->make_named_var("A32NX_A339_START_PHASE:1", UNITS.Number, AUTO_WRITE);
+    startPhase[R] = dm->make_named_var("A32NX_A339_START_PHASE:2", UNITS.Number, AUTO_WRITE);
+    startFailures[L] = dm->make_named_var("A32NX_A339_START_FAILURES:1", UNITS.Number, AUTO_READ);
+    startFailures[R] = dm->make_named_var("A32NX_A339_START_FAILURES:2", UNITS.Number, AUTO_READ);
     engineFF[L] = dm->make_named_var("A32NX_ENGINE_FF:1", UNITS.Number, AUTO_READ_WRITE);
     engineFF[R] = dm->make_named_var("A32NX_ENGINE_FF:2", UNITS.Number, AUTO_READ_WRITE);
 
@@ -568,6 +595,16 @@ class FadecSimData_A339X {
     igniterB[R]->setAndWriteToSim(0);
     hpFuelCommand[L]->setAndWriteToSim(0);
     hpFuelCommand[R]->setAndWriteToSim(0);
+    startAir[L]->setAndWriteToSim(0);
+    startAir[R]->setAndWriteToSim(0);
+    startFeed[L]->setAndWriteToSim(0);
+    startFeed[R]->setAndWriteToSim(0);
+    startFault[L]->setAndWriteToSim(0);
+    startFault[R]->setAndWriteToSim(0);
+    startAttempt[L]->setAndWriteToSim(0);
+    startAttempt[R]->setAndWriteToSim(0);
+    startPhase[L]->setAndWriteToSim(0);
+    startPhase[R]->setAndWriteToSim(0);
     engineFF[L]->setAndWriteToSim(0);
     engineFF[R]->setAndWriteToSim(0);
     engineFuelUsed[L]->setAndWriteToSim(0);

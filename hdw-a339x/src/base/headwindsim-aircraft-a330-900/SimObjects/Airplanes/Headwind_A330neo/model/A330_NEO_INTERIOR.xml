@@ -1944,26 +1944,28 @@
                 </Component>
 
                 <Component ID="A339_ManualStart_1">
-                    <Update Frequency="10">
-                        (L:A32NX_ENGMANSTART1_TOGGLE, Bool) ! if{ 0 (&gt;O:Cutout) }
-                        (L:A32NX_ENGINE_N2:1, Number) 50 &gt;= if{ 1 (&gt;O:Cutout) }
+                    <Update Frequency="20">
                         (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or
                         (L:A32NX_ENGMANSTART1_TOGGLE, Bool) and
-                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
-                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
-                        (O:Cutout) ! and (&gt;L:A32NX_A339_MAN_START_REQ:1, Bool)
+                        (L:A32NX_FIRE_BUTTON_ENG1, Bool) ! and (&gt;L:A32NX_A339_MAN_START_REQ:1, Bool)
+                        (L:A32NX_A339_START_AIR:1, Number) 0 &gt; if{
+                            (L:A32NX_A339_START_FEED:1, Bool) (L:A32NX_FIRE_BUTTON_ENG1, Bool) ! and
+                            if{ (A:FUELSYSTEM VALVE SWITCH:13, Bool) ! if{ 13 (&gt;K:FUELSYSTEM_VALVE_OPEN) } }
+                            els{ (A:FUELSYSTEM VALVE SWITCH:13, Bool) if{ 13 (&gt;K:FUELSYSTEM_VALVE_CLOSE) } }
+                        }
                     </Update>
                 </Component>
 
                 <Component ID="A339_ManualStart_2">
-                    <Update Frequency="10">
-                        (L:A32NX_ENGMANSTART2_TOGGLE, Bool) ! if{ 0 (&gt;O:Cutout) }
-                        (L:A32NX_ENGINE_N2:2, Number) 50 &gt;= if{ 1 (&gt;O:Cutout) }
+                    <Update Frequency="20">
                         (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or
                         (L:A32NX_ENGMANSTART2_TOGGLE, Bool) and
-                        (A:TURB ENG IGNITION SWITCH EX1:1, Number) 1 != and
-                        (A:TURB ENG IGNITION SWITCH EX1:2, Number) 1 != and
-                        (O:Cutout) ! and (&gt;L:A32NX_A339_MAN_START_REQ:2, Bool)
+                        (L:A32NX_FIRE_BUTTON_ENG2, Bool) ! and (&gt;L:A32NX_A339_MAN_START_REQ:2, Bool)
+                        (L:A32NX_A339_START_AIR:2, Number) 0 &gt; if{
+                            (L:A32NX_A339_START_FEED:2, Bool) (L:A32NX_FIRE_BUTTON_ENG2, Bool) ! and
+                            if{ (A:FUELSYSTEM VALVE SWITCH:14, Bool) ! if{ 14 (&gt;K:FUELSYSTEM_VALVE_OPEN) } }
+                            els{ (A:FUELSYSTEM VALVE SWITCH:14, Bool) if{ 14 (&gt;K:FUELSYSTEM_VALVE_CLOSE) } }
+                        }
                     </Update>
                 </Component>
 
@@ -2293,6 +2295,12 @@
 
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_235VU_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_R02_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>

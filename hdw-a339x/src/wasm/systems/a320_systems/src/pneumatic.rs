@@ -499,30 +499,20 @@ impl ReservoirAirPressure for A320Pneumatic {
 }
 
 struct EngineStarterValveController {
-    manual: bool,
-    manual_start_cycle: bool,
+    start_air: f64,
     number: usize,
     engine_state: EngineState,
     engine_n2_percent: f64,
 }
 impl ControllerSignal<EngineStarterValveSignal> for EngineStarterValveController {
     fn signal(&self) -> Option<EngineStarterValveSignal> {
-        // CEB DSC-70-80-30, neo manual sequence. The automatic schedule is independent.
-        if self.manual || self.manual_start_cycle {
-            let starting = matches!(
-                self.engine_state,
-                EngineState::Starting | EngineState::Restarting
-            );
-            return Some(
-                if (self.manual || starting)
-                    && self.engine_state != EngineState::On
-                    && self.engine_n2_percent < 50.
-                {
-                    EngineStarterValveSignal::new_open()
-                } else {
-                    EngineStarterValveSignal::new_closed()
-                },
-            );
+        // FADEC commands are explicit, even when motoring with MASTER off.
+        // Zero retains the native start-state fallback until FADEC is ready.
+        if self.start_air == 1. {
+            return Some(EngineStarterValveSignal::new_open());
+        }
+        if self.start_air == 2. {
+            return Some(EngineStarterValveSignal::new_closed());
         }
         match self.engine_state {
             //FIXME should start at around 60% N2 and complete at 65% N2 because of traveltime of valve
@@ -538,8 +528,7 @@ impl EngineStarterValveController {
         Self {
             number,
             engine_state: EngineState::Off,
-            manual: false,
-            manual_start_cycle: false,
+            start_air: 0.,
             engine_n2_percent: 0.,
         }
     }
@@ -547,16 +536,7 @@ impl EngineStarterValveController {
     fn update(&mut self, fadec: &FullAuthorityDigitalEngineControl) {
         self.engine_state = fadec.engine_state(self.number);
         self.engine_n2_percent = fadec.engine_n2_percent(self.number);
-        self.manual = fadec.manual_start[self.number - 1]
-            && fadec.engine_mode_selector() != EngineModeSelector::Norm;
-        if self.manual {
-            self.manual_start_cycle = true;
-        } else if !matches!(
-            self.engine_state,
-            EngineState::Starting | EngineState::Restarting
-        ) {
-            self.manual_start_cycle = false;
-        }
+        self.start_air = fadec.start_air[self.number - 1];
     }
 }
 
@@ -1767,8 +1747,8 @@ impl SimulationElement for A320PneumaticOverheadPanel {
 
 /// We use this simply as an interface to engine parameter simvars. It should probably not be part of the pneumatic system.
 pub struct FullAuthorityDigitalEngineControl {
-    manual_start_id: [VariableIdentifier; 2],
-    manual_start: [bool; 2],
+    start_air_id: [VariableIdentifier; 2],
+    start_air: [f64; 2],
     engine_1_state_id: VariableIdentifier,
     engine_2_state_id: VariableIdentifier,
     engine_1_state: EngineState,
@@ -1785,11 +1765,11 @@ pub struct FullAuthorityDigitalEngineControl {
 impl FullAuthorityDigitalEngineControl {
     fn new(context: &mut InitContext) -> Self {
         Self {
-            manual_start_id: [
-                context.get_identifier("A339_MAN_START_REQ:1".to_owned()),
-                context.get_identifier("A339_MAN_START_REQ:2".to_owned()),
+            start_air_id: [
+                context.get_identifier("A339_START_AIR:1".to_owned()),
+                context.get_identifier("A339_START_AIR:2".to_owned()),
             ],
-            manual_start: [false; 2],
+            start_air: [0.; 2],
             engine_1_state_id: context.get_identifier("ENGINE_STATE:1".to_owned()),
             engine_2_state_id: context.get_identifier("ENGINE_STATE:2".to_owned()),
             engine_1_state: EngineState::Off,
@@ -1831,7 +1811,7 @@ impl FullAuthorityDigitalEngineControl {
 impl SimulationElement for FullAuthorityDigitalEngineControl {
     fn read(&mut self, reader: &mut SimulatorReader) {
         for i in 0..2 {
-            self.manual_start[i] = reader.read(&self.manual_start_id[i]);
+            self.start_air[i] = reader.read(&self.start_air_id[i]);
         }
         self.engine_1_state = reader.read(&self.engine_1_state_id);
         self.engine_2_state = reader.read(&self.engine_2_state_id);
