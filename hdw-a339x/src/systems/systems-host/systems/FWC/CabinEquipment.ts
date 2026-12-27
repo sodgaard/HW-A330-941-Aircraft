@@ -84,9 +84,11 @@ export class CabinEquipment {
     const ac = cabinSwitch('A32NX_ELEC_AC_1_BUS_IS_POWERED');
     this.maintenance(ground, dc);
     this.calls(dt, dc, phase);
+    this.surveillance(dt, ac, dc);
+    const emitting = this.audio(dt);
     const cvr = this.recorder(dt, ac, ground);
     const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);
-    return { cvr, dfdr: ac && equipmentInput('DFDR_FAIL'), oxygen };
+    return { emitting, cvr, dfdr: ac && equipmentInput('DFDR_FAIL'), oxygen };
   }
 
   private calls(dt: number, power: boolean, phase: number) {
@@ -98,7 +100,8 @@ export class CabinEquipment {
     this.write('A339_CIDS_DIRECTOR', this.director);
     const reset = !power || equipmentInput('HANDSET_RESET');
     const cabinReset = reset || !this.director;
-    const acpReset = equipmentInput('ACP_RESET_L') || equipmentInput('ACP_RESET_R');
+    const acpReset = equipmentInput('ACP_RESET_L') || equipmentInput('ACP_RESET_R') ||
+      (cabinSwitch('A32NX_ELEC_DC_1_BUS_IS_POWERED') && !equipmentInput('ACP3_FAIL') && equipmentInput('ACP_RESET_3'));
     const incoming = !cabinReset && equipmentInput('EMER_IN');
     const outgoing = !cabinReset && cabinSwitch('A32NX_CALLS_EMER_ON');
     const priority = outgoing || incoming;
@@ -164,6 +167,192 @@ export class CabinEquipment {
     this.write('A339_ACP_ATT', (this.att > 0 || outgoing) && this.flash < 0.5);
     this.write('A339_ACP_MECH', this.mech > 0 && this.flash < 0.5);
     this.write('A339_CALL_BUZZER', (ground && !this.silenced) || (!inhibited && this.buzz > 0 && (this.buzz - 0.001) % 1 > 0.45));
+  }
+
+  // CEB DSC-23-10-40/50 and 23-20-40. Selection, reception, and transmitting
+  // are independent. Simulator radios have a single shared mix. Never key a
+  // real microphone or send an ATC message from the simulated PTT.
+  private readonly txKeys = ['VHF1', 'VHF2', 'VHF3', 'HF1', 'HF2', 'INT', 'CAB', 'SAT1', 'SAT2'];
+  private readonly receivers = ['VHF1', 'VHF2', 'VHF3', 'HF1', 'HF2', 'INT', 'CAB', 'SAT1', 'SAT2',
+    'PA', 'VOR1', 'VOR2', 'ADF1', 'ADF2', 'ILS', 'MKR'];
+  private selectedTx = 0;
+  private emitting = 0;
+  private emissionTime = 0;
+  private readonly callsWaiting = new Set<string>();
+  private previousAssignment = 1;
+  private previousRoute = -1;
+  private previousOther = -1;
+  private backupActive = false;
+  private savedLock = false;
+  private identMask = 0;
+
+  private audio(dt: number) {
+    const powered = cabinSwitch('A32NX_ELEC_DC_1_BUS_IS_POWERED') && !equipmentInput('ACP3_FAIL');
+    const assignment = readCabinValue('A32NX_AUDIO_SWITCHING_KNOB');
+    const captain = assignment === 0;
+    const firstOfficer = assignment === 2;
+    const transferred = captain || firstOfficer;
+    const reset = equipmentInput('ACP_RESET_L') || equipmentInput('ACP_RESET_R') ||
+      (powered && equipmentInput('ACP_RESET_3'));
+    if (!powered) this.selectedTx = 0;
+    let buzzer = false;
+    this.txKeys.forEach((name, index) => {
+      const press = this.rising('tx' + name, equipmentInput('ACP3_KEY_' + name));
+      if (powered && press) this.selectedTx = this.selectedTx === index + 1 ? 0 : index + 1;
+      const call = this.rising('call' + name, equipmentInput('SELCAL_' + name));
+      if (powered && call) this.callsWaiting.add(name);
+      if (!powered || reset) this.callsWaiting.delete(name);
+      const pending = this.callsWaiting.has(name);
+      buzzer ||= pending;
+      const flash = this.flash < 0.5;
+      const light = name === 'INT' ? this.mech > 0 : name === 'CAB' ? this.att > 0 || this.emergency : pending;
+      this.write('A339_CALL_' + name + '_ACP3', powered && light && flash);
+    });
+    this.write('A339_SELCAL_BUZZER', buzzer);
+    this.write('A339_ACP3_POWERED', powered);
+    this.write('A339_ACP3_TX', this.selectedTx);
+    this.write('A339_ACP3_OBSERVER', powered && !transferred);
+    this.write('A339_AUDIO_CAPT', captain ? (powered ? 3 : 0) : equipmentInput('ACP1_FAIL') ? 0 : 1);
+    this.write('A339_AUDIO_FO', firstOfficer ? (powered ? 3 : 0) : equipmentInput('ACP2_FAIL') ? 0 : 2);
+    const voice = powered && equipmentInput('ACP3_VOICE');
+    let mask = 0;
+    let ident = 0;
+    this.receivers.forEach((name, i) => {
+      const knob = i < 3 ? 'VHF_' + 'LCR'[i] : name;
+      const enabled = powered && cabinSwitch('XMLVAR_COM_3_' + knob + '_Switch_Down');
+      const heard = enabled && !(voice && i >= 10 && i <= 13);
+      if (heard) mask |= 1 << i;
+      if (heard && i >= 10 && i <= 13) ident |= 1 << (i - 10);
+      const volume = Math.min(1, Math.max(0, readCabinValue('XMLVAR_COM_3_Volume_' + knob)));
+      this.write('A339_ACP3_LEVEL_' + name, heard ? volume : 0);
+    });
+    this.write('A339_ACP3_RX_MASK', mask);
+    // NAV ident is shared in MSFS. Release only this panel's own selection.
+    if (ident !== this.identMask || assignment !== this.previousAssignment) {
+      ['VOR1', 'VOR2', 'ADF1', 'ADF2'].forEach((name, i) => {
+        if (!((ident | this.identMask) & (1 << i))) return;
+        const other = !cabinSwitch('XMLVAR_NAV_VOICE_Switch_Down') &&
+          ((!captain && cabinSwitch('XMLVAR_NAV_L_' + name + '_Switch_Down')) ||
+           (!firstOfficer && cabinSwitch('XMLVAR_NAV_R_' + name + '_Switch_Down')));
+        const enable = !!(ident & (1 << i)) || other;
+        const radio = name === 'ADF1' ? 'ADF' : name;
+        SimVar.SetSimVarValue('K:RADIO_' + radio + '_IDENT_' + (enable ? 'ENABLE' : 'DISABLE'), 'number', 1);
+      });
+      this.identMask = ident;
+    }
+
+    // Only reroute transmitters on takeover, selection change, or restoration.
+    // The pilot event also affects the FO. Always apply the FO selection last.
+    const vhf = this.selectedTx >= 1 && this.selectedTx <= 3 ? this.selectedTx - 1 : 4;
+    const left = readCabinValue('XMLVAR_COM_PANEL1_Transmit_Channel');
+    const right = readCabinValue('XMLVAR_COM_PANEL2_Transmit_Channel');
+    const lever = equipmentInput('ACP3_INT');
+    const pa = powered && equipmentInput('ACP3_PA');
+    const rad = powered && (equipmentInput('ACP3_RAD') || equipmentInput('ACP3_STICK_PTT'));
+    const route = powered && !pa && (!lever || rad) ? vhf : 4;
+    const changed = assignment !== this.previousAssignment;
+    if (changed || (transferred && (route !== this.previousRoute ||
+      this.previousOther !== (captain ? left : right)))) {
+      SimVar.SetSimVarValue('K:PILOT_TRANSMITTER_SET', 'number', captain ? route : left);
+      SimVar.SetSimVarValue('K:COPILOT_TRANSMITTER_SET', 'number', firstOfficer ? route : right);
+    }
+    this.previousOther = captain ? left : right;
+    this.previousRoute = route;
+    this.write('A339_ACP3_MIX', mask & 7);
+    this.previousAssignment = assignment;
+    this.txKeys.forEach((name, i) => {
+      const waiting = name.startsWith('SAT') && (equipmentInput(name + '_HOLD') || equipmentInput(name + '_DIAL'));
+      this.write('A339_TX_' + name, powered && !pa && this.selectedTx === i + 1 && (!waiting || this.flash < 0.5));
+    });
+    this.write('A339_TX_PA', pa);
+    this.write('A339_PA_ACTIVE', !!this.director && (pa || equipmentInput('PA_HANDSET') ||
+      equipmentInput('PA_L') || equipmentInput('PA_R')));
+    this.write('A339_VOICE', voice);
+    const active = !powered ? 0 : pa ? 10 : rad ? this.selectedTx : lever ? 6 : 0;
+    this.write('A339_ACP3_MIC', active);
+    const radio = active >= 1 && active <= 5 ? active : 0;
+    this.emissionTime = radio && radio === this.emitting ? this.emissionTime + dt : 0;
+    this.emitting = radio;
+    // CEB PRO-ABN-COM I. Timing cross-checked against LNI PRO-ABN-COM I.
+    const prolonged = this.emissionTime > (radio <= 3 ? 30 : 60) ? radio : 0;
+    this.write('A339_COM_EMITTING', prolonged);
+    return prolonged;
+  }
+
+  private camera = 1;
+  private cameraDelay = 0;
+  private sinceRequest = Infinity;
+  private lastPage = -1;
+  private lastFailure = -1;
+  private wasAdvisory = false;
+  private videoInterrupted = false;
+  private lastSelection = false;
+
+  // CEB DSC-52-30-30. An ECAM page call takes priority until the crew
+  // deliberately reselects video. Monitor the selector even with SD unpowered.
+  private surveillance(dt: number, ac: boolean, dc: boolean) {
+    const enabled = cabinSwitch('A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE');
+    const selected = cabinSwitch('PUSH_DOORPANEL_VIDEO');
+    const available = ac && enabled && !equipmentInput('CDSS_FAIL');
+    const displays = cabinSwitch('A32NX_ELEC_AC_2_BUS_IS_POWERED') &&
+      cabinSwitch('A32NX_ELEC_AC_ESS_BUS_IS_POWERED') && !equipmentInput('EWD_FAIL') && !equipmentInput('SD_FAIL');
+    const manual = readCabinValue('A32NX_ECAM_SD_CURRENT_PAGE_INDEX');
+    const fail = readCabinValue('A32NX_ECAM_SFAIL');
+    const advisory = equipmentInput('OXY_ADVISORY') || equipmentInput('SD_ADVISORY');
+    const select = this.rising('cam', equipmentInput('CAM_SEL'));
+    const request = this.rising('entry', equipmentInput('ENTRY_REQUEST'));
+    this.sinceRequest += dt;
+    this.cameraDelay = Math.max(0, this.cameraDelay - dt);
+    if (!selected || !this.lastSelection) {
+      this.camera = 1;
+      this.cameraDelay = 0;
+      this.videoInterrupted = false;
+    }
+    if (selected && this.lastSelection && (manual !== this.lastPage ||
+      (fail >= 0 && fail !== this.lastFailure) || (advisory && !this.wasAdvisory) ||
+      cabinSwitch('A32NX_ECP_DISCRETE_OUT_ALL') || !displays)) this.videoInterrupted = true;
+    if (selected && available && displays && !this.videoInterrupted) {
+      if (select && this.cameraDelay === 0) {
+        this.camera = this.camera === 1 ? 2 : 1;
+        this.cameraDelay = 0.8;
+      }
+      if (request && this.camera === 2 && this.sinceRequest >= 30) {
+        this.camera = 1;
+        this.cameraDelay = 0;
+      }
+    }
+    if (request) this.sinceRequest = 0;
+    this.lastPage = manual;
+    this.lastFailure = fail;
+    this.wasAdvisory = advisory;
+    this.lastSelection = selected;
+    if (!available) {
+      this.camera = 1;
+      this.cameraDelay = 0;
+    }
+    const lost = this.camera === 1 ? equipmentInput('CAM1_FAIL') :
+      equipmentInput('CAM2_FAIL') && equipmentInput('CAM3_FAIL');
+    const view = !displays || !selected || this.videoInterrupted ? 0 :
+      !available || lost ? 4 : this.cameraDelay > 0 ? 3 : this.camera;
+    this.write('A339_CDSS_VIEW', view);
+    this.write('A339_CDSS_POWERED', available);
+    this.write('A339_VIDEO_OFF', !enabled);
+    // TAP-fit backup controls are optional. The model exposes status in
+    // the simulator only. It has no connection to a physical lock or camera.
+    const mode = readCabinValue('A32NX_A339_LKG_MODE');
+    const backup = mode === 1;
+    const fault = backup && equipmentInput('LKG_BKUP_FAIL');
+    const operative = dc && backup && !fault;
+    this.write('A339_LKG_FAULT', fault);
+    const requestOpen = operative && equipmentInput('LKG_GUARD') && equipmentInput('LKG_CTL');
+    if (requestOpen && !this.backupActive) this.savedLock = cabinSwitch('A32NX_COCKPIT_DOOR_LOCKED');
+    if (requestOpen !== this.backupActive) {
+      SimVar.SetSimVarValue('L:A32NX_COCKPIT_DOOR_LOCKED', 'bool', requestOpen ? 0 : Number(this.savedLock));
+      this.backupActive = requestOpen;
+    }
+    this.write('A339_LKG_OPEN', operative && (requestOpen || equipmentInput('DOOR_OPEN')));
+    this.write('A339_LKG_BACKUP', operative);
+    this.write('A339_LKG_NORMAL', dc && mode === 0 && !equipmentInput('LKG_NORMAL_FAIL'));
   }
 
   private recorder(dt: number, power: boolean, ground: boolean) {

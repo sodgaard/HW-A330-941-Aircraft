@@ -20,6 +20,7 @@ import { StatusPage } from './Pages/Status/Status';
 import { CrzPage } from './Pages/Crz/Crz';
 import { CBPage } from './Pages/CB/CB';
 
+import { CockpitVideo } from './CockpitVideo';
 import { SdPages } from '@shared/SdPages';
 
 const CRZ_CONDITION_TIMER_DURATION = 60;
@@ -258,6 +259,9 @@ export const PagesContainer = () => {
 
   // Keep the 10-second overload timers alive while another SD page is selected.
   const loads = useGeneratorLoads();
+  const [camera] = useSimVar('L:A32NX_A339_CDSS_VIEW', 'number', 100);
+  if (camera) return <CockpitVideo view={camera} />;
+
   const pages = {
     0: <EngPage />,
     1: <BleedPage />,

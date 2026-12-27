@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_COM90_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_L567_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2861,41 +2867,85 @@
                         <TOOLTIPID>Turn ON ELT (Inop.)</TOOLTIPID>
                     </UseTemplate>
 
-                    <!-- PA -->
-                    <UseTemplate Name="FBW_Airbus_PA_Button">
-                        <NODE_ID>PUSH_OVHD_PA</NODE_ID>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <TOOLTIPID>PA Annunciator</TOOLTIPID>
-                        <DUMMY_BUTTON/>
-                        <NO_SEQ2 />
-                    </UseTemplate>
-
-                    <!-- OVHD COCKPIT DOOR VIDEO -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_COCKPITDOORVIDEO</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ2_CODE>(L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE, Bool) !</SEQ2_CODE>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE, Bool))%{if}Turn OFF door video%{else}Turn ON door video%{end}</TOOLTIPID>
-                    </UseTemplate>
-
-                    <!-- PEDESTAL COCKPIT DOOR VIDEO-->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_DOORPANEL_VIDEO</NODE_ID>
-                        <LEFT_SINGLE_CODE>(L:PUSH_DOORPANEL_VIDEO) ! (>L:PUSH_DOORPANEL_VIDEO)</LEFT_SINGLE_CODE>
-                        <MOMENTARY/>
-                        <NO_SEQ1 />
-                        <NO_SEQ2 />
-                        <ROUND />
-                    </UseTemplate>
+                    <!-- 271VU, TAP backup option and CEB DSC-52-30-30. Power is separate from pedestal selection. -->
+                    <Component ID="A339_LOCK_OVHD_LKG" Node="LOCK_OVHD_LKG">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_LKG</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_LKG</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_LKG_GUARD, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_LKG_GUARD, Bool) ! (&gt;L:A32NX_A339_LKG_GUARD, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle backup CTL guard</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_DOOR_BKUP" Node="PUSH_OVHD_DOOR_BKUP">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_DOOR_BKUP</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_DOOR_BKUP</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_LKG_GUARD, Bool) if{ 1 (&gt;L:A32NX_A339_LKG_CTL, Bool) }</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_LKG_CTL, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Hold backup CTL</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_SWITCH_OVHD_LKG" Node="SWITCH_OVHD_LKG">
+                        <UseTemplate Name="ASOBO_GT_Switch_3States">
+                            <NODE_ID>SWITCH_OVHD_LKG</NODE_ID>
+                            <ANIM_NAME>SWITCH_OVHD_LKG</ANIM_NAME>
+                            <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
+                            <SWITCH_POSITION_VAR>A32NX_A339_LKG_MODE</SWITCH_POSITION_VAR>
+                            <ANIMTIP_0>NORM</ANIMTIP_0>
+                            <ANIMTIP_1>BK UP</ANIMTIP_1>
+                            <ANIMTIP_2>OFF</ANIMTIP_2>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_COCKPITDOORVIDEO" Node="PUSH_OVHD_COCKPITDOORVIDEO">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>PUSH_OVHD_COCKPITDOORVIDEO</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_COCKPITDOORVIDEO</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE, Bool) ! (&gt;L:A32NX_OVHD_COCKPITDOORVIDEO_TOGGLE, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle cockpit video supply</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_KNOB_CAMERA" Node="KNOB_CAMERA">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>KNOB_CAMERA</NODE_ID>
+                            <ANIM_NAME>KNOB_CAMERA</ANIM_NAME>
+                            <ANIM_CODE>(L:PUSH_DOORPANEL_VIDEO, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:PUSH_DOORPANEL_VIDEO, Bool) ! (&gt;L:PUSH_DOORPANEL_VIDEO, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>LWR ECAM - OFF or CKPT ENTRY</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_CAMERA_SELECT" Node="PUSH_CAMERA_SELECT">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_CAMERA_SELECT</NODE_ID>
+                            <ANIM_NAME>PUSH_CAMERA_SELECT</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_CAM_SEL, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_CAM_SEL, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Change camera view</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_LKG_FAULT" Node="OH_COM90_LAMP_LKG_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_LKG_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_LKG_OPEN" Node="OH_COM90_LAMP_LKG_OPEN">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_LKG_OPEN, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_VIDEO_OFF" Node="OH_COM90_LAMP_VIDEO_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_VIDEO_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
 
                     <Component ID="ADIRS">
                         <!-- ADIRS IR 1 -->
@@ -4344,156 +4394,525 @@
                     </Component>
 
                     <Component ID="Overhead_Audio_Panel">
-                        <OverrideTemplateParameters>
-                            <POTENTIOMETER>1</POTENTIOMETER>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and</EMISSIVE_CODE>
-                            <POTENTIOMETER_SEQ2>86</POTENTIOMETER_SEQ2>
-                            <SEQ2_EMISSIVE_CODE>1</SEQ2_EMISSIVE_CODE>
-                            <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        </OverrideTemplateParameters>
-
-                        <!-- OVHD RADIO VOR1 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_VOR1_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO VOR2 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_VOR2_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO MKR -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_MKR_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO ILS -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_ILS_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO MLS -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_MLS_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO ADF1 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_ADF1_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO ADF2 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_ADF2_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO INT -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_INT_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO INT -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>SWITCH_OVHD_RADIO_INT</NODE_ID>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- OVHD RADIO VOICE -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_VOICE</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO RESET -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_RESET</NODE_ID>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                            <NO_SEQ1 />
-                        </UseTemplate>
-                        <!-- OVHD RADIO PA -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_PA1_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO PA -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_PA</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- OVHD RADIO VHF1 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_VHF1_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO VHF2 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_VHF2_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO VHF3 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_VHF3_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO HF1 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_HF1_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO HF2 -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_HF2_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CAB -->
-                        <UseTemplate Name="A32NX_Audio_Panel_Volume_Dummy">
-                            <NODE_ID>PUSH_OVHD_RADIO_CAB_EMIS</NODE_ID>
-                            <AUDIO_KNOB_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</AUDIO_KNOB_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO ATT -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_ATT</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO MECH -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_MECH</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CALL -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_CALL5</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CALL -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_CALL4</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CALL -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_CALL3</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CALL -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                            <NODE_ID>PUSH_OVHD_RADIO_CALL2</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
-                        </UseTemplate>
-                        <!-- OVHD RADIO CALL -->
-                        <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
+                    <!-- ACP 3. CEB DSC-23-10-50 / 23-20-40 -->
+                    <Component ID="A339_PUSH_OVHD_RADIO_CALL1" Node="PUSH_OVHD_RADIO_CALL1">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
                             <NODE_ID>PUSH_OVHD_RADIO_CALL1</NODE_ID>
-                            <SEQ1_POWERED>(L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool)</SEQ1_POWERED>
-                            <SEQ2_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ2_POWERED>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_CALL1</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_VHF1, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_VHF1, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select VHF1 transmission</TOOLTIPID>
                         </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_CALL2" Node="PUSH_OVHD_RADIO_CALL2">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_CALL2</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_CALL2</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_VHF2, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_VHF2, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select VHF2 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_CALL3" Node="PUSH_OVHD_RADIO_CALL3">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_CALL3</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_CALL3</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_VHF3, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_VHF3, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select VHF3 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_CALL4" Node="PUSH_OVHD_RADIO_CALL4">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_CALL4</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_CALL4</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_HF1, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_HF1, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select HF1 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_CALL5" Node="PUSH_OVHD_RADIO_CALL5">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_CALL5</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_CALL5</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_HF2, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_HF2, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select HF2 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_MECH" Node="PUSH_OVHD_RADIO_MECH">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_MECH</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_MECH</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_INT, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_INT, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select INT transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_ATT" Node="PUSH_OVHD_RADIO_ATT">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_ATT</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_ATT</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_CAB, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_CAB, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select CAB transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_TX_SAT1" Node="PUSH_OVHD_RADIO_TX_SAT1">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_TX_SAT1</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_TX_SAT1</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_SAT1, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_SAT1, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select SAT1 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_TX_SAT2" Node="PUSH_OVHD_RADIO_TX_SAT2">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_TX_SAT2</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_TX_SAT2</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_SAT2, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_SAT2, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Select SAT2 transmission</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_PA" Node="PUSH_OVHD_RADIO_PA">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_PA</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_PA</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_PA, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_PA, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Hold for passenger address</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_RESET" Node="PUSH_OVHD_RADIO_RESET">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_OVHD_RADIO_RESET</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_RESET</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP_RESET_3, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP_RESET_3, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Reset SELCAL and calls</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PUSH_OVHD_RADIO_VOICE" Node="PUSH_OVHD_RADIO_VOICE">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>PUSH_OVHD_RADIO_VOICE</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_VOICE</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_ACP3_VOICE, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_ACP3_VOICE, Bool) ! (&gt;L:A32NX_A339_ACP3_VOICE, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle navigation voice filter</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_SWITCH_OVHD_RADIO_INT" Node="SWITCH_OVHD_RADIO_INT">
+                        <UseTemplate Name="ASOBO_GT_Switch_3States">
+                            <NODE_ID>SWITCH_OVHD_RADIO_INT</NODE_ID>
+                            <ANIM_NAME>SWITCH_OVHD_RADIO_INT</ANIM_NAME>
+                            <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
+                            <SWITCH_POSITION_VAR>A32NX_A339_ACP3_LEVER</SWITCH_POSITION_VAR>
+                            <CODE_POS_0>1 (&gt;L:A32NX_A339_ACP3_INT) 0 (&gt;L:A32NX_A339_ACP3_RAD)</CODE_POS_0>
+                            <CODE_POS_1>0 (&gt;L:A32NX_A339_ACP3_INT) 0 (&gt;L:A32NX_A339_ACP3_RAD)</CODE_POS_1>
+                            <CODE_POS_2>0 (&gt;L:A32NX_A339_ACP3_INT) 1 (&gt;L:A32NX_A339_ACP3_RAD)</CODE_POS_2>
+                            <STATE2_TIMER>0.3</STATE2_TIMER>
+                            <REST_STATE>1</REST_STATE>
+                            <ANIMTIP_0>INT</ANIMTIP_0>
+                            <ANIMTIP_1>OFF</ANIMTIP_1>
+                            <ANIMTIP_2>RAD</ANIMTIP_2>
+                        </UseTemplate>
+                    </Component>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_VHF1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_VHF1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_VHF1</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_VHF1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>VHF_L</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease VHF1 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase VHF1 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle VHF1 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_VHF2</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_VHF2_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_VHF2</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_VHF2</ANIM_NAME_SWITCH>
+                        <FREQ_ID>VHF_C</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease VHF2 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase VHF2 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle VHF2 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_VHF3</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_VHF3_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_VHF3</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_VHF3</ANIM_NAME_SWITCH>
+                        <FREQ_ID>VHF_R</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease VHF3 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase VHF3 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle VHF3 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_HF1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_HF1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_HF1</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_HF1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>HF1</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease HF1 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase HF1 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle HF1 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_HF2</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_HF2_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_HF2</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_HF2</ANIM_NAME_SWITCH>
+                        <FREQ_ID>HF2</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease HF2 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase HF2 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle HF2 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_INT</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_INT_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_INT</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_INT</ANIM_NAME_SWITCH>
+                        <FREQ_ID>INT</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease INT volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase INT volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle INT reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_CAB</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_CAB_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_CAB</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_CAB</ANIM_NAME_SWITCH>
+                        <FREQ_ID>CAB</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease CAB volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase CAB volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle CAB reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_ILS</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_ILS_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_ILS</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_ILS</ANIM_NAME_SWITCH>
+                        <FREQ_ID>ILS</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease ILS volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase ILS volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle ILS reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_MKR</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_MKR_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_MKR</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_MKR</ANIM_NAME_SWITCH>
+                        <FREQ_ID>MKR</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease MKR volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase MKR volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle MKR reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_VOR1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_VOR1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_VOR1</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_VOR1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>VOR1</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease VOR1 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase VOR1 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle VOR1 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_VOR2</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_VOR2_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_VOR2</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_VOR2</ANIM_NAME_SWITCH>
+                        <FREQ_ID>VOR2</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease VOR2 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase VOR2 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle VOR2 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_ADF1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_ADF1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_ADF1</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_ADF1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>ADF1</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease ADF1 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase ADF1 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle ADF1 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_ADF2</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_ADF2_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_ADF2</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_ADF2</ANIM_NAME_SWITCH>
+                        <FREQ_ID>ADF2</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease ADF2 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase ADF2 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle ADF2 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_SAT1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_SAT1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_SAT1</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_SAT1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>SAT1</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease SAT1 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase SAT1 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle SAT1 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_SAT2</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_SAT2_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_SAT2</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_SAT2</ANIM_NAME_SWITCH>
+                        <FREQ_ID>SAT2</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease SAT2 volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase SAT2 volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle SAT2 reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_AIRLINER_Audio_Volume_Knob_Template</ANIM_TEMPLATE>
+                        <ID>3</ID>
+                        <NO_BUTTON/>
+                        <SEQ1_POWERED>(L:A32NX_A339_ACP3_POWERED, Bool)</SEQ1_POWERED>
+                        <NODE_ID>PUSH_OVHD_RADIO_PA1</NODE_ID>
+                        <NODE_ID_LIGHT>PUSH_OVHD_RADIO_PA1_EMIS</NODE_ID_LIGHT>
+                        <ANIM_NAME_KNOB>KNOB_OVHD_RADIO_PA</ANIM_NAME_KNOB>
+                        <ANIM_NAME_SWITCH>PUSH_OVHD_RADIO_PA1</ANIM_NAME_SWITCH>
+                        <FREQ_ID>PA</FREQ_ID>
+                        <VOLUME_INCREMENT>0.05</VOLUME_INCREMENT>
+                        <VOLUME_INCREMENT_HARD>0.1</VOLUME_INCREMENT_HARD>
+                        <TOOLTIP_LEFT>Decrease PA volume</TOOLTIP_LEFT>
+                        <TOOLTIP_RIGHT>Increase PA volume</TOOLTIP_RIGHT>
+                        <TOOLTIP_HAND>Toggle PA reception</TOOLTIP_HAND>
+                    </UseTemplate>
+                    <Component ID="A339_OH_COM90_LAMP_TX_VHF1" Node="OH_COM90_LAMP_TX_VHF1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_VHF1, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_VHF1" Node="OH_COM90_LAMP_CALL_VHF1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_VHF1_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_VHF2" Node="OH_COM90_LAMP_TX_VHF2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_VHF2, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_VHF2" Node="OH_COM90_LAMP_CALL_VHF2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_VHF2_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_VHF3" Node="OH_COM90_LAMP_TX_VHF3">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_VHF3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_VHF3" Node="OH_COM90_LAMP_CALL_VHF3">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_VHF3_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_HF1" Node="OH_COM90_LAMP_TX_HF1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_HF1, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_HF1" Node="OH_COM90_LAMP_CALL_HF1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_HF1_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_HF2" Node="OH_COM90_LAMP_TX_HF2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_HF2, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_HF2" Node="OH_COM90_LAMP_CALL_HF2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_HF2_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_INT" Node="OH_COM90_LAMP_TX_INT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_INT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_INT" Node="OH_COM90_LAMP_CALL_INT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_INT_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_CAB" Node="OH_COM90_LAMP_TX_CAB">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_CAB, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_CAB" Node="OH_COM90_LAMP_CALL_CAB">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_CAB_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_SAT1" Node="OH_COM90_LAMP_TX_SAT1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_SAT1, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_SAT1" Node="OH_COM90_LAMP_CALL_SAT1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_SAT1_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_SAT2" Node="OH_COM90_LAMP_TX_SAT2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_SAT2, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_CALL_SAT2" Node="OH_COM90_LAMP_CALL_SAT2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CALL_SAT2_ACP3, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_TX_PA" Node="OH_COM90_LAMP_TX_PA">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_TX_PA, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_COM90_LAMP_VOICE" Node="OH_COM90_LAMP_VOICE">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_VOICE, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_ACP3_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
                     </Component>
                 </Component>
 
@@ -5965,8 +6384,47 @@
                 <NO_HIGHLIGHT_NODE_ID>@StopLockHighlight</NO_HIGHLIGHT_NODE_ID>
             </DefaultTemplateParameters>
             <Component ID="Updater">
-                <UseTemplate Name="FBW_AIRLINER_Audio_Panel_Updater">
-                </UseTemplate>
+                <Update Frequency="15">
+                        (L:A32NX_AUDIO_SWITCHING_KNOB, Number) 0 != (L:A32NX_A339_ACP1_FAIL, Bool) ! and sp0
+                        (L:A32NX_AUDIO_SWITCHING_KNOB, Number) 2 != (L:A32NX_A339_ACP2_FAIL, Bool) ! and sp1
+                        (L:XMLVAR_COM_1_VHF_L_Switch_Down, Bool) l0 and sp2
+                        (L:XMLVAR_COM_2_VHF_L_Switch_Down, Bool) l1 and sp3
+                        (L:A32NX_A339_ACP3_MIX, Number) 1 &amp; 0 != sp4
+                        l2 l3 or l4 or sp5
+                        l5 (I:A339_RX1, Bool) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l5 (&gt;K:COM1_RECEIVE_SELECT) l5 (&gt;I:A339_RX1, Bool)
+                        }
+                        l2 (L:XMLVAR_COM_1_Volume_VHF_L, Number) * l3 (L:XMLVAR_COM_2_Volume_VHF_L, Number) * max
+                        l4 (L:XMLVAR_COM_3_Volume_VHF_L, Number) * max 100 * near sp6
+                        l6 (I:A339_VOL1, Number) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l6 (&gt;K:COM1_VOLUME_SET) l6 (&gt;I:A339_VOL1, Number)
+                        }
+                        (L:XMLVAR_COM_1_VHF_C_Switch_Down, Bool) l0 and sp2
+                        (L:XMLVAR_COM_2_VHF_C_Switch_Down, Bool) l1 and sp3
+                        (L:A32NX_A339_ACP3_MIX, Number) 2 &amp; 0 != sp4
+                        l2 l3 or l4 or sp5
+                        l5 (I:A339_RX2, Bool) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l5 (&gt;K:COM2_RECEIVE_SELECT) l5 (&gt;I:A339_RX2, Bool)
+                        }
+                        l2 (L:XMLVAR_COM_1_Volume_VHF_C, Number) * l3 (L:XMLVAR_COM_2_Volume_VHF_C, Number) * max
+                        l4 (L:XMLVAR_COM_3_Volume_VHF_C, Number) * max 100 * near sp6
+                        l6 (I:A339_VOL2, Number) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l6 (&gt;K:COM2_VOLUME_SET) l6 (&gt;I:A339_VOL2, Number)
+                        }
+                        (L:XMLVAR_COM_1_VHF_R_Switch_Down, Bool) l0 and sp2
+                        (L:XMLVAR_COM_2_VHF_R_Switch_Down, Bool) l1 and sp3
+                        (L:A32NX_A339_ACP3_MIX, Number) 4 &amp; 0 != sp4
+                        l2 l3 or l4 or sp5
+                        l5 (I:A339_RX3, Bool) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l5 (&gt;K:COM3_RECEIVE_SELECT) l5 (&gt;I:A339_RX3, Bool)
+                        }
+                        l2 (L:XMLVAR_COM_1_Volume_VHF_R, Number) * l3 (L:XMLVAR_COM_2_Volume_VHF_R, Number) * max
+                        l4 (L:XMLVAR_COM_3_Volume_VHF_R, Number) * max 100 * near sp6
+                        l6 (I:A339_VOL3, Number) != (I:XMLVAR_COM_UpdateReceivers) or if{
+                            l6 (&gt;K:COM3_VOLUME_SET) l6 (&gt;I:A339_VOL3, Number)
+                        }
+                        0 (&gt;I:XMLVAR_COM_UpdateReceivers)
+                    </Update>
             </Component>
             <!-- RMP 1 is powered by AC/DC ESS (via ESS TR for AC) -->
             <!-- For each ACP, VHF1 is powered with ESS (emergency circuit), VHF2 with AC/DC 2 and VHF3 with AC/DC 3 (via corresponding TR for AC) -->
@@ -6088,11 +6546,21 @@
                         <HOLD_SIMVAR>L:A32NX_A339_ACP_RESET_L</HOLD_SIMVAR>
                         <TOOLTIPID>Reset incoming calls</TOOLTIPID>
                     </UseTemplate>
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                        <NODE_ID>PUSH_AUDIOL_PA</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
-                        <SEQ2_POWERED>0</SEQ2_POWERED>
-                    </UseTemplate>
+                    <Component ID="A339_PUSH_AUDIOL_PA" Node="PUSH_AUDIOL_PA">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_AUDIOL_PA</NODE_ID>
+                            <ANIM_NAME>PUSH_AUDIOL_PA</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_PA_L, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_PA_L, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Hold for passenger address</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PA_L_LAMP" Node="PUSH_AUDIOL_PA_SEQ1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_PA_L, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOL_ATT</NODE_ID>
                         <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_ATT, Bool)</SEQ1_EMISSIVE_CODE>
@@ -6245,11 +6713,21 @@
                         <HOLD_SIMVAR>L:A32NX_A339_ACP_RESET_R</HOLD_SIMVAR>
                         <TOOLTIPID>Reset incoming calls</TOOLTIPID>
                     </UseTemplate>
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                        <NODE_ID>PUSH_AUDIOR_PA</NODE_ID>
-                        <SEQ1_POWERED>0</SEQ1_POWERED>
-                        <SEQ2_POWERED>0</SEQ2_POWERED>
-                    </UseTemplate>
+                    <Component ID="A339_PUSH_AUDIOR_PA" Node="PUSH_AUDIOR_PA">
+                        <UseTemplate Name="ASOBO_GT_Push_Button_Held">
+                            <NODE_ID>PUSH_AUDIOR_PA</NODE_ID>
+                            <ANIM_NAME>PUSH_AUDIOR_PA</ANIM_NAME>
+                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_PA_R, Bool)</LEFT_SINGLE_CODE>
+                            <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_PA_R, Bool)</LEFT_LEAVE_CODE>
+                            <TOOLTIPID>Hold for passenger address</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_PA_R_LAMP" Node="PUSH_AUDIOR_PA_SEQ1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_PA_R, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
                     <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
                         <NODE_ID>PUSH_AUDIOR_ATT</NODE_ID>
                         <SEQ1_EMISSIVE_CODE>(L:A32NX_A339_ACP_ATT, Bool)</SEQ1_EMISSIVE_CODE>
@@ -6516,7 +6994,7 @@
                     <ANIM_TEMPLATE>A32NX_AIRBUS_DATA_SWITCHING_TEMPLATE</ANIM_TEMPLATE>
                     <ID>4</ID>
                     <TYPE>AUDIO</TYPE>
-                    <TIP_TEXT>AUDIO (INOP)</TIP_TEXT>
+                    <TIP_TEXT>AUDIO</TIP_TEXT>
                 </UseTemplate>
             </Component>
             <Component ID="ECAM_Switching_Panel">
@@ -6685,7 +7163,16 @@
             <!-- COCKPIT DOOR -->
             <UseTemplate Name="FBW_Anim_Interactions">
                 <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                <ANIM_TEMPLATE>A32NX_SWITCH_DOORPANEL_LOCK</ANIM_TEMPLATE>
+                <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                <WWISE_EVENT>clds</WWISE_EVENT>
+                <CODE_POS_0>(L:A32NX_A339_LKG_NORMAL, Bool) if{ 0 (&gt;L:A32NX_COCKPIT_DOOR_LOCKED) }</CODE_POS_0>
+                <CODE_POS_2>(L:A32NX_A339_LKG_NORMAL, Bool) if{ 1 (&gt;L:A32NX_COCKPIT_DOOR_LOCKED) }</CODE_POS_2>
+                <STATE_MAX_TIMER>0.3</STATE_MAX_TIMER>
+                <STATE0_TIMER>0.3</STATE0_TIMER>
+                <STATE2_TIMER>0.3</STATE2_TIMER>
+                <REST_STATE>1</REST_STATE>
+                <MOMENTARY_SWITCH/>
                 <NODE_ID>SWITCH_DOORPANEL_LOCK</NODE_ID>
                 <ANIM_NAME>SWITCH_DOORPANEL_LOCK</ANIM_NAME>
                 <INVERT_ANIM>1</INVERT_ANIM>
@@ -6951,81 +7438,6 @@
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>HANDLE_RIGHT</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VOR1</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VOR2</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_MKR</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_ILS</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_MLS</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_ADF1</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_ADF2</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>SWITCH_OVHD_RADIO_INT</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VOICE</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_RESET</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_PA1</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_PA</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VHF1</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VHF2</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_VHF3</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_HF1</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_HF2</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CAB</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_ATT</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_MECH</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CALL5</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CALL4</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CALL3</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CALL2</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_RADIO_CALL1</NODE_ID>
             </UseTemplate>
             <!--            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">-->
             <!--                <NODE_ID>KNOB_OVHD_READINGLTR</NODE_ID>-->
