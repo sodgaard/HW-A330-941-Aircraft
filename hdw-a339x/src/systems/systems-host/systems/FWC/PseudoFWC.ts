@@ -2702,7 +2702,9 @@ export class PseudoFWC {
       : (dmcRightSelectedIrDiscreteWord.value >> 25) & 0x7;
     const leftNavMode = leftAlignTime === 0 && !dmcLeftSelectedIrDiscreteWord.isInvalid();
     const rightNavMode = rightAlignTime === 0 && !dmcRightSelectedIrDiscreteWord.isInvalid();
-    this.alignTime = Math.max(leftAlignTime, rightAlignTime);
+    // The DMC field saturates at 7 and can omit the unselected IR3.
+    const secondsLeft = SimVar.GetSimVarValue('L:A32NX_ADIRS_REMAINING_IR_ALIGNMENT_TIME', 'seconds');
+    this.alignTime = secondsLeft > 0 ? Math.min(17, Math.ceil(secondsLeft / 60)) : Math.max(leftAlignTime, rightAlignTime);
     this.navMode = this.alignTime === 0 && (leftNavMode || rightNavMode);
     const irs1InAlign = this.sdac00401Word.bitValue(26);
     const irs2InAlign = this.sdac00410Word.bitValue(26);
@@ -2728,7 +2730,7 @@ export class PseudoFWC {
       (this.oneIrsInAlign || leftInAlignSubmode || rightInAlignSubmode) &&
         (flightPhase === 1 || flightPhase === 2) &&
         !configMemoComputed &&
-        ((this.alignTime >= 1 && this.alignTime <= 3) || this.navMode || this.oneIrsInAlign),
+        this.alignTime <= 3 && (this.alignTime >= 1 || this.navMode || this.oneIrsInAlign),
     );
 
     /* 22 - AUTOFLIGHT */
@@ -3988,8 +3990,12 @@ export class PseudoFWC {
     this.turbDampOff.set(fctl.off);
     const leftPanel = this.leftOverhead.update(deltaTime / 1000);
     this.terrStandby.set(leftPanel.standby);
+    // Mask bits represent failed, selected channels, never the transient lamp check.
+    const adrFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_ADR_FAULT_MASK', 'number');
+    const irFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_IR_FAULT_MASK', 'number');
     this.systemWarnings.forEach((value, key) =>
-      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key)),
+      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
+        key === 'ADR_' + adrFaults || key === 'IR_' + irFaults),
     );
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
@@ -5259,6 +5265,20 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    3498801: this.systemMessage('ADR_1', '349880101', 2, EcamSysPage.NONE),
+    3498802: this.systemMessage('ADR_2', '349880201', 2, EcamSysPage.NONE),
+    3498803: this.systemMessage('ADR_3', '349880301', 2, EcamSysPage.NONE),
+    3498804: this.systemMessage('ADR_4', '349880401', 2, EcamSysPage.NONE),
+    3498805: this.systemMessage('ADR_5', '349880501', 2, EcamSysPage.NONE),
+    3498806: this.systemMessage('ADR_6', '349880601', 2, EcamSysPage.NONE),
+    3498807: this.systemMessage('ADR_7', '349880701', 2, EcamSysPage.NONE),
+    3498811: this.systemMessage('IR_1', '349881101', 2, EcamSysPage.NONE),
+    3498812: this.systemMessage('IR_2', '349881201', 2, EcamSysPage.NONE),
+    3498813: this.systemMessage('IR_3', '349881301', 2, EcamSysPage.NONE),
+    3498814: this.systemMessage('IR_4', '349881401', 2, EcamSysPage.NONE),
+    3498815: this.systemMessage('IR_5', '349881501', 2, EcamSysPage.NONE),
+    3498816: this.systemMessage('IR_6', '349881601', 2, EcamSysPage.NONE),
+    3498817: this.systemMessage('IR_7', '349881701', 2, EcamSysPage.NONE),
     3498601: this.systemMessage('GPWS_SYS', '349860101', 2, EcamSysPage.NONE),
     3498602: this.systemMessage('GPWS_TERR', '349860201', 2, EcamSysPage.NONE),
     2498601: this.systemMessage('EMER_GEN', '249860101', 2, EcamSysPage.ELECAC),
@@ -6489,6 +6509,10 @@ export class PseudoFWC {
         const greenFlashing = this.irAlignProblem && !this.engine1Or2Running;
 
         switch (true) {
+          case this.alignTime > 7: {
+            const style = amberSteady ? 3 : greenFlashing ? 2 : 1;
+            return '0000030' + (12 + 3 * (this.alignTime - 8) + style);
+          }
           case greenSteady && this.alignTime === 7:
             return '000003001';
           case greenFlashing && this.alignTime === 7:

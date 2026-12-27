@@ -1,25 +1,25 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/40511dd14c12648bd6ea46c5869c6fe2a9103099)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/357964d934ba68a1a49eeef6d63b35301d165f29)
 
 ## Overhead panel register
 
 | Column | Positions | A339 | Mixed | A32X | Replace | Void | Shared |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 9 | 0 | 4 | 3 | 1 | 3 |
+| [Left · L01–L20](#left-column) | 20 | 10 | 0 | 3 | 3 | 1 | 3 |
 | [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
 | [Right · R01–R19](#right-column) | 19 | 8 | 0 | 2 | 7 | 0 | 2 |
-| **All positions** | 52 | 29 | 0 | 6 | 10 | 1 | 6 |
+| **All positions** | 52 | 30 | 0 | 5 | 10 | 1 | 6 |
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [40511dd1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/40511dd14c12648bd6ea46c5869c6fe2a9103099)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [357964d9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/357964d934ba68a1a49eeef6d63b35301d165f29)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 6 inherited positions awaiting rework. The render shows 4 markers on the left, 0 in the centre and 2 on the right. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
+Yellow **A32X** stickers mark the 5 inherited positions awaiting rework. The render shows 3 markers on the left, 0 in the centre and 2 on the right. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
@@ -38,7 +38,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | L07 | Evacuation | A339 | Cockpit and cabin authority, flashing EVAC, cabin tone demand and cockpit horn. | CAPT, cabin authority, horn timing and reset checked at D1. Check physical clicks, sound and cabin equipment. |
 | L08 | Flight controls left | A339 | TURB DAMP selection, eligibility and fault latch. PRIM 1 and SEC 1 switch existing FBW channels. | EDDF D1 power-up, OFF, reset, memo and injected damping fault passed. Verify airborne damping and hydraulic reconfiguration. |
 | L09 | Forward spare left | Replace | Restore the inner-tank split and left flight-control stack ahead of ADIRS. | Use with L07–L10. TAP shows no standalone spare here. |
-| L10 | ADIRS · 221VU | A32X | Inherited | Scale arcs re-centred. Check all IR selectors and ADR and IR pushbuttons. |
+| L10 | ADIRS · 221VU | A339 | Three selectors, separate IR and ADR isolation, backup indication, ATT heading and NAV cautions. | [EDDF checks](#l10-adirs). Verify airborne switching, exact supply routing and external warning audio. |
 | L11 | PA and door video | A32X | Inherited | Locate PA, door backup and video controls. |
 | L12 | Upper filler left | Replace | Relocate the ELT above the cockpit door backup and video controls. | Align L11 and L18 to the TAP order. No second ELT. |
 | L13 | Aft spare left | Void | Two blanking plates between ELT and the left reset panel in the TAP fit. | Keep blank. The plate seam is a cosmetic detail. |
@@ -117,6 +117,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 | Area | Implemented on this branch | Verification still needed |
 | --- | --- | --- |
+| [ADIRS](#l10-adirs) | 221VU, fast realignment, IR and ADR isolation, ON BAT, NAV alerts and IRS MONITOR heading input. | In-flight validation and effectivity-specific electrical diagrams. |
 | [L05–L07](#gpws-emergency-electrical-and-evacuation) | GPWS inputs, emergency generation, landing recovery, evacuation and Korry lighting. | Check the complete airborne sequence and cabin audio. |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
@@ -132,6 +133,28 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### L10 ADIRS
+
+[Aircraft f52fce8b](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/f52fce8ba1aa3b580e38242be9005d773de1c438) · MSFS 2024, EDDF D1.
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) covers alignment in DSC-22_20-20-40 and the controls and indications in DSC-34-10-10-20. The [TAP A330-941 photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) shows IR and ADR 1–3–2, the central ON BAT annunciator and the 221VU marking. The model retains these positions.
+
+The simulator models normal AC supply and DC backup. Bus assignments and the five-minute limit on unit 2 are provisional pending aircraft-specific wiring data. The ground warning drives a signal only. There is no new external horn audio or service-bay light mesh. Airborne NAV lockout, emergency supply duration, physical switch hitboxes and multi-failure procedure priorities need separate checks.
+
+At EDDF D1 only IR1 was selected during a 53 s battery check. The [ON BAT annunciator](Adirs88-Backup.jpg) and ground warning cleared with all selectors OFF. Selecting NAV 1, 2 and 3 sequentially on external power gave a 6.5 s combined lamp check with no ground warning. The [ECAM countdown](Adirs88-Align.jpg) continued on APU power. Both AIR DATA on CAPT 3 and ATT HDG on F/O 3 produced [ADIRS SWTG](Adirs88-Switching.jpg), which cleared in NORM. The [IRS MONITOR](Adirs88-Monitor.jpg) showed all three units aligning. [Normal night lighting](Adirs88-Rims.jpg) and [ANN TEST](Adirs88-LampTest.jpg) distinguish the six outlines from the independent legends.
+
+In MSFS 2024 at normal speed the three IRs aligned in about 467 s each. The countdown stepped from 8 to 1 minute and cleared when [navigation became available](Adirs88-Aligned.jpg). A 2.1 s OFF–NAV cycle produced a [fast realignment](Adirs88-Fast.jpg) in 30.01 s with zero ON BAT samples. GPWS FAULT appeared for about 20 s during the cycle as air data went invalid and reinitialised. Its real-world inhibition timing remains unverified.
+
+| Ground test | Observed result |
+| --- | --- |
+| [IR2 loss](Adirs88-Ir2.jpg) | The first officer lost the map while ADR2 continued to supply altitude. [F/O on 3](Adirs88-Transfer.jpg) restored the map with the IR2 caution still present. |
+| [ADR1 and ADR3 loss with IR2 failed](Adirs88-Dual.jpg) | One combined ADR caution appeared alongside the IR2 caution. IR1 and IR3 position stayed valid. [Three FAULT lights](Adirs88-Failures.jpg) changed to [three OFF legends](Adirs88-Isolated.jpg) on isolation. [All six OFF](Adirs88-Off.jpg) suppressed air and inertial data. |
+| Recoverable IR3 failure | The IR3 fault lamp flashed. [ATT alignment](Adirs88-AttAlign.jpg) took about 28 s. Heading was unavailable until a 124° entry through the live SimBridge MCDU. The IR3 heading word became valid at 124° while position remained unavailable. |
+
+The initial IRS MONITOR prompt overlapped its action label. The [display-only correction](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/357964d934ba68a1a49eeef6d63b35301d165f29) separates heading readback from the key label.
+
+The Frankfurt D1 retest on [357964d9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/357964d934ba68a1a49eeef6d63b35301d165f29) started cold and dark. With IR3 in ATT the [empty heading field](Adirs89-Prompt.jpg) stayed clear of HDG SET. Entering 270 via the live SimBridge MCDU at 3R produced [270° on the cockpit display](Adirs89-Heading.jpg). IR3 reported 270.0° with valid attitude and invalid position. All three retest checks passed. The full 17-check run was on f52fce8b.
 
 ### GPWS, emergency electrical and evacuation
 
