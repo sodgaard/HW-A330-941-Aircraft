@@ -10,7 +10,6 @@ pub(super) struct Channel {
     adr_id: VariableIdentifier,
     heading_id: VariableIdentifier,
     pub heading: Option<Angle>,
-
     pub powered: bool,
     pub battery: bool,
     pub lost_nav: bool,
@@ -31,7 +30,6 @@ impl Channel {
             adr_id: id("ADR_FAILURE"),
             heading_id: id("SET_HDG"),
             heading: None,
-
             powered: true,
             battery: false,
             lost_nav: false,
@@ -100,7 +98,7 @@ impl AirDataInertialReferenceSystemOverheadPanel {
         self.ground = context.is_on_ground();
     }
 
-    fn ir_mode(&self, n: usize) -> Mode {
+    pub(super) fn ir_mode(&self, n: usize) -> Mode {
         let ch = &self.channels[n - 1];
         let mode = self.mode_of(n);
         if !self.ir[n - 1].is_on() || ch.ir_fault(mode) || (ch.lost_nav && mode == Mode::Navigation) {
