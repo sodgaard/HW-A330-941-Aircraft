@@ -3993,12 +3993,12 @@ export class PseudoFWC {
     // Mask bits represent failed, selected channels, never the transient lamp check.
     const adrFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_ADR_FAULT_MASK', 'number');
     const irFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_IR_FAULT_MASK', 'number');
-    this.systemWarnings.forEach((value, key) =>
-      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
-        key === 'ADR_' + adrFaults || key === 'IR_' + irFaults),
-    );
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
+    );
+    this.systemWarnings.forEach((value, key) =>
+      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
+        key === 'ADR_' + adrFaults || key === 'IR_' + irFaults || key === 'EMITTING_' + equipment.emitting),
     );
     this.passengerOxyMemo.set(equipment.oxygen);
     this.cvrFault.set(equipment.cvr);
@@ -5265,6 +5265,11 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    2399001: this.systemMessage('EMITTING_1', '239900101', 2, EcamSysPage.NONE),
+    2399002: this.systemMessage('EMITTING_2', '239900201', 2, EcamSysPage.NONE),
+    2399003: this.systemMessage('EMITTING_3', '239900301', 2, EcamSysPage.NONE),
+    2399004: this.systemMessage('EMITTING_4', '239900401', 2, EcamSysPage.NONE),
+    2399005: this.systemMessage('EMITTING_5', '239900501', 2, EcamSysPage.NONE),
     3498801: this.systemMessage('ADR_1', '349880101', 2, EcamSysPage.NONE),
     3498802: this.systemMessage('ADR_2', '349880201', 2, EcamSysPage.NONE),
     3498803: this.systemMessage('ADR_3', '349880301', 2, EcamSysPage.NONE),
