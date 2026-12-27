@@ -4458,19 +4458,19 @@
                             <TOOLTIPID>Select CAB transmission</TOOLTIPID>
                         </UseTemplate>
                     </Component>
-                    <Component ID="A339_PUSH_OVHD_RADIO_SAT1" Node="PUSH_OVHD_RADIO_SAT1">
+                    <Component ID="A339_PUSH_OVHD_RADIO_TX_SAT1" Node="PUSH_OVHD_RADIO_TX_SAT1">
                         <UseTemplate Name="ASOBO_GT_Push_Button_Held">
-                            <NODE_ID>PUSH_OVHD_RADIO_SAT1</NODE_ID>
-                            <ANIM_NAME>PUSH_OVHD_RADIO_SAT1</ANIM_NAME>
+                            <NODE_ID>PUSH_OVHD_RADIO_TX_SAT1</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_TX_SAT1</ANIM_NAME>
                             <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_SAT1, Bool)</LEFT_SINGLE_CODE>
                             <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_SAT1, Bool)</LEFT_LEAVE_CODE>
                             <TOOLTIPID>Select SAT1 transmission</TOOLTIPID>
                         </UseTemplate>
                     </Component>
-                    <Component ID="A339_PUSH_OVHD_RADIO_SAT2" Node="PUSH_OVHD_RADIO_SAT2">
+                    <Component ID="A339_PUSH_OVHD_RADIO_TX_SAT2" Node="PUSH_OVHD_RADIO_TX_SAT2">
                         <UseTemplate Name="ASOBO_GT_Push_Button_Held">
-                            <NODE_ID>PUSH_OVHD_RADIO_SAT2</NODE_ID>
-                            <ANIM_NAME>PUSH_OVHD_RADIO_SAT2</ANIM_NAME>
+                            <NODE_ID>PUSH_OVHD_RADIO_TX_SAT2</NODE_ID>
+                            <ANIM_NAME>PUSH_OVHD_RADIO_TX_SAT2</ANIM_NAME>
                             <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_ACP3_KEY_SAT2, Bool)</LEFT_SINGLE_CODE>
                             <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_ACP3_KEY_SAT2, Bool)</LEFT_LEAVE_CODE>
                             <TOOLTIPID>Select SAT2 transmission</TOOLTIPID>
