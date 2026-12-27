@@ -3,7 +3,7 @@
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { CDUIRSStatus } from './A320_Neo_CDU_IRSStatus';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
-import { Arinc429Register, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
+import { Arinc429Register, Arinc429Word, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
 import { SimVarValueType } from '@microsoft/msfs-sdk';
 
 export class CDUIRSMonitor {
@@ -24,6 +24,14 @@ export class CDUIRSMonitor {
     const att = [this.ir1MaintenanceWord, this.ir2MaintenanceWord, this.ir3MaintenanceWord]
       .map((word) => word.bitValueOr(2, false));
     const hdg = (i: number) => att[i] ? 'HDG SET>[color]cyan' : '';
+    // Keep the 3R action clear of the left-hand status on a 24-column CDU.
+    const status = (i: number, word: Arinc429Register) => {
+      if (!att[i]) {
+        return this.getAdiruStatusMessage(word);
+      }
+      const heading = Arinc429Word.fromSimVarValue('L:A32NX_ADIRS_IR_' + (i + 1) + '_HEADING');
+      return heading.isNormalOperation() ? String(Math.round(heading.value) % 360).padStart(3, '0') + '°' : '---°';
+    };
     att.forEach((enabled, index) => {
       if (!enabled) {
         return;
@@ -39,11 +47,11 @@ export class CDUIRSMonitor {
     mcdu.setTemplate([
       ['IRS MONITOR'],
       [''],
-      [`<IRS1\xa0{small}{green}${this.getAdiruStatusMessage(this.ir1MaintenanceWord)}{end}`, hdg(0)],
+      [`<IRS1\xa0{small}{green}${status(0, this.ir1MaintenanceWord)}{end}`, hdg(0)],
       [`\xa0${this.getAdiruStateMessage(this.ir1MaintenanceWord)}[color]green`],
-      [`<IRS2\xa0{small}{green}${this.getAdiruStatusMessage(this.ir2MaintenanceWord)}{end}`, hdg(1)],
+      [`<IRS2\xa0{small}{green}${status(1, this.ir2MaintenanceWord)}{end}`, hdg(1)],
       [`\xa0${this.getAdiruStateMessage(this.ir2MaintenanceWord)}[color]green`],
-      [`<IRS3\xa0{small}{green}${this.getAdiruStatusMessage(this.ir3MaintenanceWord)}{end}`, hdg(2)],
+      [`<IRS3\xa0{small}{green}${status(2, this.ir3MaintenanceWord)}{end}`, hdg(2)],
       [`\xa0${this.getAdiruStateMessage(this.ir3MaintenanceWord)}[color]green`],
     ]);
     mcdu.leftInputDelay[0] = () => {
@@ -89,10 +97,6 @@ export class CDUIRSMonitor {
     }
     if (irMaintenanceWord.bitValueOr(13, false)) {
       return 'EXCESS MOTION';
-    }
-
-    if (irMaintenanceWord.bitValueOr(4, false)) {
-      return 'ENTER HEADING';
     }
 
     return '';
