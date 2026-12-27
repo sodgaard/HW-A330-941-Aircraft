@@ -1,10 +1,10 @@
 // A330-941 CEB DSC-23-10-40, 23-20-20/30, 31-60 and 35-20/30.
 // The FWC schedules the update. Controls and receiving stations use independent
 // inputs so a call or lamp test cannot write a pressure, a fault or a reply.
-const read = (name: string) => SimVar.GetSimVarValue('L:' + name, 'number');
-const on = (name: string) => !!read(name);
-const input = (name: string) => on('A32NX_A339_' + name);
-const stations = ['FLT_REST', 'CAB_REST', 'PURS', 'FWD', 'MID', 'EXIT', 'AFT', 'ALL'];
+const readCabinValue = (name: string) => SimVar.GetSimVarValue('L:' + name, 'number');
+const cabinSwitch = (name: string) => !!readCabinValue(name);
+const equipmentInput = (name: string) => cabinSwitch('A32NX_A339_' + name);
+const cabinStations = ['FLT_REST', 'CAB_REST', 'PURS', 'FWD', 'MID', 'EXIT', 'AFT', 'ALL'];
 
 export class CabinEquipment {
   private readonly last = new Map<string, number>();
@@ -49,22 +49,22 @@ export class CabinEquipment {
   update(dt: number, phase: number, altitude: number, cpc1: number, cpc2: number) {
     const ground = !!SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
     // Provisional bus assignments pending the aircraft wiring manual.
-    const dc = on('A32NX_ELEC_DC_ESS_BUS_IS_POWERED');
-    const ac = on('A32NX_ELEC_AC_1_BUS_IS_POWERED');
+    const dc = cabinSwitch('A32NX_ELEC_DC_ESS_BUS_IS_POWERED');
+    const ac = cabinSwitch('A32NX_ELEC_AC_1_BUS_IS_POWERED');
     this.calls(dt, dc, phase);
     const cvr = this.recorder(dt, ac, ground);
     const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);
-    return { cvr, dfdr: ac && input('DFDR_FAIL'), oxygen };
+    return { cvr, dfdr: ac && equipmentInput('DFDR_FAIL'), oxygen };
   }
 
   private calls(dt: number, power: boolean, phase: number) {
-    const reset = !power || input('HANDSET_RESET');
-    const acpReset = input('ACP_RESET_L') || input('ACP_RESET_R');
-    const incoming = !reset && input('EMER_IN');
-    const outgoing = !reset && on('A32NX_CALLS_EMER_ON');
+    const reset = !power || equipmentInput('HANDSET_RESET');
+    const acpReset = equipmentInput('ACP_RESET_L') || equipmentInput('ACP_RESET_R');
+    const incoming = !reset && equipmentInput('EMER_IN');
+    const outgoing = !reset && cabinSwitch('A32NX_CALLS_EMER_ON');
     const priority = outgoing || incoming;
-    const cabin = !reset && input('CAB_CALL_IN');
-    const ground = !reset && input('MECH_IN');
+    const cabin = !reset && equipmentInput('CAB_CALL_IN');
+    const ground = !reset && equipmentInput('MECH_IN');
     const fromCabin = this.rising('att', cabin);
     const fromGround = this.rising('mech', ground);
     const fromEmergency = this.rising('priority', incoming);
@@ -85,8 +85,8 @@ export class CabinEquipment {
       this.mech = this.att = this.buzz = 0;
     }
     if (reset) {
-      if (on('A32NX_CALLS_EMER_ON')) SimVar.SetSimVarValue('L:A32NX_CALLS_EMER_ON', 'bool', 0);
-      if (input('EMER_IN')) SimVar.SetSimVarValue('L:A32NX_A339_EMER_IN', 'bool', 0);
+      if (cabinSwitch('A32NX_CALLS_EMER_ON')) SimVar.SetSimVarValue('L:A32NX_CALLS_EMER_ON', 'bool', 0);
+      if (equipmentInput('EMER_IN')) SimVar.SetSimVarValue('L:A32NX_A339_EMER_IN', 'bool', 0);
       this.chime = this.destination = 0;
     }
     if (priority !== this.emergency) {
@@ -94,22 +94,22 @@ export class CabinEquipment {
       this.chime = 0;
       this.emergency = priority;
     }
-    const horn = power && on('PUSH_OVHD_CALLS_MECH');
-    if (!power || input('HORN_RESET')) this.groundLight = false;
+    const horn = power && cabinSwitch('PUSH_OVHD_CALLS_MECH');
+    if (!power || equipmentInput('HORN_RESET')) this.groundLight = false;
     else if (horn) this.groundLight = true;
-    this.write('A339_GROUND_CALL', horn && !input('HORN_RESET'));
+    this.write('A339_GROUND_CALL', horn && !equipmentInput('HORN_RESET'));
     this.write('A339_EXT_COCKPIT_CALL', this.groundLight);
-    stations.forEach((station, i) => {
-      const pressed = this.rising(station, on('PUSH_OVHD_CALLS_' + station));
-      if (!reset && !priority && pressed && (i > 1 || !input(station + '_ABSENT'))) {
+    cabinStations.forEach((station, i) => {
+      const pressed = this.rising(station, cabinSwitch('PUSH_OVHD_CALLS_' + station));
+      if (!reset && !priority && pressed && (i > 1 || !equipmentInput(station + '_ABSENT'))) {
         this.destination = this.chimeStation = i + 1;
         this.chime = 0.35;
         // Preserve the existing simulator's cabin-ready shortcut for the original three stations.
         if ([4, 7, 8].includes(this.destination)) SimVar.SetSimVarValue('L:A32NX_CABIN_READY', 'bool', 1);
       }
     });
-    stations.slice(0, 7).forEach((station, i) => {
-      const fitted = i > 1 || !input(station + '_ABSENT');
+    cabinStations.slice(0, 7).forEach((station, i) => {
+      const fitted = i > 1 || !equipmentInput(station + '_ABSENT');
       this.write('A339_CALL_' + station, fitted && (this.destination === i + 1 || this.destination >= 8));
     });
     this.write('A339_CALL_PRIORITY', priority);
@@ -132,11 +132,11 @@ export class CabinEquipment {
     else this.elapsed = Math.max(0, this.elapsed - dt);
     this.previousPower = power;
     this.previousEngine = engine;
-    const manual = on('A32NX_RCDR_GROUND_CONTROL_ON');
+    const manual = cabinSwitch('A32NX_RCDR_GROUND_CONTROL_ON');
     if (manual && (!power || engine || !ground)) SimVar.SetSimVarValue('L:A32NX_RCDR_GROUND_CONTROL_ON', 'bool', 0);
     const active = power && (manual || this.elapsed > 0 || engine || !ground);
-    const fail = input('CVR_FAIL');
-    const test = active && on('A32NX_RCDR_TEST');
+    const fail = equipmentInput('CVR_FAIL');
+    const test = active && cabinSwitch('A32NX_RCDR_TEST');
     if (!active) {
       this.testFault = false;
       this.testTime = 0;
@@ -144,60 +144,60 @@ export class CabinEquipment {
       this.testTime = 5;
     } else if (this.testTime > 0) {
       this.testTime = Math.max(0, this.testTime - dt);
-      if (!this.testTime) this.testFault = fail || input('CVR_TEST_FAIL');
+      if (!this.testTime) this.testFault = fail || equipmentInput('CVR_TEST_FAIL');
     }
-    const erase = active && !fail && ground && on('A32NX_PARK_BRAKE_LEVER_POS') &&
-      on('A32NX_RCDR_ERASE');
+    const erase = active && !fail && ground && cabinSwitch('A32NX_PARK_BRAKE_LEVER_POS') &&
+      cabinSwitch('A32NX_RCDR_ERASE');
     this.eraseTime = erase ? Math.min(2, this.eraseTime + dt) : 0;
     // Simulate only the CVR control state. Never capture audio or touch flight logs.
     this.write('A339_CVR_ERASE_COMPLETE', this.eraseTime >= 2);
-    this.write('A339_CVR_TONE', (erase || (test && !fail && !input('CVR_TEST_FAIL'))) && !input('HEADSET_UNPLUGGED'));
+    this.write('A339_CVR_TONE', (erase || (test && !fail && !equipmentInput('CVR_TEST_FAIL'))) && !equipmentInput('HEADSET_UNPLUGGED'));
     this.write('A339_RCDR_TIMER', Math.ceil(this.elapsed));
     this.write('A339_CVR_ACTIVE', active && !fail);
-    this.write('A339_DFDR_ACTIVE', active && !input('DFDR_FAIL'));
+    this.write('A339_DFDR_ACTIVE', active && !equipmentInput('DFDR_FAIL'));
     return active && (this.testFault || (fail && !this.testTime));
   }
 
   // CPC vote values are -1 failed, 0 normal, 1 excessive. A separate pressure
   // switch releases the masks. The two CPC votes only select the memo colour.
   private oxygen(dt: number, power: boolean, ground: boolean, altitude: number, a: number, b: number) {
-    const supply = !on('PUSH_OVHD_OXYGEN_CREW');
+    const supply = !cabinSwitch('PUSH_OVHD_OXYGEN_CREW');
     let advisory = false;
     for (let i = 0; i < 2; i++) {
       const id = i + 1;
-      const demand = Number(input('MASK_IN_USE:' + id)) + Number(input('MASK_IN_USE:' + (id + 2)));
-      const valve = supply && !input('OXY_VALVE_FAIL:' + id);
+      const demand = Number(equipmentInput('MASK_IN_USE:' + id)) + Number(equipmentInput('MASK_IN_USE:' + (id + 2)));
+      const valve = supply && !equipmentInput('OXY_VALVE_FAIL:' + id);
       // Nominal source and draw are simulator estimates. The regulator is upstream of the shutoff.
-      if (this.rising('service' + id, ground && input('OXY_SERVICE:' + id))) {
-        this.cylinders[i] = Math.min(2000, Math.max(0, read('A32NX_A339_OXY_FILL:' + id)));
+      if (this.rising('service' + id, ground && equipmentInput('OXY_SERVICE:' + id))) {
+        this.cylinders[i] = Math.min(2000, Math.max(0, readCabinValue('A32NX_A339_OXY_FILL:' + id)));
       }
-      const rate = (valve && !input('OXY_REG_FAIL:' + id) ? demand * 0.25 : 0) + (input('OXY_LEAK:' + id) ? 5 : 0);
+      const rate = (valve && !equipmentInput('OXY_REG_FAIL:' + id) ? demand * 0.25 : 0) + (equipmentInput('OXY_LEAK:' + id) ? 5 : 0);
       const psi = Math.max(0, this.cylinders[i] - dt * rate);
       this.cylinders[i] = psi;
-      const regulated = input('OXY_REG_FAIL:' + id) ? 0 : Math.min(psi, 70);
+      const regulated = equipmentInput('OXY_REG_FAIL:' + id) ? 0 : Math.min(psi, 70);
       this.write('A339_OXY_PSI:' + id, Math.floor(psi));
       this.write('A339_OXY_REG_LOW:' + id, regulated < 50);
       this.write('A339_OXY_FEED:' + id, valve ? regulated : 0);
       advisory = advisory || psi < 500;
     }
     this.write('A339_OXY_ADVISORY', advisory);
-    const reset = on('A32NX_OXYGEN_TMR_RESET');
-    const release = power && !reset && (altitude > 14000 || input('MASK_MAN_ON'));
+    const reset = cabinSwitch('A32NX_OXYGEN_TMR_RESET');
+    const release = power && !reset && (altitude > 14000 || equipmentInput('MASK_MAN_ON'));
     if (release && !this.doors) {
       this.doors = true;
       this.latchTime = 0;
     }
-    if (input('MASK_MAN_ON')) SimVar.SetSimVarValue('L:A32NX_A339_MASK_MAN_ON', 'bool', 0);
+    if (equipmentInput('MASK_MAN_ON')) SimVar.SetSimVarValue('L:A32NX_A339_MASK_MAN_ON', 'bool', 0);
     if (power && reset && !this.lastReset) this.latchTime = 0;
     this.lastReset = power && reset;
-    if (ground && reset && input('MASKS_RESTOWED') && altitude < 14000) this.doors = false;
+    if (ground && reset && equipmentInput('MASKS_RESTOWED') && altitude < 14000) this.doors = false;
     if (this.doors && power && !reset) this.latchTime += dt;
-    const solenoid = power && !reset && this.doors && (this.latchTime <= 30 || input('MASK_TIMER_FAIL'));
-    if (ground && !this.doors && input('GENERATORS_REPLACED')) {
+    const solenoid = power && !reset && this.doors && (this.latchTime <= 30 || equipmentInput('MASK_TIMER_FAIL'));
+    if (ground && !this.doors && equipmentInput('GENERATORS_REPLACED')) {
       this.spent = false;
       this.generator = 0;
     }
-    if (this.doors && !this.spent && input('PAX_MASK_PULL')) {
+    if (this.doors && !this.spent && equipmentInput('PAX_MASK_PULL')) {
       this.generator = 900;
       this.spent = true;
     }
