@@ -48,12 +48,6 @@ export class AvailRev extends DisplayComponent<AvailRevProps> {
 
   private reverserDeployed: boolean = false;
 
-  private state: number = 0;
-
-  private availSince = -1;
-
-  private airborneStart = false;
-
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
@@ -94,24 +88,9 @@ export class AvailRev extends DisplayComponent<AvailRevProps> {
         this.reverserDeployed = rev;
       });
 
-    sub
-      .on(`engine${this.props.engine}State`)
-      .whenChanged()
-      .handle((state) => {
-        // DSC-70-90-40. Qualify a completed start, excluding an already-running spawn.
-        if (state === 1 && (this.state === 2 || this.state === 3)) {
-          this.availSince = SimVar.GetSimVarValue('SIMULATION TIME', 'seconds');
-          this.airborneStart = !SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
-        } else if (state !== 1) {
-          this.availSince = -1;
-        }
-        this.state = state;
-      });
-
-    sub.on('realTime').handle((_t) => {
-      const elapsed = this.availSince < 0 ? -1 : SimVar.GetSimVarValue('SIMULATION TIME', 'seconds') - this.availSince;
-      const available = elapsed >= 0 && this.fadec && this.n1 >= Math.floor(this.idleN1) - 1;
-      const availVisible = available && (this.airborneStart ? elapsed < 60 && elapsed % 1 < 0.6 : elapsed < 10);
+    sub.on('realTime').handle(() => {
+      const commanded = SimVar.GetSimVarValue(`L:A32NX_A339_START_AVAIL:${this.props.engine}`, 'bool');
+      const availVisible = !!commanded && this.fadec && this.n1 >= Math.floor(this.idleN1) - 1;
       const isVisible = availVisible || this.reverserInTransit || this.reverserDeployed || !this.fadec;
       const revReady = this.fadec && this.reverserDeployed;
 

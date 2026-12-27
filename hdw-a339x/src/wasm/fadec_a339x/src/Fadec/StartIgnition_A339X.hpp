@@ -18,6 +18,21 @@ class StartIgnition_A339X {
     bool hpOpen;
   };
 
+  // DSC-70-90-40. Start the indication once per completed start. Use
+  // simulation steps so a hidden EWD, pause or screen reload cannot restart it.
+  bool availability(Phase previous, double dt, bool ground, bool burning) {
+    if (phase != Running || !burning) {
+      availElapsed = -1.;
+    } else if (previous == Starting) {
+      airborneStart = !ground;
+      availElapsed = 0.;
+    } else if (availElapsed >= 0.) {
+      availElapsed += dt;
+      if (availElapsed >= (airborneStart ? 60. : 10.)) availElapsed = -1.;
+    }
+    return availElapsed >= 0. && (!airborneStart || availElapsed - static_cast<int>(availElapsed) < .6);
+  }
+
   // MSFS does not respond to the custom igniter outputs by itself. Request
   // ignition only for this turbine, then release the override on light-off.
   int nativeIgnition(int selector) {
@@ -176,6 +191,8 @@ class StartIgnition_A339X {
   }
 
  private:
+  double availElapsed = -1.;
+  bool airborneStart = false;
   int nativeRestore = -1;
   bool recentShutdown = false, quick = false;
   bool nextB = false, cutout = false, cranking = false;

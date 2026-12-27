@@ -235,6 +235,7 @@ class FadecSimData_A339X {
   NamedVariablePtr startFault[2];
   NamedVariablePtr startAttempt[2];
   NamedVariablePtr startPhase[2];
+  NamedVariablePtr startAvail[2];
   NamedVariablePtr startFailures[2];
   NamedVariablePtr engineFF[2];
   NamedVariablePtr engineFuelUsed[2];
@@ -422,7 +423,9 @@ class FadecSimData_A339X {
     startAttempt[L] = dm->make_named_var("A32NX_A339_START_ATTEMPT:1", UNITS.Number, AUTO_WRITE);
     startAttempt[R] = dm->make_named_var("A32NX_A339_START_ATTEMPT:2", UNITS.Number, AUTO_WRITE);
     startPhase[L] = dm->make_named_var("A32NX_A339_START_PHASE:1", UNITS.Number, AUTO_WRITE);
+    startAvail[L] = dm->make_named_var("A32NX_A339_START_AVAIL:1", UNITS.Number, AUTO_WRITE);
     startPhase[R] = dm->make_named_var("A32NX_A339_START_PHASE:2", UNITS.Number, AUTO_WRITE);
+    startAvail[R] = dm->make_named_var("A32NX_A339_START_AVAIL:2", UNITS.Number, AUTO_WRITE);
     startFailures[L] = dm->make_named_var("A32NX_A339_START_FAILURES:1", UNITS.Number, AUTO_READ);
     startFailures[R] = dm->make_named_var("A32NX_A339_START_FAILURES:2", UNITS.Number, AUTO_READ);
     engineFF[L] = dm->make_named_var("A32NX_ENGINE_FF:1", UNITS.Number, AUTO_READ_WRITE);
@@ -607,7 +610,9 @@ class FadecSimData_A339X {
     startAttempt[L]->setAndWriteToSim(0);
     startAttempt[R]->setAndWriteToSim(0);
     startPhase[L]->setAndWriteToSim(0);
+    startAvail[L]->setAndWriteToSim(0);
     startPhase[R]->setAndWriteToSim(0);
+    startAvail[R]->setAndWriteToSim(0);
     engineFF[L]->setAndWriteToSim(0);
     engineFF[R]->setAndWriteToSim(0);
     engineFuelUsed[L]->setAndWriteToSim(0);
