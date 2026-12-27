@@ -46,6 +46,7 @@ pub(super) struct A320Electrical {
     direct_current: A320DirectCurrentElectrical,
     main_galley: MainGalley,
     secondary_galley: SecondaryGalley,
+    normal_ac_lost: bool,
     emergency_elec: EmergencyElectrical,
     emergency_gen: EmergencyGenerator,
 }
@@ -59,6 +60,7 @@ impl A320Electrical {
             partial_galley_shed_id: context.get_identifier("ELEC_GALLEY_PARTIALLY_SHED".to_owned()),
             main_galley: MainGalley::new(),
             secondary_galley: SecondaryGalley::new(),
+            normal_ac_lost: false,
             emergency_elec: EmergencyElectrical::new(),
             emergency_gen: EmergencyGenerator::new(
                 context,
@@ -98,6 +100,8 @@ impl A320Electrical {
         self.emergency_elec
             .update(context, electricity, &self.alternating_current);
 
+        self.normal_ac_lost = context.is_in_flight()
+            && !self.alternating_current.any_non_essential_bus_powered(electricity);
         self.emergency_gen.update(gcu);
 
         self.alternating_current.update(
@@ -218,6 +222,10 @@ impl A320Electrical {
         self.alternating_current.both_engine_gen_contactors_closed()
     }
 
+    pub(super) fn set_emergency_drive(&mut self, drive: (bool, bool)) {
+        self.alternating_current.emergency_drive = drive;
+    }
+
     pub fn in_emergency_elec(&self) -> bool {
         self.emergency_elec.is_active()
     }
@@ -241,7 +249,7 @@ impl SimulationElement for A320Electrical {
 }
 impl EmergencyElectricalState for A320Electrical {
     fn is_in_emergency_elec(&self) -> bool {
-        self.in_emergency_elec()
+        self.normal_ac_lost
     }
 }
 impl EmergencyGeneratorPower for A320Electrical {
@@ -255,6 +263,8 @@ trait A320DirectCurrentElectricalSystem {
 }
 
 trait A320AlternatingCurrentElectricalSystem: AlternatingCurrentElectricalSystem {
+    fn land_available(&self) -> bool;
+    fn rat_only_supply(&self) -> bool;
     fn ac_bus_2_powered(&self, electricity: &Electricity) -> bool;
     fn tr_1_and_2_available(&self, electricity: &Electricity) -> bool;
     fn tr_1(&self) -> &TransformerRectifier;
@@ -424,7 +434,7 @@ impl A320EmergencyElectricalOverheadPanel {
         electrical: &A320Electrical,
     ) {
         self.rat_and_emergency_gen_fault.set_fault(
-            electrical.in_emergency_elec()
+            electrical.normal_ac_lost
                 && !electrical.emergency_generator_contactor_is_closed()
                 && !context.is_on_ground(),
         );

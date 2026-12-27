@@ -46,6 +46,7 @@ import { A32NXElectricalSystemEvents } from '../../../shared/src/publishers/A32N
 import { A32NXFcuBusEvents } from '../../../shared/src/publishers/A32NXFcuBusPublisher';
 import { FwsSoundManager } from 'systems-host/systems/FWC/FwsSoundManager';
 import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/PseudoFwcPublisher';
+import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
 import { CabinEquipment } from './CabinEquipment';
@@ -1571,7 +1572,8 @@ export class PseudoFWC {
 
   private readonly dmcSwitchingKnob = Subject.create(0);
 
-  private readonly gpwsFlaps3 = Subject.create(false);
+  private readonly leftOverhead = new LeftOverhead();
+  private readonly terrStandby = Subject.create(false);
 
   private readonly gpwsFlapMode = Subject.create(0);
 
@@ -2993,7 +2995,6 @@ export class PseudoFWC {
     this.noSmoking.set(SimVar.GetSimVarValue('L:A32NX_NO_SMOKING_MEMO', 'bool'));
     this.noSmokingSwitchPosition.set(SimVar.GetSimVarValue('L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position', 'Enum'));
     this.strobeLightsOn.set(SimVar.GetSimVarValue('L:LIGHTING_STROBE_0', 'Bool'));
-    this.gpwsFlaps3.set(SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'Bool'));
     this.gpwsFlapMode.set(SimVar.GetSimVarValue('L:A32NX_GPWS_FLAP_OFF', 'Bool'));
     this.gpwsTerrOff.set(SimVar.GetSimVarValue('L:A32NX_GPWS_TERR_OFF', 'Bool'));
     this.predWSOn.set(SimVar.GetSimVarValue('L:A32NX_SWITCH_RADAR_PWS_Position', 'Bool'));
@@ -3985,7 +3986,11 @@ export class PseudoFWC {
       ],
     );
     this.turbDampOff.set(fctl.off);
-    this.systemWarnings.forEach((value, key) => value.set(ventAlerts.has(key) || fctl.alerts.has(key)));
+    const leftPanel = this.leftOverhead.update(deltaTime / 1000);
+    this.terrStandby.set(leftPanel.standby);
+    this.systemWarnings.forEach((value, key) =>
+      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key)),
+    );
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
     );
@@ -5254,6 +5259,9 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    3498601: this.systemMessage('GPWS_SYS', '349860101', 2, EcamSysPage.NONE),
+    3498602: this.systemMessage('GPWS_TERR', '349860201', 2, EcamSysPage.NONE),
+    2498601: this.systemMessage('EMER_GEN', '249860101', 2, EcamSysPage.ELECAC),
     2798401: this.systemMessage('PRIM_1', '279840101', 2, EcamSysPage.FCTL),
     2798402: this.systemMessage('PRIM_2', '279840201', 2, EcamSysPage.FCTL),
     2798403: this.systemMessage('PRIM_3', '279840301', 2, EcamSysPage.FCTL),
@@ -6407,19 +6415,19 @@ export class PseudoFWC {
           : 2,
         SimVar.GetSimVarValue('L:A32NX_CABIN_READY', 'bool') ? 5 : 4,
         this.spoilersArmed.get() ? 7 : 6,
-        !SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') &&
+        !SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') !== 4
           ? 8
           : null,
-        !SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') &&
+        !SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') === 4
           ? 9
           : null,
-        SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') === 1 &&
+        SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') === 1 &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') !== 3
           ? 10
           : null,
-        SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') === 1 &&
+        SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') === 1 &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') === 3
           ? 11
           : null,
@@ -6662,7 +6670,7 @@ export class PseudoFWC {
       side: 'LEFT',
     },
     '0000305': {
-      // GPWS FLAP MODE OFF
+      // GPWS FLP OFF
       flightPhaseInhib: [],
       simVarIsActive: this.gpwsFlapMode.map((v) => !!v),
       whichCodeToReturn: () => [0],
@@ -6936,9 +6944,9 @@ export class PseudoFWC {
       side: 'LEFT',
     },
     '0000300': {
-      // GPWS FLAPS 3
+      // TERR STBY
       flightPhaseInhib: [],
-      simVarIsActive: this.gpwsFlaps3,
+      simVarIsActive: this.terrStandby,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000030001'],
       memoInhibit: () => false,

@@ -123,7 +123,7 @@ impl A320 {
             ext_pwr: ExternalPowerSource::new(context, 1),
             lgcius: LandingGearControlInterfaceUnitSet::new(
                 context,
-                ElectricalBusType::DirectCurrentEssential,
+                ElectricalBusType::DirectCurrentNamed("DC_LAND_RECOVERY"),
                 ElectricalBusType::DirectCurrentGndFltService,
             ),
             hydraulic: A320Hydraulic::new(context),
@@ -175,6 +175,8 @@ impl Aircraft for A320 {
             self.fuel.left_inner_tank_has_fuel_remaining(),
         );
 
+        // Transfer only after green hydraulic drive and generator output are established.
+        self.electrical.set_emergency_drive(self.hydraulic.emergency_drive());
         self.electrical.update(
             context,
             electricity,

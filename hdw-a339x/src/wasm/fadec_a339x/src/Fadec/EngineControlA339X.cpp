@@ -938,8 +938,10 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   inputs.cold = simData.trLowTemp->getAsBool();
   // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
   const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
+  // EMER-24. Only L PUMP 2 retains its emergency feed before shedding.
+  const bool emergencyFeed = !wingAC && simData.emergencyFuelSupply->getAsBool();
   auto motor = [&](int n, double active) {
-    return WingControl::Pump{wingAC && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
+    return WingControl::Pump{(wingAC || (n == 2 && emergencyFeed)) && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
   };
   for (int i = 0; i < 2; ++i) {
     auto& w = inputs.wing[i];
@@ -969,7 +971,8 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     for (auto& side : inputs.wing) {
       side.ctrSelected = false;
       side.standbyOff = true;
-      side.selected[0] = side.selected[1] = false;
+      side.selected[0] = false;
+      side.selected[1] = side.selected[1] && emergencyFeed && (&side == &inputs.wing[0]);
     }
   }
   const auto wing = simData.wingControl.step(inputs);

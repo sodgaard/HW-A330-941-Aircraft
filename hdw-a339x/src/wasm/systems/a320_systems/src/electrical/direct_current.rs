@@ -108,6 +108,8 @@ pub(super) struct A320DirectCurrentElectrical {
     dc_bus_1_tie_contactor: Contactor,
     dc_bus_2_tie_contactor: Contactor,
     dc_bat_bus: ElectricalBus,
+    dc_land_bus: ElectricalBus,
+    dc_shed_land_bus: ElectricalBus,
     dc_ess_bus: ElectricalBus,
     dc_bat_bus_to_dc_ess_bus_contactor: Contactor,
     dc_ess_shed_bus: ElectricalBus,
@@ -153,6 +155,8 @@ impl A320DirectCurrentElectrical {
             dc_bus_2: ElectricalBus::new(context, ElectricalBusType::DirectCurrent(2)),
             dc_bus_2_tie_contactor: Contactor::new(context, "1PC2"),
             dc_bat_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentBattery),
+            dc_land_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentNamed("DC_LAND_RECOVERY")),
+            dc_shed_land_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentNamed("DC_SHED_LAND_RECOVERY")),
             dc_ess_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentEssential),
             dc_bat_bus_to_dc_ess_bus_contactor: Contactor::new(context, "4PC"),
             dc_ess_shed_bus: ElectricalBus::new(
@@ -357,10 +361,14 @@ impl A320DirectCurrentElectrical {
         electricity.flow(&self.hot_bus_2_to_dc_ess_bus_contactor, &self.dc_ess_bus);
 
         self.dc_ess_shed_contactor
-            .close_when(self.hot_bus_2_to_dc_ess_bus_contactor.is_open());
+            .close_when(self.hot_bus_2_to_dc_ess_bus_contactor.is_open() && !ac_state.rat_only_supply());
         electricity.flow(&self.dc_ess_bus, &self.dc_ess_shed_contactor);
 
         electricity.flow(&self.dc_ess_shed_contactor, &self.dc_ess_shed_bus);
+        if ac_state.land_available() {
+            electricity.flow(&self.dc_ess_bus, &self.dc_land_bus);
+            electricity.flow(&self.dc_ess_shed_bus, &self.dc_shed_land_bus);
+        }
 
         // ATA 49-61 GTCP331-350C training: 35KD / 3KD / 1KD / 58KD.
         // Model the isolated inputs with a single selected feed. Priority is
@@ -497,6 +505,8 @@ impl SimulationElement for A320DirectCurrentElectrical {
         self.dc_bus_1.accept(visitor);
         self.dc_bus_2.accept(visitor);
         self.dc_bat_bus.accept(visitor);
+        self.dc_land_bus.accept(visitor);
+        self.dc_shed_land_bus.accept(visitor);
         self.dc_ess_bus.accept(visitor);
         self.dc_ess_shed_bus.accept(visitor);
         self.hot_bus_1.accept(visitor);
