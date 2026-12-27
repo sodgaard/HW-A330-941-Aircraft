@@ -53,17 +53,17 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
 | C01 | Exterior lights | A339 | Single LAND and separate RWY TURN OFF | Independent switching tested. Check alternate NAV lamp feeds and exterior effects. |
-| C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on and bleed cooldown exercised. Verify exact wiring. |
+| C02 | APU | A339 | Dedicated battery, control and flap feeds | Start thresholds, run-on, bleed cooldown and normal taxi preset exercised. Verify exact wiring. |
 | C03 | Interior lights and signs | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A339 | Two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
-| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The C05 retest confirmed the isolated duct decays to zero on BLEED. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
-| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested. Check emergency states and service loads. |
+| C06 | Air conditioning · AIR | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
+| C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties and ELEC AC/DC | Four matching edge screws and dimming checked in MSFS. Ground transitions tested, including GPU A to APU to engine generators. Check emergency states and service loads. |
 | C08 | Fuel | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. Validate CG schedule and emergency supply in flight. |
 | C09 | Hydraulics | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD | Ground engine and pump loss checks. Verify guards, airborne logic and calibration. |
-| C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Check each guard, fire isolation, squib supplies and agent discharge. |
+| C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
 | C11 | Forward spare centre · survey boundary | Structure | Included in 265VU with C12. The pedestal floodlight occupies this area. | Check lamp aim. No separate spare assumed. |
-| C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
+| C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
 | C13 | Aft centre cover · placeholder | Structure | The inherited cover still needs 285VU maintenance equipment and reading lights mapped against the side panels. | Confirm the -941 fit and boundaries. No overhead breaker board. |
 
 ### Right column
@@ -98,7 +98,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
-| [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and revised Ready for Taxi preset. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
+| [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and [normal taxi preset from cold and dark](Taxi-Profile.svg) tested with GPU A. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
 | C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
 | C09 hydraulics | Four engine-driven pumps, three electric pumps, green RAT supply and ECAM HYD indications. | Check guards and direct mouse operation, then test failures and recovery. |
@@ -128,7 +128,32 @@ That run stalled at the flap check because my change had omitted three after-sta
 
 **Offline checks**. The build passed all 25 regression tests and both compiled PRESS and BLEED checks. The model check matched all 21 markers and verified the new pushbutton animation. The two hosts matched the expected electrical and refuelling changes against clean main and the published package.
 
-**Pending**. Repeat the full 84-step normal preset from a cold cockpit in MSFS 2024 on c7e07d20. Static checks covered all four GPU availability combinations, missing control writes, engine order and air and power prerequisites. The MSFS rerun will use GPU A.
+**MSFS 2024 retest · c7e07d20**
+
+One normal Ready for Taxi request through SimConnect completed the 84-step preset in **636.77 seconds** at 1× from cold and dark at Frankfurt D1. GPU A alone was available. No power, alignment, bleed, engine or flap intervention was needed. The flight had no takeoff speeds entered. This check covers the preset through completion at the stand. All four GPU availability combinations were checked offline. The other three combinations still need simulator runs.
+
+[Startup timeline](Taxi-Profile.svg) · [Engine 1](Startup-ENG1.jpg) · [Engine 2](Startup-ENG2.jpg) · [After start](Startup-After.jpg) · [265VU normal](Startup-265VU.jpg) · [265VU with injected inputs](Startup-265VU-Inputs.jpg)
+
+| Elapsed from request | Recorded feedback |
+| ---: | --- |
+| 2.25 s | BAT 1, BAT 2 and APU BAT selected AUTO |
+| 4.26 s | GPU A connected with AC 1, AC 2 and DC ESS powered |
+| 88.67 s | APU generator supplying the buses after GPU release |
+| 482.69 s | All three inertial references aligned |
+| 489.42 s | Engine 1 starter valve open |
+| 551.96 s | Engine 2 starter valve open after the first closed |
+| 603.88 s | Both engine generator contactors closed |
+| 612.8 s | Engine mode returned to NORM |
+| 617.87 s | APU master off after the bleed valve closed |
+| 636.77 s | Preset cleared with spoilers armed, rudder trim centred and 1+F feedback on both wings |
+| 657.96 s | Both pack flows above 35% again |
+| 681.51 s | APU speed below 0.1% |
+
+The monitor recorded 15,404 samples through the post-start checks. The longest interval was 0.233 s. No sample showed a loss of AC 1, AC 2 or DC ESS after power-up, an APU master fault or an engine bleed fault. Both packs closed for each start. The starter valves never overlapped.
+
+The separate APU TEST began at 23.07 s. Both engine TEST inputs were active together from 37.22 to 39.15 s. Neither monitored engine AGENT 1 discharge command activated. After startup, injecting the lavatory occupancy and wireless OFF inputs lit OCCPD and OFF. The simulated connectivity signal went low. Resetting the inputs extinguished both legends and restored connectivity. Physical switch use, cabin integration, isolation and actual discharge paths remain unverified.
+
+ENG 1 showed computed fuel flow at 23.64% N2 and the first igniter flag at 25.06% N2, 2.53 s later. ENG 2 showed computed fuel flow at 23.56% N2 and the first igniter flag at 25.07% N2, 2.66 s later. The indication discrepancy remains open.
 
 ### C05 flight schedule and cabin protection
 
