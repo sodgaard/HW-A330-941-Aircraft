@@ -34,6 +34,7 @@ export const PagesContainer = () => {
   const [prevFailPage, setPrevFailPage] = useState(SdPages.ENG);
   const [ecamCycleInterval, setEcamCycleInterval] = useState(-1);
   const [ecamButtonLightDelayTimer, setEcamButtonLightDelayTimer] = useState(Number.MIN_SAFE_INTEGER);
+  const [oxygenAdvisory] = useSimVar('L:A32NX_A339_OXY_ADVISORY', 'bool', 200);
   const [failPage] = useSimVar('L:A32NX_ECAM_SFAIL', 'Enum', 300);
 
   const [prevEcamAllButtonState, setPrevEcamAllButtonState] = useState(false);
@@ -230,6 +231,9 @@ export const PagesContainer = () => {
         setStsPressedTimer(STS_DISPLAY_TIMER_DURATION);
       }
       checkStsPage(deltaTime);
+
+      // Low bottle pressure calls DOOR/OXY in automatic mode. A failure page takes priority.
+      if (oxygenAdvisory) setPageWhenUnselected(SdPages.DOOR);
 
       if (failPage !== SdPages.NONE) {
         setPageWhenUnselected(failPage);

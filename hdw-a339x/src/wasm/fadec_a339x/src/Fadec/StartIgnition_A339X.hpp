@@ -21,15 +21,16 @@ class StartIgnition_A339X {
   // MSFS does not respond to the custom igniter outputs by itself. Request
   // ignition only for this turbine, then release the override on light-off.
   int nativeIgnition(int selector) {
+    const bool demand = (quick && ignitionTime <= 15.) || (phase == Running && ignitionA && ignitionB);
     if (nativeRestore >= 0) {
       if (selector != 2) {
         nativeRestore = -1;  // A new pilot selection takes precedence.
-      } else if (!quick || !hp || ignitionTime > 15.) {
+      } else if (!demand || !hp) {
         const int restore = nativeRestore;
         nativeRestore = -1;
         return restore;
       }
-    } else if (quick && hp && selector != 2 && ignitionTime <= 15.) {
+    } else if (demand && hp && selector != 2) {
       nativeRestore = selector;
       return 2;
     }
@@ -78,8 +79,10 @@ class StartIgnition_A339X {
         air = in.n2 < (in.ground ? 50. : 30.);
         if (!air) cutout = true;
         // Wet crank is for maintenance only. Never command ignition in CRANK.
-        hp = in.mode == 0 && in.master;
-        fuelPath = hp;
+        // DSC-70-90-20. Keep the HP command separate from actual wet motoring.
+        // No maintenance flow in flight, with a seized rotor, or without air.
+        hp = in.mode == 0 && in.master && in.ground && air;
+        fuelPath = hp && in.valve && in.pressure && in.lpOpen && !(in.failures & (Rotor | HpShut));
       } else {
         cranking = false;
         reset();
@@ -87,6 +90,7 @@ class StartIgnition_A339X {
       return;
     }
     cranking = false;
+    // Closing a maintenance command must not leave the previous HP path latched.
     if (phase == Cranking) reset();
     if (phase == Idle || phase == Running) {
       if (in.mode != 2 && !quick) return;

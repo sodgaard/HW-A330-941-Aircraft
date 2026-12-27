@@ -1,0 +1,216 @@
+// A330-941 CEB DSC-23-10-40, 23-20-20/30, 31-60 and 35-20/30.
+// The FWC schedules the update. Controls and receiving stations use independent
+// inputs so a call or lamp test cannot write a pressure, a fault or a reply.
+const read = (name: string) => SimVar.GetSimVarValue('L:' + name, 'number');
+const on = (name: string) => !!read(name);
+const input = (name: string) => on('A32NX_A339_' + name);
+const stations = ['FLT_REST', 'CAB_REST', 'PURS', 'FWD', 'MID', 'EXIT', 'AFT', 'ALL'];
+
+export class CabinEquipment {
+  private readonly last = new Map<string, number>();
+  private readonly controls = new Map<string, boolean>();
+  private destination = 0;
+  private groundLight = false;
+  private att = 0;
+  private mech = 0;
+  private buzz = 0;
+  private silenced = false;
+  private flash = 0;
+  private chime = 0;
+  private chimeStation = 0;
+  private emergency = false;
+  private elapsed = 0;
+  private eraseTime = 0;
+  private testTime = 0;
+  private testFault = false;
+  private previousPower = false;
+  private previousEngine = false;
+  private lastReset = false;
+  private doors = false;
+  private latchTime = 0;
+  private generator = 0;
+  private spent = false;
+  private readonly cylinders = [1700, 1700];
+
+  private write(name: string, value: boolean | number) {
+    const n = Number(value);
+    if (this.last.get(name) !== n) {
+      this.last.set(name, n);
+      SimVar.SetSimVarValue('L:A32NX_' + name, 'number', n);
+    }
+  }
+
+  private rising(key: string, level: boolean) {
+    const edge = level && !this.controls.get(key);
+    this.controls.set(key, level);
+    return edge;
+  }
+
+  update(dt: number, phase: number, altitude: number, cpc1: number, cpc2: number) {
+    const ground = !!SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
+    // Provisional bus assignments pending the aircraft wiring manual.
+    const dc = on('A32NX_ELEC_DC_ESS_BUS_IS_POWERED');
+    const ac = on('A32NX_ELEC_AC_1_BUS_IS_POWERED');
+    this.calls(dt, dc, phase);
+    const cvr = this.recorder(dt, ac, ground);
+    const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);
+    return { cvr, dfdr: ac && input('DFDR_FAIL'), oxygen };
+  }
+
+  private calls(dt: number, power: boolean, phase: number) {
+    const reset = !power || input('HANDSET_RESET');
+    const acpReset = input('ACP_RESET_L') || input('ACP_RESET_R');
+    const incoming = !reset && input('EMER_IN');
+    const outgoing = !reset && on('A32NX_CALLS_EMER_ON');
+    const priority = outgoing || incoming;
+    const cabin = !reset && input('CAB_CALL_IN');
+    const ground = !reset && input('MECH_IN');
+    const fromCabin = this.rising('att', cabin);
+    const fromGround = this.rising('mech', ground);
+    const fromEmergency = this.rising('priority', incoming);
+    const inhibited = [3, 4, 5, 7, 8].includes(phase);
+    this.flash = (this.flash + dt) % 1;
+    this.chime = Math.max(0, this.chime - dt);
+    this.buzz = Math.max(0, this.buzz - dt);
+    this.att = Math.max(0, this.att - dt);
+    this.mech = Math.max(0, this.mech - dt);
+    if (fromGround || fromCabin || fromEmergency) this.silenced = false;
+    if (fromCabin || fromEmergency) {
+      this.att = 60;
+      this.buzz = inhibited ? 0 : fromEmergency ? 3 : 1;
+    }
+    if (ground && !this.silenced) this.mech = 60;
+    if (acpReset || reset) {
+      this.silenced = true;
+      this.mech = this.att = this.buzz = 0;
+    }
+    if (reset) {
+      if (on('A32NX_CALLS_EMER_ON')) SimVar.SetSimVarValue('L:A32NX_CALLS_EMER_ON', 'bool', 0);
+      if (input('EMER_IN')) SimVar.SetSimVarValue('L:A32NX_A339_EMER_IN', 'bool', 0);
+      this.chime = this.destination = 0;
+    }
+    if (priority !== this.emergency) {
+      this.destination = priority ? 9 : 0;
+      this.chime = 0;
+      this.emergency = priority;
+    }
+    const horn = power && on('PUSH_OVHD_CALLS_MECH');
+    if (!power || input('HORN_RESET')) this.groundLight = false;
+    else if (horn) this.groundLight = true;
+    this.write('A339_GROUND_CALL', horn && !input('HORN_RESET'));
+    this.write('A339_EXT_COCKPIT_CALL', this.groundLight);
+    stations.forEach((station, i) => {
+      const pressed = this.rising(station, on('PUSH_OVHD_CALLS_' + station));
+      if (!reset && !priority && pressed && (i > 1 || !input(station + '_ABSENT'))) {
+        this.destination = this.chimeStation = i + 1;
+        this.chime = 0.35;
+        // Preserve the existing simulator's cabin-ready shortcut for the original three stations.
+        if ([4, 7, 8].includes(this.destination)) SimVar.SetSimVarValue('L:A32NX_CABIN_READY', 'bool', 1);
+      }
+    });
+    stations.slice(0, 7).forEach((station, i) => {
+      const fitted = i > 1 || !input(station + '_ABSENT');
+      this.write('A339_CALL_' + station, fitted && (this.destination === i + 1 || this.destination >= 8));
+    });
+    this.write('A339_CALL_PRIORITY', priority);
+    this.write('A339_EMER_LAMPS', incoming ? this.flash < 0.5 : outgoing);
+    this.write('A339_CALL_DEST', this.destination);
+    this.write('A339_CALL_CHIMES', outgoing ? 3 : this.destination && !priority ? 1 : 0);
+    this.write('A339_CALL_FWD_SOUND', this.chime > 0 && ![5, 6, 7].includes(this.chimeStation));
+    this.write('A339_CALL_AFT_SOUND', this.chime > 0 && [5, 6, 7].includes(this.chimeStation));
+    this.write('A339_CALL_EMER_SOUND', outgoing);
+    this.write('A339_ACP_ATT', (this.att > 0 || outgoing) && this.flash < 0.5);
+    this.write('A339_ACP_MECH', this.mech > 0 && this.flash < 0.5);
+    this.write('A339_CALL_BUZZER', (ground && !this.silenced) || (!inhibited && this.buzz > 0 && (this.buzz - 0.001) % 1 > 0.45));
+  }
+
+  private recorder(dt: number, power: boolean, ground: boolean) {
+    const engine = !!SimVar.GetSimVarValue('GENERAL ENG COMBUSTION:1', 'bool') ||
+      !!SimVar.GetSimVarValue('GENERAL ENG COMBUSTION:2', 'bool');
+    if (!power || engine) this.elapsed = 0;
+    else if (!this.previousPower || this.previousEngine) this.elapsed = 300;
+    else this.elapsed = Math.max(0, this.elapsed - dt);
+    this.previousPower = power;
+    this.previousEngine = engine;
+    const manual = on('A32NX_RCDR_GROUND_CONTROL_ON');
+    if (manual && (!power || engine || !ground)) SimVar.SetSimVarValue('L:A32NX_RCDR_GROUND_CONTROL_ON', 'bool', 0);
+    const active = power && (manual || this.elapsed > 0 || engine || !ground);
+    const fail = input('CVR_FAIL');
+    const test = active && on('A32NX_RCDR_TEST');
+    if (!active) {
+      this.testFault = false;
+      this.testTime = 0;
+    } else if (this.rising('test', test)) {
+      this.testTime = 5;
+    } else if (this.testTime > 0) {
+      this.testTime = Math.max(0, this.testTime - dt);
+      if (!this.testTime) this.testFault = fail || input('CVR_TEST_FAIL');
+    }
+    const erase = active && !fail && ground && on('A32NX_PARK_BRAKE_LEVER_POS') &&
+      on('A32NX_RCDR_ERASE');
+    this.eraseTime = erase ? Math.min(2, this.eraseTime + dt) : 0;
+    // Simulate only the CVR control state. Never capture audio or touch flight logs.
+    this.write('A339_CVR_ERASE_COMPLETE', this.eraseTime >= 2);
+    this.write('A339_CVR_TONE', (erase || (test && !fail && !input('CVR_TEST_FAIL'))) && !input('HEADSET_UNPLUGGED'));
+    this.write('A339_RCDR_TIMER', Math.ceil(this.elapsed));
+    this.write('A339_CVR_ACTIVE', active && !fail);
+    this.write('A339_DFDR_ACTIVE', active && !input('DFDR_FAIL'));
+    return active && (this.testFault || (fail && !this.testTime));
+  }
+
+  // CPC vote values are -1 failed, 0 normal, 1 excessive. A separate pressure
+  // switch releases the masks. The two CPC votes only select the memo colour.
+  private oxygen(dt: number, power: boolean, ground: boolean, altitude: number, a: number, b: number) {
+    const supply = !on('PUSH_OVHD_OXYGEN_CREW');
+    let advisory = false;
+    for (let i = 0; i < 2; i++) {
+      const id = i + 1;
+      const demand = Number(input('MASK_IN_USE:' + id)) + Number(input('MASK_IN_USE:' + (id + 2)));
+      const valve = supply && !input('OXY_VALVE_FAIL:' + id);
+      // Nominal source and draw are simulator estimates. The regulator is upstream of the shutoff.
+      if (this.rising('service' + id, ground && input('OXY_SERVICE:' + id))) {
+        this.cylinders[i] = Math.min(2000, Math.max(0, read('A32NX_A339_OXY_FILL:' + id)));
+      }
+      const rate = (valve && !input('OXY_REG_FAIL:' + id) ? demand * 0.25 : 0) + (input('OXY_LEAK:' + id) ? 5 : 0);
+      const psi = Math.max(0, this.cylinders[i] - dt * rate);
+      this.cylinders[i] = psi;
+      const regulated = input('OXY_REG_FAIL:' + id) ? 0 : Math.min(psi, 70);
+      this.write('A339_OXY_PSI:' + id, Math.floor(psi));
+      this.write('A339_OXY_REG_LOW:' + id, regulated < 50);
+      this.write('A339_OXY_FEED:' + id, valve ? regulated : 0);
+      advisory = advisory || psi < 500;
+    }
+    this.write('A339_OXY_ADVISORY', advisory);
+    const reset = on('A32NX_OXYGEN_TMR_RESET');
+    const release = power && !reset && (altitude > 14000 || input('MASK_MAN_ON'));
+    if (release && !this.doors) {
+      this.doors = true;
+      this.latchTime = 0;
+    }
+    if (input('MASK_MAN_ON')) SimVar.SetSimVarValue('L:A32NX_A339_MASK_MAN_ON', 'bool', 0);
+    if (power && reset && !this.lastReset) this.latchTime = 0;
+    this.lastReset = power && reset;
+    if (ground && reset && input('MASKS_RESTOWED') && altitude < 14000) this.doors = false;
+    if (this.doors && power && !reset) this.latchTime += dt;
+    const solenoid = power && !reset && this.doors && (this.latchTime <= 30 || input('MASK_TIMER_FAIL'));
+    if (ground && !this.doors && input('GENERATORS_REPLACED')) {
+      this.spent = false;
+      this.generator = 0;
+    }
+    if (this.doors && !this.spent && input('PAX_MASK_PULL')) {
+      this.generator = 900;
+      this.spent = true;
+    }
+    this.generator = Math.max(0, this.generator - dt);
+    this.write('A339_PAX_OXY_SECONDS', Math.ceil(this.generator));
+    this.write('A339_MASK_SOLENOIDS', solenoid);
+    this.write('A339_MASK_PA', power && !reset && this.doors && this.latchTime < 15);
+    this.write('OXYGEN_TMR_RESET_FAULT', solenoid && this.latchTime > 30);
+    this.write('OXYGEN_MASKS_DEPLOYED', this.doors);
+    this.write('OXYGEN_PASSENGER_LIGHT_ON', this.doors && !reset);
+    const confirmed = (a === 1 && b !== 0) || (b === 1 && a !== 0);
+    const memo = this.doors && !reset ? (confirmed ? 1 : 2) : 0;
+    this.write('A339_OXY_MEMO', memo);
+    return memo;
+  }
+}

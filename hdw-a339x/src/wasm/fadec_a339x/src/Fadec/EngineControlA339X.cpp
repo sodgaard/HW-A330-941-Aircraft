@@ -182,6 +182,11 @@ void EngineControl_A339X::update() {
     if (!master || !hpOpen || (!running && (!seq.hp || !engineFuelValveFullyOpen || !seq.fuelPath))) {
       simData.engineFF[engineIdx]->set(0);
     }
+    // The light-off polynomial is inapplicable to wet motoring. Estimate fuel
+    // flow from spool speed only after the actual HP valve has opened.
+    if (seq.phase == Start::Cranking && seq.fuelPath && hpOpen && !burning) {
+      simData.engineFF[engineIdx]->set((std::min)(1., lastN2 / 25.) * simData.engineIdleFF->get());
+    }
     simData.igniterA[engineIdx]->set(seq.ignitionA);
     simData.igniterB[engineIdx]->set(seq.ignitionB);
     simData.hpFuelCommand[engineIdx]->set(seq.hp || running);
