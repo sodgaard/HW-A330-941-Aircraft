@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_DS91_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_COM90_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2849,23 +2855,31 @@
 
             <Component ID="Overhead_Dummies">
                 <Component ID="Left_Column">
-                    <!-- ELT TEST/RESET -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_ELT_TEST</NODE_ID>
-                        <HOLD_SIMVAR>L:A32NX_ELT_TEST_RESET</HOLD_SIMVAR>
-                        <TOOLTIPID>Test/Reset ELT (Inop.)</TOOLTIPID>
-                    </UseTemplate>
-
-                    <!-- ELT ON -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_ELT_ON</NODE_ID>
-                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_ELT_ON)</LEFT_SINGLE_CODE>
-                        <TOOLTIPID>Turn ON ELT (Inop.)</TOOLTIPID>
-                    </UseTemplate>
+                    <!-- CEB DSC-23-40-30. Simulated ELT selector and momentary test. -->
+                    <Component ID="A339_LOCK_OVHD_ELT" Node="LOCK_OVHD_ELT">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_ELT</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_ELT</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_ELT_GUARD, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_ELT_GUARD, Bool) ! (&gt;L:A32NX_A339_ELT_GUARD, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle simulated ELT guard</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_SWITCH_OVHD_ELT" Node="SWITCH_OVHD_ELT">
+                        <UseTemplate Name="ASOBO_GT_Switch_3States">
+                            <NODE_ID>SWITCH_OVHD_ELT</NODE_ID>
+                            <ANIM_NAME>SWITCH_OVHD_ELT</ANIM_NAME>
+                            <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
+                            <SWITCH_POSITION_VAR>A32NX_A339_ELT_SELECTOR</SWITCH_POSITION_VAR>
+                            <STATE2_TIMER>0.45</STATE2_TIMER>
+                            <REST_STATE>1</REST_STATE>
+                            <ANIMTIP_0>ON (simulated)</ANIMTIP_0>
+                            <ANIMTIP_1>ARMED</ANIMTIP_1>
+                            <ANIMTIP_2>TEST/RESET</ANIMTIP_2>
+                        </UseTemplate>
+                    </Component>
 
                     <!-- 271VU, TAP backup option and CEB DSC-52-30-30. Power is separate from pedestal selection. -->
                     <Component ID="A339_LOCK_OVHD_LKG" Node="LOCK_OVHD_LKG">
@@ -5759,40 +5773,47 @@
                         </UseTemplate>
                     </Component>
 
-                    <!-- Emergency Locator Transmitter -->
-                    <Component ID="ELT">
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_ELT_ON</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    <!-- CEB DSC-52-30-20. Normal system status, pedestal FAULT and ELT ON TEST. -->
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_TOP" Node="OH_DS91_LAMP_CDLS_TOP">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_TOP, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
                     </Component>
-
-                    <Component ID="CKPT_DOOR_CONT">
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_CKPTDOOR_TOP</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_MID" Node="OH_DS91_LAMP_CDLS_MID">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_MID, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_CKPTDOOR_MID</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    </Component>
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_BOT" Node="OH_DS91_LAMP_CDLS_BOT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_BOT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_CKPTDOOR_BOT</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    </Component>
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_CHAN1" Node="OH_DS91_LAMP_CDLS_CHAN1">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_CHAN1, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_CKPTDOOR_CHAN1</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    </Component>
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_CHAN2" Node="OH_DS91_LAMP_CDLS_CHAN2">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_CHAN2, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
-                        <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                            <NODE_ID>PUSH_OVHD_CKPTDOOR_CHAN2</NODE_ID>
-                            <EMISSIVE_CODE>(L:A32NX_OVHD_INTLT_ANN) 0 ==</EMISSIVE_CODE>
-                            <FAILURE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</FAILURE>
+                    </Component>
+                    <Component ID="A339_OH_DS91_LAMP_ELT_ON_TEST" Node="OH_DS91_LAMP_ELT_ON_TEST">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_ELT_ON_TEST, Bool)</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DS91_LAMP_CDLS_FAULT" Node="OH_DS91_LAMP_CDLS_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_CDLS_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
                     </Component>
                 </Component>

@@ -33,6 +33,7 @@ const EwdGroups: Record<string, string> = {
   'ENG$3': '\x1b<4m\x1b4mENG\x1bm',
   'HYD$2': '\x1b<4m\x1b4mHYD\x1bm',
   'ELEC$3': '\x1b<4m\x1b4mELEC\x1bm',
+  'COM$3': '\x1b<4m\x1b4mCOM\x1bm',
   'NAV$9': '\x1b<4m\x1b4mNAV\x1bm',
   'F/CTL$4': '\x1b<4m\x1b4mF/CTL\x1bm',
   'F/CTL$5': '\x1b<4m\x1b4mF/CTL\x1bm',

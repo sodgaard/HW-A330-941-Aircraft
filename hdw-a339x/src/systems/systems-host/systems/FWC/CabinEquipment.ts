@@ -85,6 +85,8 @@ export class CabinEquipment {
     this.maintenance(ground, dc);
     this.calls(dt, dc, phase);
     this.surveillance(dt, ac, dc);
+    this.doorStatus(dc);
+    this.locator(dt);
     const emitting = this.audio(dt);
     const cvr = this.recorder(dt, ac, ground);
     const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);
@@ -354,6 +356,57 @@ export class CabinEquipment {
     this.write('A339_LKG_BACKUP', operative);
     this.write('A339_LKG_NORMAL', dc && mode === 0 && !equipmentInput('LKG_NORMAL_FAIL'));
   }
+
+  // CEB DSC-52-30-20. The five normal-channel lights identify failures,
+  // not the door position. Backup and normal controller faults are separate.
+  private readonly doorMonitors = ['TOP', 'MID', 'BOT', 'CHAN1', 'CHAN2'];
+
+  private doorStatus(dc: boolean) {
+    const normal = dc && readCabinValue('A32NX_A339_LKG_MODE') === 0;
+    let fault = normal && equipmentInput('LKG_NORMAL_FAIL');
+    for (const item of this.doorMonitors) {
+      const bad = normal && equipmentInput('CDLS_' + item + '_FAIL');
+      this.write('A339_CDLS_' + item, bad);
+      fault ||= bad;
+    }
+    this.write('A339_CDLS_FAULT', fault);
+  }
+
+  // CEB DSC-23-40-30. Self-contained simulated ELT. No external transmission.
+  // Local selector positions 0 ON, 1 ARMED and 2 momentary TEST/RESET.
+  private eltInitialized = false;
+  private impactLatched = false;
+  private eltTestRemaining = 0;
+
+  private locator(dt: number) {
+    const selector = 'A32NX_A339_ELT_SELECTOR';
+    const guarded = !equipmentInput('ELT_GUARD');
+    let position = readCabinValue(selector);
+    if (!this.eltInitialized || (position === 0 && guarded)) {
+      this.eltInitialized = true;
+      position = 1;
+      SimVar.SetSimVarValue('L:' + selector, 'number', position);
+    }
+    const available = !equipmentInput('ELT_BATTERY_FAIL');
+    const impact = this.rising('elt-impact', equipmentInput('ELT_IMPACT') ||
+      SimVar.GetSimVarValue('CRASH FLAG', 'Enum') > 0);
+    const reset = this.rising('elt-reset', position === 2 || cabinSwitch('A32NX_ELT_TEST_RESET'));
+    this.eltTestRemaining = Math.max(0, this.eltTestRemaining - dt);
+    if (!available || reset) {
+      this.impactLatched = false;
+      // The exact self-test duration is unverified.
+      this.eltTestRemaining = available ? 1 : 0;
+    } else if (position === 1 && impact) {
+      this.impactLatched = true;
+    }
+    const active = available && (position === 0 || this.impactLatched);
+    if (active) this.eltTestRemaining = 0;
+    this.write('ELT_ON', active);
+    this.write('A339_ELT_AUTO', available && this.impactLatched);
+    this.write('A339_ELT_TESTING', this.eltTestRemaining > 0);
+    this.write('A339_ELT_ON_TEST', active || this.eltTestRemaining > 0);
+  }
+
 
   private recorder(dt: number, power: boolean, ground: boolean) {
     const engine = !!SimVar.GetSimVarValue('GENERAL ENG COMBUSTION:1', 'bool') ||
