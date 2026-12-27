@@ -1131,6 +1131,8 @@ impl SimulationElement for BleedMonitoringComputerChannel {
 struct EngineBleedAirSystem {
     intermediate_pressure_id: VariableIdentifier,
     high_pressure_id: VariableIdentifier,
+    starter_inlet_id: VariableIdentifier,
+    starter_inlet_psi: f64,
     starter_container_pressure_id: VariableIdentifier,
     intermediate_temperature_id: VariableIdentifier,
     high_temperature_id: VariableIdentifier,
@@ -1186,6 +1188,9 @@ impl EngineBleedAirSystem {
             intermediate_pressure_id: context
                 .get_identifier(format!("PNEU_ENG_{}_IP_PRESSURE", number)),
             high_pressure_id: context.get_identifier(format!("PNEU_ENG_{}_HP_PRESSURE", number)),
+            starter_inlet_id: context
+                .get_identifier(format!("A339_STARTER_INLET_PSI:{}", number)),
+            starter_inlet_psi: 0.,
             starter_container_pressure_id: context
                 .get_identifier(format!("PNEU_ENG_{}_STARTER_CONTAINER_PRESSURE", number)),
             intermediate_temperature_id: context
@@ -1387,6 +1392,10 @@ impl EngineBleedAirSystem {
     }
 
     fn update_engine_start_pressurization(&mut self, context: &UpdateContext) {
+        // Pressure at the actual starter branch also reflects APU and crossbleed air.
+        self.starter_inlet_psi = (self.precooler_inlet_pipe.pressure() - context.ambient_pressure())
+            .get::<psi>()
+            .max(0.);
         let starter_container_pressure_psig =
             self.engine_starter_container.pressure() - context.ambient_pressure();
 
@@ -1507,6 +1516,7 @@ impl SimulationElement for EngineBleedAirSystem {
             self.differential_pressure_transducer_pressure()
                 .map_or(-1., |p| p.get::<psi>()),
         );
+        writer.write(&self.starter_inlet_id, self.starter_inlet_psi);
         writer.write(
             &self.starter_container_pressure_id,
             self.engine_starter_container.pressure(),

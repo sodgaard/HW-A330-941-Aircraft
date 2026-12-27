@@ -31,18 +31,27 @@ class StartIgnition_A339X {
   void update(const Input& in) {
     air = ignitionA = ignitionB = hp = fuelPath = false;
     if (!in.manualButton) cutout = false;
+    // DSC-70-80-20, quick relight after inadvertent MASTER cycling.
+    // Use residual rotation as a proxy for the windmilling envelope.
+    if (!in.master && phase == Running) recentShutdown = true;
+    if (in.n2 < 30. || in.manualButton) recentShutdown = false;
+    if (in.master && recentShutdown && phase == Idle) {
+      quick = true;
+      recentShutdown = false;
+    }
     if (!in.master) {
       if (phase != Idle && phase != Cranking) cutout = in.manualButton;
       reset();
-    } else if (in.running) {
+    } else if (in.running && !quick) {
       reset();
       phase = Running;
       hp = fuelPath = true;
+      ignitionA = ignitionB = !in.burning || (in.failures & (Compressor | Stalled));
       cutout = in.manualButton;
       return;
     }
     const bool request = in.manualButton && !cutout;
-    if (!in.master || in.mode == 0) {
+    if (!in.master || (in.mode == 0 && !quick)) {
       // CRANK to NORM does not stop established dry cranking on the neo.
       if (request && (in.mode != 1 || cranking)) {
         phase = Cranking;
@@ -62,8 +71,8 @@ class StartIgnition_A339X {
     cranking = false;
     if (phase == Cranking) reset();
     if (phase == Idle || phase == Running) {
-      if (in.mode != 2) return;
-      manual = request;
+      if (in.mode != 2 && !quick) return;
+      manual = request && !quick;
       attempt = 1;
       begin(in);
     }
@@ -90,24 +99,24 @@ class StartIgnition_A339X {
       return;
     }
 
-    if (in.n2 >= (in.ground ? (manual ? 50. : 65.) : 30.)) valveCut = true;
+    if (quick || in.n2 >= (in.ground ? (manual ? 50. : 65.) : 30.)) valveCut = true;
     air = !valveCut;
     if (in.ground && !manual && in.egt < 250.) cooling = false;
-    const bool ready = !in.ground || manual ||
+    const bool ready = quick || !in.ground || manual ||
                        (!cooling && in.lpOpen && in.valve && in.pressure && in.n2 >= 20.);
     if (!litCommand && ready) {
       litCommand = true;
-      dual = manual || !in.ground || attempt > 1;
+      dual = quick || manual || !in.ground || attempt > 1;
       selectB = nextB;
       if (!dual) nextB = !nextB;
     }
 
     if (litCommand) {
-      const bool spark = !ignitionCut && in.n2 < (manual || !in.ground ? 50. : 65.);
+      const bool spark = quick || (!ignitionCut && in.n2 < (manual || !in.ground ? 50. : 65.));
       ignitionCut = !spark;
       ignitionA = spark && (dual || !selectB);
       ignitionB = spark && (dual || selectB);
-      hp = manual || !in.ground || ignitionTime > 0;
+      hp = quick || manual || !in.ground || ignitionTime > 0;
       ignitionTime += in.dt;
       if ((ignitionA && !(in.failures & IgnA)) || (ignitionB && !(in.failures & IgnB))) sparkAvailable = true;
     }
@@ -115,6 +124,7 @@ class StartIgnition_A339X {
     // Isolate the native feed in that case, keeping the EEC command distinct.
     fuelPath = (hp && sparkAvailable && !(in.failures & (HpShut | Rotor | Stalled))) || (in.failures & HpStuck);
     if (hp && in.lpOpen) fuelTime += in.dt;
+    if (quick && in.lpOpen && in.burning && ignitionTime > in.dt) quick = false;
     if (in.n2 > progress + 1.) {
       progress = in.n2;
       stalledTime = 0;
@@ -144,6 +154,7 @@ class StartIgnition_A339X {
   }
 
  private:
+  bool recentShutdown = false, quick = false;
   bool nextB = false, cutout = false, cranking = false;
   bool ignitionCut = false;
   bool dual = false, selectB = false, litCommand = false, sparkAvailable = false;
@@ -153,6 +164,7 @@ class StartIgnition_A339X {
 
   void reset() {
     phase = Idle;
+    quick = false;
     attempt = 0;
     fault = None;
     manual = false;
@@ -164,6 +176,6 @@ class StartIgnition_A339X {
     progress = in.n2;
     ignitionCut = valveCut = litCommand = sparkAvailable = false;
     cooling = in.ground && !manual && in.egt > 250.;
-    protectedStart = in.ground && !manual && in.n2 < 50.;
+    protectedStart = !quick && in.ground && !manual && in.n2 < 50.;
   }
 };

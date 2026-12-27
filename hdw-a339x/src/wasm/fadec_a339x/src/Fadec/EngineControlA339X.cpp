@@ -116,7 +116,7 @@ void EngineControl_A339X::update() {
     }
     const bool engineStarterTurnedOff = prevEngineStarterState[engineIdx] == 1 && !engineStarter;
     const bool startEdge = starting && (engineMasterTurnedOn || previousPhase != seq.phase);
-    EngineState engineState = engineStateMachine(engine, engineIgniter, engineStarter,
+    EngineState engineState = engineStateMachine(engine, starting ? 2 : engineIgniter, engineStarter,
                                                  engineStarterTurnedOff, startEdge,
                                                  engineMasterTurnedOff || !master || seq.phase == Start::Abort,
                                                  simN3, idleN3, ambientTemperature);
@@ -163,8 +163,8 @@ void EngineControl_A339X::update() {
     if (!master || !hpOpen || (!running && (!seq.hp || !engineFuelValveFullyOpen || !seq.fuelPath))) {
       simData.engineFF[engineIdx]->set(0);
     }
-    simData.igniterA[engineIdx]->set(!running && seq.ignitionA);
-    simData.igniterB[engineIdx]->set(!running && seq.ignitionB);
+    simData.igniterA[engineIdx]->set(seq.ignitionA);
+    simData.igniterB[engineIdx]->set(seq.ignitionB);
     simData.hpFuelCommand[engineIdx]->set(seq.hp || running);
     simData.startFeed[engineIdx]->set(seq.fuelPath || running);
     // set highest N1 from either engine
