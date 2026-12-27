@@ -81,43 +81,60 @@ void EngineControl_A339X::update() {
     const bool engineMasterTurnedOn  = (prevEngineMasterPos[engineIdx] < 1 && engineFuelValveFullyOpen);
     const bool engineMasterTurnedOff = (prevEngineMasterPos[engineIdx] > 0 && engineFuelValveFullyClosed);
 
-    // Permit motoring before MASTER. Never issue a fuel command from MAN START.
-    // The host starter flag also sustains the running engine. Leave that contract
-    // intact after MASTER opens. The pneumatic valve handles the 50 percent cut.
-    const bool manualMotoring = simData.manualStartRequest[engineIdx]->get() > 0.5 &&
-                                engineIgniter != 1 && engineFuelValveFullyClosed &&
-                                simData.starterValveOpen[engineIdx]->get() > 0.5 &&
-                                engineStarterPressurized && simN3 < 50;
-    if (manualMotoring && !engineStarter) {
-      simData.setStarterHeldEvent[engineIdx]->trigger(1);
-      engineStarter = true;
+    // The host starter flag sustains a running MSFS turbine. The physical
+    // starter air valve has a separate command and pneumatic feedback.
+    auto& seq = startIgnition[engineIdx];
+    using Start = StartIgnition_A339X;
+    const bool ground = msfsHandlerPtr->getSimOnGround();
+    const bool master = simData.simVarsDataPtr->data().master[engineIdx] != 0;
+    const bool burning = simData.simVarsDataPtr->data().combustion[engineIdx] != 0;
+    const bool wasRunning = simData.engineState[engineIdx]->get() == ON;
+    const bool hpOpen = simData.simVarsDataPtr->data().hpPosition[engineIdx] > 0.95;
+    const bool valve = simData.starterValveOpen[engineIdx]->getAsBool();
+    const bool airAvailable = valve && engineStarterPressurized > 0;
+    const double lastEgt = simData.engineEgt[engineIdx]->get();
+    const double lastN2 = simData.engineN2[engineIdx]->get();
+    const auto previousPhase = seq.phase;
+    seq.update({deltaTime, lastN2, lastEgt, engineIgniter,
+                static_cast<int>(simData.startFailures[engineIdx]->get()), ground,
+                simData.manualStartRequest[engineIdx]->getAsBool(), master, engineFuelValveFullyOpen,
+                valve, airAvailable, burning, wasRunning && (burning || simN3 > 50), hpOpen});
+    const int nativeIgnition = seq.nativeIgnition(engineIgniter);
+    if (nativeIgnition >= 0) simData.setNativeIgnition[engineIdx]->trigger(nativeIgnition);
+    simData.startAir[engineIdx]->set(seq.air ? 1 : 2);
+    simData.startFault[engineIdx]->set(seq.fault);
+    simData.startAttempt[engineIdx]->set(seq.attempt);
+    simData.startPhase[engineIdx]->set(seq.phase);
+    const bool starting = seq.phase == Start::Starting;
+    const bool motoring = seq.air && airAvailable;
+    const bool sustaining = master && (seq.phase == Start::Running ||
+                            (starting && seq.fuelPath && (simN3 >= 20 || (!ground && lastN2 >= 30))));
+    const bool drive = motoring || sustaining;
+    if (drive != engineStarter) {
+      simData.setStarterHeldEvent[engineIdx]->trigger(drive ? 1 : 0);
+      if (!drive) simData.setStarterEvent[engineIdx]->trigger(0);
+      engineStarter = drive;
     }
-    // starts engines if Engine Master is turned on and Starter is pressurized
-    // or the engine is still spinning fast enough
-    if (!engineStarter && engineFuelValveFullyOpen && (engineStarterPressurized || simN3 >= 20)) {
-      simData.setStarterHeldEvent[engineIdx]->trigger(1);
-      engineStarter = true;
-    }
-    // shuts off engines if Engine Master is turned off or starter is depressurized while N3 is below 20%
-    else if (engineStarter && !manualMotoring && (engineFuelValveFullyClosed || (engineFuelValveFullyOpen && !engineStarterPressurized && simN3 < 20))) {
-      simData.setStarterHeldEvent[engineIdx]->trigger(0);
-      simData.setStarterEvent[engineIdx]->trigger(0);
-      engineStarter = false;
-    }
-
     const bool engineStarterTurnedOff = prevEngineStarterState[engineIdx] == 1 && !engineStarter;
-
-    // Set & Check Engine Status for this Cycle
-    EngineState engineState = engineStateMachine(engine,                  //
-                                                 engineIgniter,           //
-                                                 engineStarter,           //
-                                                 engineStarterTurnedOff,  //
-                                                 engineMasterTurnedOn,    //
-                                                 engineMasterTurnedOff,   //
-                                                 simN3,                   //
-                                                 idleN3,                  //
-                                                 ambientTemperature);     //
-
+    // Continue on the indicated spool-down curve after a dry crank. The
+    // raw turbine RPM and the A339 indicated N2 use different scales.
+    if (previousPhase == Start::Cranking && seq.phase == Start::Idle) {
+      simData.engineState[engineIdx]->set(SHUTTING);
+      simData.engineTimer[engineIdx]->set(1.8);
+      engineTimer = 1.8;
+    }
+    const bool startEdge = starting && (engineMasterTurnedOn || previousPhase != seq.phase);
+    EngineState engineState = engineStateMachine(engine, starting ? 2 : engineIgniter, engineStarter,
+                                                 engineStarterTurnedOff, startEdge,
+                                                 engineMasterTurnedOff || !master || seq.phase == Start::Abort,
+                                                 simN3, idleN3, ambientTemperature);
+    if (starting && engineState != ON) {
+      // An air interruption or a retry can occur without another MASTER edge.
+      if (engineState != STARTING && engineState != RESTARTING) {
+        engineState = RESTARTING;
+        simData.engineState[engineIdx]->set(engineState);
+      }
+    }
     switch (engineState) {
       case STARTING:
       case RESTARTING:
@@ -137,21 +154,38 @@ void EngineControl_A339X::update() {
         // updateOil(engine, imbalance, thrust, simN3, deltaN2, deltaTime, ambientTemp);
     }
 
-    // The A339X FADEC owns both the ignition indications and start fuel permission.
-    auto& ignition = startIgnition[engineIdx];
-    const bool running = simData.engineState[engineIdx]->get() == ON;
-    if (!running && (engineState == STARTING || engineState == RESTARTING) && engineStarter) {
-      ignition.update(msfsHandlerPtr->getSimOnGround(), simData.manualStartRequest[engineIdx]->getAsBool(),
-                      engineIgniter == 2, engineFuelValveFullyOpen, simData.starterValveOpen[engineIdx]->getAsBool(),
-                      engineStarterPressurized > 0, simData.engineN2[engineIdx]->get(), simData.engineFF[engineIdx]->get());
-    } else {
-      ignition.endStart(running && engineFuelValveFullyOpen);
+    const bool running = simData.engineState[engineIdx]->get() == ON && master;
+    const bool purge = seq.phase == Start::Cranking || seq.phase == Start::Ventilating;
+    if (!running && (purge || (starting && (!seq.fuelPath || !burning)))) {
+      // Motoring must neither synthesise a light-off from the start polynomial
+      // nor jump between native and indicated spool speeds at MASTER ON.
+      // Avoid switching to native RPM for one frame during valve transit.
+      const double target = motoring ? Polynomial_A339X::startN2(simN3, 0., idleN3) : simN3;
+      const double prior = (std::max)(0., lastN2 - 0.7);
+      const double limit = 5. * deltaTime;
+      const double n3 = (std::max)(prior - limit, (std::min)(prior + limit, target));
+      simData.engineN3[engineIdx]->set(n3);
+      simData.engineN2[engineIdx]->set(n3 > 0 ? n3 + 0.7 : 0.);
+      const double decay = motoring ? 0.025 : 0.002;
+      simData.engineEgt[engineIdx]->set(ambientTemperature + (std::max)(0., lastEgt - ambientTemperature) *
+                                       std::exp(-decay * deltaTime));
+    } else if (!ground && !master) {
+      simData.engineN2[engineIdx]->set((std::max)(simN3, simData.engineN2[engineIdx]->get()));
     }
-    if (!ignition.hpFuel()) simData.engineFF[engineIdx]->set(0);
-    simData.igniterA[engineIdx]->set(ignition.igniterA());
-    simData.igniterB[engineIdx]->set(ignition.igniterB());
-    simData.hpFuelCommand[engineIdx]->set(ignition.hpFuel());
-
+    if (starting && burning && !simData.aircraftPresetQuickMode->getAsBool()) {
+      // Preserve residual temperature through the transition from motoring
+      // to the polynomial light-off curve, including an airborne restart.
+      const double limit = 45. * deltaTime;
+      const double target = simData.engineEgt[engineIdx]->get();
+      simData.engineEgt[engineIdx]->set((std::max)(lastEgt - limit, (std::min)(lastEgt + limit, target)));
+    }
+    if (!master || !hpOpen || (!running && (!seq.hp || !engineFuelValveFullyOpen || !seq.fuelPath))) {
+      simData.engineFF[engineIdx]->set(0);
+    }
+    simData.igniterA[engineIdx]->set(seq.ignitionA);
+    simData.igniterB[engineIdx]->set(seq.ignitionB);
+    simData.hpFuelCommand[engineIdx]->set(seq.hp || running);
+    simData.startFeed[engineIdx]->set(seq.fuelPath || running);
     // set highest N1 from either engine
     simN1highest                      = (std::max)(simN1highest, simN1);
     prevEngineMasterPos[engineIdx]    = engineFuelValveOpen;
@@ -263,8 +297,8 @@ void EngineControl_A339X::initializeEngineControlData() {
   simData.oilTempDataPtr[R]->writeDataToSim();
 
   // Initialize Engine State
-  simData.engineState[L]->set(OFF);
-  simData.engineState[R]->set(OFF);
+  simData.engineState[L]->set(engine1Combustion ? ON : OFF);
+  simData.engineState[R]->set(engine2Combustion ? ON : OFF);
 
   // Resetting Engine Timers
   simData.engineTimer[L]->set(0);
@@ -429,7 +463,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
 
   // Current State: OFF
   if (engineState == OFF) {
-    if (engineIgniter == 1 && engineStarter && simN3 > 20) {
+    if (engineIgniter == 1 && engineStarter && simN3 > 20 && simData.simVarsDataPtr->data().combustion[engineIdx]) {
       engineState = ON;
     } else if (engineIgniter == 2 && engineMasterTurnedOn) {
       engineState = STARTING;
@@ -439,7 +473,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: ON
   else if (engineState == ON) {
-    if (engineStarter) {
+    if (engineStarter && (simData.simVarsDataPtr->data().combustion[engineIdx] || simN3 > 50)) {
       engineState = ON;
     } else {
       engineState = SHUTTING;
@@ -447,7 +481,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: Starting.
   else if (engineState == STARTING) {
-    if (engineStarter && simN3 >= (idleN3 - 0.1)) {
+    if (engineStarter && simData.simVarsDataPtr->data().combustion[engineIdx] && simN3 >= (idleN3 - 0.1)) {
       engineState = ON;
       resetTimer  = true;
     } else if (engineStarterTurnedOff || engineMasterTurnedOff) {
@@ -459,7 +493,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: Re-Starting.
   else if (engineState == RESTARTING) {
-    if (engineStarter && simN3 >= (idleN3 - 0.1)) {
+    if (engineStarter && simData.simVarsDataPtr->data().combustion[engineIdx] && simN3 >= (idleN3 - 0.1)) {
       engineState = ON;
       resetTimer  = true;
     } else if (engineStarterTurnedOff || engineMasterTurnedOff) {
@@ -535,7 +569,7 @@ void EngineControl_A339X::engineStartProcedure(int                     engine,
   }
 
   // Quick Start for expedited engine start for Aircraft Presets
-  if (simData.aircraftPresetQuickMode->getAsBool() && simData.correctedN2DataPtr[engineIdx]->data().correctedN2 < idleN3) {
+  if (simData.aircraftPresetQuickMode->getAsBool() && startIgnition[engineIdx].fault == StartIgnition_A339X::None && simData.correctedN2DataPtr[engineIdx]->data().correctedN2 < idleN3) {
     LOG_INFO("Fadec::EngineControl_A339X::engineStartProcedure() - Quick Start");
     simN3                                                     = idleN3;
     simData.correctedN2DataPtr[engineIdx]->data().correctedN2 = idleN3;

@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ca1988a938340ef5936b9a3dd7ae5f650b7d9a8c)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c)
 
 ## Overhead panel register
 
@@ -8,14 +8,14 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Left · L01–L20](#left-column) | 20 | 1 | 1 | 11 | 7 |
 | [Centre · C01–C13](#centre-column) | 13 | 11 | 0 | 0 | 2 |
-| [Right · R01–R19](#right-column) | 19 | 1 | 1 | 11 | 6 |
-| **All positions** | 52 | 13 | 2 | 22 | 15 |
+| [Right · R01–R19](#right-column) | 19 | 2 | 0 | 11 | 6 |
+| **All positions** | 52 | 14 | 1 | 22 | 15 |
 
 **Centre column** · C01–C10 and C12 have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed) and [255VU and 265VU](#centre-overhead-and-startup). C11 is part of the 265VU installation. **C13 still needs the aft equipment layout.** The two structural entries reflect the original Headwind survey. Neither is a circuit-breaker board. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [ca1988a9](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ca1988a938340ef5936b9a3dd7ae5f650b7d9a8c)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Each surveyed position has a reference. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
@@ -73,7 +73,7 @@ Updated with each Systems milestone. These 52 IDs follow the project survey from
 | ID | Section | Layout | Systems | MSFS evidence and next check |
 | --- | --- | --- | --- | --- |
 | R01 | FO wiper · 212VU | A339 | Metered rain and independent wiper | Both sides tested with engine inhibition. Verify DC isolation and visible effects. |
-| R02 | Manual engine start | Mixed | Guarded starter requests, cutoff and dual ignition request | ENG 2 motoring and cutoff checked. Dual ignition checked offline. Verify ENG 1, wet cranking, ignition and feeds. |
+| R02 | Manual engine start · 212VU | A339 | Guarded ENG 1 and 2 controls, starter air, ignition, fuel, automatic retry and relight | Ground starts, no light-up and rotor lock checked. Both assisted and quick relights tested. Verify guard operation and the ON legend in the cockpit. |
 | R03 | Ventilation | A32X | Inputs traced | Check both cabin fans, power, extraction and failure feedback. |
 | R04 | Cargo smoke | A32X | Inherited | Verify forward and aft agent controls and indications. |
 | R05 | Cargo ventilation | A32X | Inherited | Check cooling, bulk heat, isolation valves and hot air. |
@@ -100,7 +100,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
-| [Engine ignition and panel numbers](#engine-start-ignition-and-panel-references) | FADEC commands, model N2 on ENG and all 52 overhead references. | Repeat starts, aborted starts, manual and airborne operation. |
+| [R02 manual start and relight](#r02-manual-start-and-relight) | Starter air, two igniters per engine, downstream fuel control, start fault messages, ENG and AVAIL indications. [Earlier work on ignition and panel numbers](#engine-start-ignition-and-panel-references). | Check cockpit guard operation, unassisted relight across the flight envelope, maintenance wet cranking and further failure cases. |
 | [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and [normal taxi preset from cold and dark](Taxi-Profile.svg) tested with GPU A. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
 | C05 pressure and C06 air | Two outflow valves, pack flow, automatic and manual bleed controls, ECAM PRESS and BLEED. | Validate high-altitude and long-flight behaviour in MSFS, decay timing and circuit assignments. |
 | C08 fuel | Six tanks including trim, automatic and manual transfers, standby feed and ECAM indications. | Reconcile fuel mass, balance and indications through a full flight. |
@@ -108,6 +108,62 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### R02 manual start and relight
+
+[Aircraft d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c) · [Overhead](Overhead.jpg)
+
+The two guarded switches on the right overhead use the [TAP A330neo flight deck](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) as a visual reference. R02 is the survey identifier on the shared 212VU face. The dimensions are a photo-based approximation.
+
+The [Cebu Pacific FCOM, effective 16 June 2022](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) distinguishes the RP-C3900, RP-C3901 and RP-C3902 configuration from older engine variants. This simulator implementation follows DSC-70-80-20, DSC-70-80-30, DSC-70-90-20 and DSC-70-90-40.
+
+| Case | Model behaviour |
+| --- | --- |
+| Dry crank | The selected starter can motor with MASTER off. An established crank continues through NORM until MAN START is released. |
+| Manual | Each side has independent starter air. MASTER commands dual ignition and HP fuel. Ground cutout occurs at 50% indicated N2. Monitoring is passive. |
+| Automatic | Successive ground sequences alternate A and B per engine. Residual EGT above 250°C requires cooling before ignition and fuel. An eligible failure triggers a ground abort, ventilation and one dual-igniter retry. No automatic abort above the 50% cutoff or in flight. |
+| Exclusions | Rotor lock, start valve failed open, invalid EGT and either HP valve failure inhibit the retry. Failure inputs exercise supervision. The physical rotor and component damage models remain simplified. |
+| Airborne | Both igniters operate on a commanded relight. Manual starter assist cuts out at 30% N2. A quick MASTER cycle with residual rotation can request relight regardless of selector position. |
+| Indications | The ENG page reads the starter inlet pressure and valve state. Low pressure is amber below 15 psi with the valve open above 10% N2. The EWD reports the engine and start fault. AVAIL is timed for 10 seconds on the ground and pulses for one minute after a relight in flight. |
+
+**MSFS 2024 results**
+
+[First test, 5dff9f87](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5dff9f87f65d4d538af73d2e02b5c601682c5cc4) · [Signal traces](R02-Start.svg) · [Overhead](R02-Overhead.jpg) · [Manual no light-up](R02-Manual.jpg) · [Retry on ENG 2](R02-Retry.jpg) · [Rotor lock and AVAIL](R02-Locked.jpg) · [ENG 1 manual](R02-Dual.jpg) · [ENG 2 airborne](R02-Air.jpg)
+
+MSFS 2024 1.9.37.0, EDDF D1 at 1×. The Ready for Pushback preset provided power, bleed and pumps from cold and dark. It was cancelled during alignment before any engine start. The test drove the cockpit input variables and MASTER and selector events through SimConnect. Failure inputs were cleared before the airborne checks. The recorded values are sampled, with a maximum interval of 0.43 s.
+
+| Test | Observed |
+| --- | --- |
+| ENG 1 dry crank | Starter air remained available through NORM. No fuel or combustion. MAN START off closed the valve. |
+| ENG 1, both ignition channels unavailable | Both igniters commanded. No combustion. Master caution and ENG 1 START FAULT with NO LIGHT UP. Manual supervision left the first attempt active until MASTER off. |
+| ENG 2, igniter A unavailable | A alone at 20.2% N2, no light-up, automatic abort, then 15.2 s of ventilation. Both igniters commanded on attempt two, combustion confirmed and idle reached. |
+| ENG 1 locked rotor | ROTOR LOCKED, with no second attempt before the crew reset. |
+| ENG 1 manual start | Both ignition commands and HP fuel on MASTER. First sample with the start valve and both igniters off was 50.1% N2. Engine continued to idle. |
+| ENG 2 successive automatic start | Residual EGT near 390°C. The last unfuelled sample was 250.05°C. The next sample showed B only, fuel and combustion. The exact threshold crossing was between samples. |
+| ENG 2 assisted manual relight | At 8,500 ft and about 196 kt indicated, both ignition channels commanded. Combustion returned, the valve shut at 30.2% N2 and ignition ended at 50.1%. The engine reached idle. |
+
+**Quick relight discrepancy.** After cycling MASTER 1 in NORM the first build commanded both igniters and opened the feed but MSFS did not light the turbine. Explicit IGN/START restored combustion. A separate diagnostic pulse on the affected turbine confirmed which native command was missing. Switching between native and indicated rotor speed also produced a 7.85-point N2 drop when ventilation began.
+
+**Corrective run** · [Aircraft d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c) · [Signal traces](R02-Retest.svg) · [R02 switch on](R02-Guard.jpg) · [ENG 2 manual](R02-Manual2.jpg) · [ENG 1 assisted](R02-Air1.jpg) · [Quick relight](R02-Relight.jpg)
+
+The FADEC now requests native ignition on the affected turbine for a quick relight and releases the override when combustion and LP valve opening are confirmed. It also maintains continuity of indicated N2 during starter transitions. This second run used 3,470 samples at 1× and no diagnostic ignition pulse from the test helper.
+
+| Test | Result on d47dba0c |
+| --- | --- |
+| ENG 2 dry crank and manual ground start | The starter continued through NORM, then closed on MAN START off. The subsequent manual start reached idle. Starter and ignition cutoff sampled at 50.1% N2. |
+| ENG 1, igniter A unavailable | No light-up, automatic abort, 15.0 s of ventilation, both igniters and a successful second attempt. The sample-to-sample N2 change at ventilation entry was 0.73 points. |
+| Quick relight, one engine at a time | At 8,500 ft the input was a MASTER cycle from NORM, with the other engine running. Each side recovered combustion with both ignition commands and the starter valve closed. The native ignition switch for that engine temporarily read IGN, then returned to NORM. Both engines reached idle and there was no start fault. |
+| ENG 1 assisted manual relight | At about 211 kt indicated, combustion resumed before the starter closed at 30.1% N2. Both igniters cut out at 50.1%. Both engines returned to idle. |
+
+The manual start lamp lit in the overhead view, although the ON legend was difficult to distinguish. Hardware click operation, continuous pulse timing of AVAIL and unrelated warnings during the held reposition remain unverified. The first run's disabled-igniter manual failure, locked rotor and hot successive start have yet to be repeated on the corrective revision.
+
+The airborne tests used a controlled reposition, with position, altitude and attitude held and airspeed reset between cases. Airspeed varied during the trials. These results cover specific simulator conditions. They do not establish the relight envelope or handling in free flight. Automated pointer input highlighted the guard without proving physical mouse operation.
+
+**Limits of the model**
+
+The FCOM describes behaviour without providing the complete electronic engine controller schedules. The simulation uses 15 seconds of unsuccessful light-off monitoring, a 25-second acceleration monitor, 15 seconds of pressurised ventilation, a 900°C hot-start threshold and a two-second valve disagreement filter. These are development assumptions. Automatic windmilling and quick relight currently use a 30% residual N2 proxy for the unavailable flight envelope. The shutdown and light-off curves remain approximate.
+
+The two added MSFS fuel valves sit downstream of the original engine valves. The simulation distinguishes HP command, native fuel-path position and combustion. When the selected igniters are disabled, the native path is isolated to prevent MSFS from lighting the engine independently. This does not model fuel accumulation in the combustor. Manual wet cranking and the full physical failure envelope remain open.
 
 ### Engine start ignition and panel references
 
