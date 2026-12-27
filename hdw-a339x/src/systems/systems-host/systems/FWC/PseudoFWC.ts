@@ -46,6 +46,7 @@ import { A32NXElectricalSystemEvents } from '../../../shared/src/publishers/A32N
 import { A32NXFcuBusEvents } from '../../../shared/src/publishers/A32NXFcuBusPublisher';
 import { FwsSoundManager } from 'systems-host/systems/FWC/FwsSoundManager';
 import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/PseudoFwcPublisher';
+import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
 import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
@@ -768,19 +769,11 @@ export class PseudoFWC {
 
   private readonly elac1FaultConfirmNodeOutput = Subject.create(false);
 
-  private readonly elac1FaultLine123Display = Subject.create(false);
-
-  private readonly elac1FaultLine45Display = Subject.create(false);
-
   private readonly elac1HydConfirmNodeOutput = Subject.create(false);
 
   private readonly elac2FaultConfirmNode = new NXLogicConfirmNode(0.6, true);
 
   private readonly elac2FaultConfirmNodeOutput = Subject.create(false);
-
-  private readonly elac2FaultLine123Display = Subject.create(false);
-
-  private readonly elac2FaultLine45Display = Subject.create(false);
 
   private readonly elac2HydConfirmNode = new NXLogicConfirmNode(3, false);
 
@@ -803,12 +796,6 @@ export class PseudoFWC {
   private readonly sec2FaultCondition = Subject.create(false);
 
   private readonly sec3FaultCondition = Subject.create(false);
-
-  private readonly sec1FaultLine123Display = Subject.create(false);
-
-  private readonly sec2FaultLine123Display = Subject.create(false);
-
-  private readonly sec3FaultLine123Display = Subject.create(false);
 
   private readonly showLandingInhibit = Subject.create(false);
 
@@ -1516,12 +1503,14 @@ export class PseudoFWC {
 
   private readonly eng1Agent2PB = Subject.create(false);
 
+  private readonly flightControls = new FlightControls();
+  private readonly turbDampOff = Subject.create(false);
   private readonly ventilation = new Ventilation();
-  private readonly ventWarnings = new Map<string, Subject<boolean>>();
+  private readonly systemWarnings = new Map<string, Subject<boolean>>();
 
-  private ventMessage(key: string, code: string, failure: number, sysPage: EcamSysPage): EWDFailureItem {
+  private systemMessage(key: string, code: string, failure: number, sysPage: EcamSysPage): EWDFailureItem {
     const active = Subject.create(false);
-    this.ventWarnings.set(key, active);
+    this.systemWarnings.set(key, active);
     return {
       flightPhaseInhib: failure === 3 ? [] : [3, 4, 5, 7, 8],
       simVarIsActive: active,
@@ -3066,10 +3055,6 @@ export class PseudoFWC {
       (fcdc1DiscreteWord1.bitValueOr(23, false) ||
         fcdc2DiscreteWord1.bitValueOr(23, false) ||
         (!this.elac1HydConfirmNodeOutput.get() && se1f));
-    this.elac1FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(19, false) || fcdc2DiscreteWord3.bitValueOr(19, false)) &&
-        (fcdc1DiscreteWord1.bitValueOr(23, false) || fcdc2DiscreteWord1.bitValueOr(23, false)),
-    );
     this.elac1HydConfirmNodeOutput.set(
       this.elac1HydConfirmNode.write(!greenSysPressurised && !blueSysPressurised, deltaTime),
     );
@@ -3088,10 +3073,6 @@ export class PseudoFWC {
       (fcdc1DiscreteWord1.bitValueOr(24, false) ||
         fcdc2DiscreteWord1.bitValueOr(24, false) ||
         (!this.elac2HydConfirmNodeOutput.get() && se2f));
-    this.elac2FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(20, false) || fcdc2DiscreteWord3.bitValueOr(20, false)) &&
-        (fcdc1DiscreteWord1.bitValueOr(24, false) || fcdc2DiscreteWord1.bitValueOr(24, false)),
-    );
     this.elac2HydConfirmNodeOutput.set(
       this.elac2HydConfirmNode.write((!greenSysPressurised || !yellowSysPressurised) && !blueSysPressurised, deltaTime),
     );
@@ -3107,9 +3088,6 @@ export class PseudoFWC {
         this.dcESSBusPowered.get() &&
         ss1f,
     );
-    this.sec1FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(27, false) || fcdc2DiscreteWord3.bitValueOr(27, false)),
-    );
 
     // SEC 2 FAULT computation
     const ss2f = fcdc1DiscreteWord1.bitValueOr(26, false) || fcdc2DiscreteWord1.bitValueOr(26, false);
@@ -3121,9 +3099,6 @@ export class PseudoFWC {
         this.dc2BusPowered.get() &&
         ss2f,
     );
-    this.sec2FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(28, false) || fcdc2DiscreteWord3.bitValueOr(28, false)),
-    );
 
     // SEC 3 FAULT computation
     const ss3f = fcdc1DiscreteWord1.bitValueOr(29, false) || fcdc2DiscreteWord1.bitValueOr(29, false);
@@ -3134,9 +3109,6 @@ export class PseudoFWC {
       ) &&
         this.dc2BusPowered.get() &&
         ss3f,
-    );
-    this.sec3FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(29, false) || fcdc2DiscreteWord3.bitValueOr(29, false)),
     );
 
     // FCDC 1+2 FAULT computation
@@ -4001,7 +3973,19 @@ export class PseudoFWC {
       `L:A32NX_PRESS_CPC_${activeCpcNumber}_CABIN_ALTITUDE`,
     ).valueOr(SimVar.GetSimVarValue('L:A32NX_PRESS_MAN_CABIN_ALTITUDE', 'feet'));
     const ventAlerts = this.ventilation.update(deltaTime / 1000, [this.cabFanHasFault1.get(), this.cabFanHasFault2.get()]);
-    this.ventWarnings.forEach((value, key) => value.set(ventAlerts.has(key)));
+    const fctl = this.flightControls.update(
+      deltaTime / 1000,
+      [fcdc1DiscreteWord1, fcdc2DiscreteWord1].some((word) => word.bitValueOr(11, false) && word.bitValueOr(16, false)),
+      [
+        this.elac1FaultConfirmNodeOutput.get(),
+        this.elac2FaultConfirmNodeOutput.get(),
+        this.sec3FaultCondition.get(),
+        this.sec1FaultCondition.get(),
+        this.sec2FaultCondition.get(),
+      ],
+    );
+    this.turbDampOff.set(fctl.off);
+    this.systemWarnings.forEach((value, key) => value.set(ventAlerts.has(key) || fctl.alerts.has(key)));
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
     );
@@ -5270,91 +5254,12 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
-    2700110: {
-      // ELAC 1 FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.elac1FaultConfirmNodeOutput,
-      whichCodeToReturn: () => [
-        0,
-        this.elac1FaultLine123Display.get() ? 1 : null,
-        this.elac1FaultLine123Display.get() ? 2 : null,
-        this.elac1FaultLine123Display.get() ? 3 : null,
-        this.elac1FaultLine45Display.get() ? 4 : null,
-        this.elac1FaultLine45Display.get() ? 5 : null,
-      ],
-      codesToReturn: ['270011001', '270011002', '270011003', '270011004', '270011005', '270011006'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700120: {
-      // ELAC 2 FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.elac2FaultConfirmNodeOutput,
-      whichCodeToReturn: () => [
-        0,
-        this.elac2FaultLine123Display.get() ? 1 : null,
-        this.elac2FaultLine123Display.get() ? 2 : null,
-        this.elac2FaultLine123Display.get() ? 3 : null,
-        this.elac2FaultLine45Display.get() ? 4 : null,
-        this.elac2FaultLine45Display.get() ? 5 : null,
-      ],
-      codesToReturn: ['270012001', '270012002', '270012003', '270012004', '270012005', '270012006'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700210: {
-      // SEC 1 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec1FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec1FaultLine123Display.get() ? 1 : null,
-        this.sec1FaultLine123Display.get() ? 2 : null,
-        this.sec1FaultLine123Display.get() ? 3 : null,
-        this.speedBrakeDoNotUse.get() ? 4 : null,
-      ],
-      codesToReturn: ['270021001', '270021002', '270021003', '270021004', '270021005'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700220: {
-      // SEC 2 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec2FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec2FaultLine123Display.get() ? 1 : null,
-        this.sec2FaultLine123Display.get() ? 2 : null,
-        this.sec2FaultLine123Display.get() ? 3 : null,
-      ],
-      codesToReturn: ['270022001', '270022002', '270022003', '270022004'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700230: {
-      // SEC 3 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec3FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec3FaultLine123Display.get() ? 1 : null,
-        this.sec3FaultLine123Display.get() ? 2 : null,
-        this.sec3FaultLine123Display.get() ? 3 : null,
-      ],
-      codesToReturn: ['270023001', '270023002', '270023003', '270023004'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
+    2798401: this.systemMessage('PRIM_1', '279840101', 2, EcamSysPage.FCTL),
+    2798402: this.systemMessage('PRIM_2', '279840201', 2, EcamSysPage.FCTL),
+    2798403: this.systemMessage('PRIM_3', '279840301', 2, EcamSysPage.FCTL),
+    2798404: this.systemMessage('SEC_1', '279840401', 2, EcamSysPage.FCTL),
+    2798405: this.systemMessage('SEC_2', '279840501', 2, EcamSysPage.FCTL),
+    2798406: this.systemMessage('TURB_DAMP', '279840601', 2, EcamSysPage.FCTL),
     2700240: {
       // PITCH TRIM CONFIG
       flightPhaseInhib: [5, 6, 7, 8],
@@ -5883,31 +5788,31 @@ export class PseudoFWC {
       sysPage: EcamSysPage.COND,
       side: 'LEFT',
     },
-    2198200: this.ventMessage('EXTRACT', '219820001', 2, EcamSysPage.PRESS),
-    2198201: this.ventMessage('OVBD', '219820101', 2, EcamSysPage.PRESS),
-    2198202: this.ventMessage('CAB_L', '219820201', 2, EcamSysPage.COND),
-    2198203: this.ventMessage('CAB_R', '219820301', 2, EcamSysPage.COND),
-    2198204: this.ventMessage('CAB_BOTH', '219820401', 2, EcamSysPage.COND),
-    2198205: this.ventMessage('LANES', '219820501', 2, EcamSysPage.COND),
-    2198206: this.ventMessage('FWD_ISOL', '219820601', 2, EcamSysPage.COND),
-    2198207: this.ventMessage('FWD_VENT', '219820701', 2, EcamSysPage.COND),
-    2198208: this.ventMessage('FWD_HEAT', '219820801', 2, EcamSysPage.COND),
-    2198209: this.ventMessage('FWD_OVHT', '219820901', 2, EcamSysPage.COND),
-    2198210: this.ventMessage('BULK_ISOL', '219821001', 2, EcamSysPage.COND),
-    2198211: this.ventMessage('BULK_VENT', '219821101', 2, EcamSysPage.COND),
-    2198212: this.ventMessage('BULK_HEAT', '219821201', 2, EcamSysPage.COND),
-    2198213: this.ventMessage('BULK_OVHT', '219821301', 2, EcamSysPage.COND),
-    2698214: this.ventMessage('FWD_SMOKE', '269821401', 3, EcamSysPage.COND),
-    2698215: this.ventMessage('AFT_SMOKE', '269821501', 3, EcamSysPage.COND),
-    2698216: this.ventMessage('AVNCS_SMOKE', '269821601', 3, EcamSysPage.PRESS),
-    2698217: this.ventMessage('SDF_FAIL', '269821701', 2, EcamSysPage.COND),
-    2698218: this.ventMessage('FWD_DET', '269821801', 2, EcamSysPage.COND),
-    2698219: this.ventMessage('AFT_DET', '269821901', 2, EcamSysPage.COND),
-    2698220: this.ventMessage('AVNCS_DET', '269822001', 2, EcamSysPage.PRESS),
-    2698221: this.ventMessage('FWD_BTL_1', '269822101', 2, EcamSysPage.COND),
-    2698222: this.ventMessage('FWD_BTL_2', '269822201', 2, EcamSysPage.COND),
-    2698223: this.ventMessage('AFT_BTL_1', '269822301', 2, EcamSysPage.COND),
-    2698224: this.ventMessage('AFT_BTL_2', '269822401', 2, EcamSysPage.COND),
+    2198200: this.systemMessage('EXTRACT', '219820001', 2, EcamSysPage.PRESS),
+    2198201: this.systemMessage('OVBD', '219820101', 2, EcamSysPage.PRESS),
+    2198202: this.systemMessage('CAB_L', '219820201', 2, EcamSysPage.COND),
+    2198203: this.systemMessage('CAB_R', '219820301', 2, EcamSysPage.COND),
+    2198204: this.systemMessage('CAB_BOTH', '219820401', 2, EcamSysPage.COND),
+    2198205: this.systemMessage('LANES', '219820501', 2, EcamSysPage.COND),
+    2198206: this.systemMessage('FWD_ISOL', '219820601', 2, EcamSysPage.COND),
+    2198207: this.systemMessage('FWD_VENT', '219820701', 2, EcamSysPage.COND),
+    2198208: this.systemMessage('FWD_HEAT', '219820801', 2, EcamSysPage.COND),
+    2198209: this.systemMessage('FWD_OVHT', '219820901', 2, EcamSysPage.COND),
+    2198210: this.systemMessage('BULK_ISOL', '219821001', 2, EcamSysPage.COND),
+    2198211: this.systemMessage('BULK_VENT', '219821101', 2, EcamSysPage.COND),
+    2198212: this.systemMessage('BULK_HEAT', '219821201', 2, EcamSysPage.COND),
+    2198213: this.systemMessage('BULK_OVHT', '219821301', 2, EcamSysPage.COND),
+    2698214: this.systemMessage('FWD_SMOKE', '269821401', 3, EcamSysPage.COND),
+    2698215: this.systemMessage('AFT_SMOKE', '269821501', 3, EcamSysPage.COND),
+    2698216: this.systemMessage('AVNCS_SMOKE', '269821601', 3, EcamSysPage.PRESS),
+    2698217: this.systemMessage('SDF_FAIL', '269821701', 2, EcamSysPage.COND),
+    2698218: this.systemMessage('FWD_DET', '269821801', 2, EcamSysPage.COND),
+    2698219: this.systemMessage('AFT_DET', '269821901', 2, EcamSysPage.COND),
+    2698220: this.systemMessage('AVNCS_DET', '269822001', 2, EcamSysPage.PRESS),
+    2698221: this.systemMessage('FWD_BTL_1', '269822101', 2, EcamSysPage.COND),
+    2698222: this.systemMessage('FWD_BTL_2', '269822201', 2, EcamSysPage.COND),
+    2698223: this.systemMessage('AFT_BTL_1', '269822301', 2, EcamSysPage.COND),
+    2698224: this.systemMessage('AFT_BTL_2', '269822401', 2, EcamSysPage.COND),
     2163260: {
       // LAV+GALLEY FAN FAULT
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
@@ -6535,6 +6440,14 @@ export class PseudoFWC {
       ],
       memoInhibit: () => false,
       side: 'LEFT',
+    },
+    '0000984': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.turbDampOff,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['000098401'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
     },
     '0000951': {
       flightPhaseInhib: [],
