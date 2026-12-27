@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C13_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_L234_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3227,58 +3233,6 @@
                 </Component>
 
                 <Component ID="Right_Column">
-                    <!-- CVR HEAD SET -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_CWRHEADSET</NODE_ID>
-                        <HOLD_SIMVAR>L:A32NX_CREW_HEAD_SET</HOLD_SIMVAR>
-                        <TOOLTIPID>CVR headset (Inop.)</TOOLTIPID>
-                    </UseTemplate>
-                    <!-- OXYGEN TMR RESET -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OXYGEN_TWRRESET</NODE_ID>
-                        <LEFT_SINGLE_CODE>
-                            (L:A32NX_OXYGEN_TMR_RESET, Bool) ! (&gt;L:A32NX_OXYGEN_TMR_RESET, Bool)
-                        </LEFT_SINGLE_CODE>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_OXYGEN_TMR_RESET_FAULT, Bool)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_OXYGEN_TMR_RESET, Bool)</SEQ2_CODE>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>Reset oxygen timer</TOOLTIPID>
-                    </UseTemplate>
-                    <!-- SVGE INT OVRD -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_SVGEINT</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_SVGEINT_OVRD_ON</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ2_CODE>(L:A32NX_SVGEINT_OVRD_ON, Bool)</SEQ2_CODE>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_SVGEINT_OVRD_ON, Bool))%{if}Turn OFF SVGE INT OVRD (Inop.)%{else}Turn ON SVGE INT OVRD (Inop.)%{end}</TOOLTIPID>
-                    </UseTemplate>
-                    <!-- AVIONICS COMP LT -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_AVIONICS_COMPLT</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_AVIONICS_COMPLT_ON</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ2_CODE>(L:A32NX_AVIONICS_COMPLT_ON, Bool)</SEQ2_CODE>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>%((L:A32NX_AVIONICS_COMPLT_ON, Bool))%{if}Set avionics comp lt to AUTO (Inop.)%{else}Turn ON avionics comp lt (Inop.)%{end}</TOOLTIPID>
-                    </UseTemplate>
                     <!-- CARGO VENT ISOL VALVE -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
@@ -4299,7 +4253,7 @@
                 </Component>
 
                 <Component ID="Overhead_Reading_Lights">
-                    <!-- OVHD READING LT L -->
+                    <!-- 252VU supplementary reading lights, 103PP provisionally mapped to DC 1. -->
                     <UseTemplate Name="FBW_Stepless_Potentiometer">
                         <NODE_ID>KNOB_OVHD_READINGLTL</NODE_ID>
                         <POTENTIOMETER>96</POTENTIOMETER>
@@ -4327,120 +4281,246 @@
                 </Component>
 
                 <Component ID="Overhead_Back_Panel">
-                    <!-- "HYD BLUE PUMP OVRD" -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_BLUEPUMP</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_HYD_BLUEPUMPOVRD</LOCK_NODE_ID>
-                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_OVHD_HYD_EPUMPY_OVRD_IS_PRESSED)</LEFT_SINGLE_CODE>
-                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_OVHD_HYD_EPUMPY_OVRD_IS_PRESSED)</LEFT_LEAVE_CODE>
-                        <TOOLTIPID>Runs the blue electric pump</TOOLTIPID>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_EPUMPY_OVRD_IS_ON, Bool)</SEQ2_CODE>
-                        <MOMENTARY/>
-                        <NO_SEQ1 />
-                    </UseTemplate>
+                    <!-- 285VU. Maintenance commands and return indications are independent. -->
 
-                    <!-- "HYD LEAK MEASUREMENT VALVES G" -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_G</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_HYD_G</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_G_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <INVERTED/>
-                    </UseTemplate>
-
-                    <!-- "HYD LEAK MEASUREMENT VALVES B" -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_B</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_HYD_B</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_B_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <INVERTED/>
-                    </UseTemplate>
-
-                    <!-- "HYD LEAK MEASUREMENT VALVES Y" -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_HYD_Y</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_HYD_Y</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <INVERTED/>
-                        <SEQ2_CODE>(L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO, Bool) ! (L:A32NX_A339_HYD_CARGO, Bool) or</SEQ2_CODE>
-                    </UseTemplate>
-
-                    <!-- ENG FADEC GND PWR 1 -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_ENG_FADEC1</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_ENG_FADEC1</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_FADEC_1</TOGGLE_SIMVAR>
-                        <INVERTED_ANIMATION>True</INVERTED_ANIMATION>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    </UseTemplate>
-
-                    <!-- ENG FADEC GND PWR 2 -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_ENG_FADEC2</NODE_ID>
-                        <LOCK_NODE_ID>LOCK_OVHD_ENG_FADEC2</LOCK_NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_OVHD_FADEC_2</TOGGLE_SIMVAR>
-                        <INVERTED_ANIMATION>True</INVERTED_ANIMATION>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                    </UseTemplate>
-
-                    <!-- APU AUTO EXTING TEST-->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_APU_AUTOEXITING_TEST</NODE_ID>
-                        <TOGGLE_SIMVAR>L:A32NX_APU_AUTOEXITING_TEST_ON</TOGGLE_SIMVAR>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ1_CODE>(L:A32NX_APU_AUTOEXITING_TEST_OK)</SEQ1_CODE>
-                        <SEQ2_CODE>(L:A32NX_APU_AUTOEXITING_TEST_ON)</SEQ2_CODE>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <TOOLTIPID>Test APU autoexiting (Inop.)</TOOLTIPID>
+                        <NODE_ID>PUSH_OVHD_OXY_TMR_RESET</NODE_ID>
+                        <PART_ID>PUSH_OVHD_OXY_TMR_RESET</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_OXYGEN_TMR_RESET, Bool) ! (&gt;L:A32NX_OXYGEN_TMR_RESET, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OXYGEN_TMR_RESET, Bool)</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Reset passenger oxygen timer</TOOLTIPID>
                     </UseTemplate>
 
-                    <!-- APU AUTO EXITING RESET-->
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_SVGEINT</NODE_ID>
+                        <PART_ID>PUSH_OVHD_SVGEINT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_SVGEINT_OVRD_ON, Bool) ! (&gt;L:A32NX_SVGEINT_OVRD_ON, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_SVGEINT_OVRD_ON, Bool)</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Override service interphone ground interlock</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_HYD_G</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_HYD_G</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_G_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_G_COVER, Bool) ! (&gt;L:A32NX_A339_HYD_G_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle HYD G guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_G</NODE_ID>
+                        <PART_ID>PUSH_OVHD_HYD_G</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_G_COVER, Bool) if{ (L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_G_PB_IS_AUTO, Bool) ! (&gt;L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_G_PB_IS_AUTO, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_G_PB_IS_AUTO, Bool) !</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Select green leak measurement valve</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_HYD_B</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_HYD_B</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_B_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_B_COVER, Bool) ! (&gt;L:A32NX_A339_HYD_B_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle HYD B guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_B</NODE_ID>
+                        <PART_ID>PUSH_OVHD_HYD_B</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_B_COVER, Bool) if{ (L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_B_PB_IS_AUTO, Bool) ! (&gt;L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_B_PB_IS_AUTO, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_B_PB_IS_AUTO, Bool) !</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Select blue leak measurement valve</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_HYD_Y</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_HYD_Y</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_Y_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_Y_COVER, Bool) ! (&gt;L:A32NX_A339_HYD_Y_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle HYD Y guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_HYD_Y</NODE_ID>
+                        <PART_ID>PUSH_OVHD_HYD_Y</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_Y_COVER, Bool) if{ (L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO, Bool) ! (&gt;L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_HYD_LEAK_MEASUREMENT_Y_PB_IS_AUTO, Bool) !</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Select yellow leak measurement valve</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_ENG_FADEC1</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_ENG_FADEC1</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_ENG_FADEC1_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_ENG_FADEC1_COVER, Bool) ! (&gt;L:A32NX_A339_ENG_FADEC1_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle ENG FADEC1 guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_ENG_FADEC1</NODE_ID>
+                        <PART_ID>PUSH_OVHD_ENG_FADEC1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_ENG_FADEC1_COVER, Bool) if{ (L:A32NX_OVHD_FADEC_1, Bool) ! (&gt;L:A32NX_OVHD_FADEC_1, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_FADEC_1, Bool)</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Select engine 1 FADEC ground power</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_ENG_FADEC2</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_ENG_FADEC2</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_ENG_FADEC2_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_ENG_FADEC2_COVER, Bool) ! (&gt;L:A32NX_A339_ENG_FADEC2_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle ENG FADEC2 guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_ENG_FADEC2</NODE_ID>
+                        <PART_ID>PUSH_OVHD_ENG_FADEC2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_ENG_FADEC2_COVER, Bool) if{ (L:A32NX_OVHD_FADEC_2, Bool) ! (&gt;L:A32NX_OVHD_FADEC_2, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_FADEC_2, Bool)</DOWN_CODE>
+                        <DISABLE_SEQ1>True</DISABLE_SEQ1>
+                        <DISABLE_SEQ2>True</DISABLE_SEQ2>
+                        <TOOLTIPID>Select engine 2 FADEC ground power</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_FANS_RESET</NODE_ID>
+                        <PART_ID>PUSH_OVHD_FANS_RESET</PART_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_COND_FANS_RESET, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_COND_FANS_RESET, Bool)</DOWN_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_COND_FANS_RESET, Bool)</LEFT_LEAVE_CODE>
+                        <TOOLTIPID>Reset cargo extraction fan thermal trips</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_NWS_TOWING</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_NWS_TOWING</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_A339_NWS_TOWING_COVER, Bool) 68 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_NWS_TOWING_COVER, Bool) ! (&gt;L:A32NX_A339_NWS_TOWING_COVER, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle NWS TOWING guard</TOOLTIPID>
+                    </UseTemplate>
+
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_NWS_TOWING</NODE_ID>
+                        <PART_ID>PUSH_OVHD_NWS_TOWING</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_NWS_TOWING_COVER, Bool) if{ 1 (&gt;L:A32NX_A339_NWS_TOWING_RESET, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_NWS_TOWING_RESET, Bool)</DOWN_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_NWS_TOWING_RESET, Bool)</LEFT_LEAVE_CODE>
+                        <TOOLTIPID>Acknowledge nosewheel oversteer</TOOLTIPID>
+                    </UseTemplate>
+
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_APU_AUTOEXITING_RESET</NODE_ID>
+                        <PART_ID>PUSH_OVHD_APU_AUTOEXITING_RESET</PART_ID>
                         <HOLD_SIMVAR>L:A32NX_APU_AUTOEXITING_RESET</HOLD_SIMVAR>
-                        <TOOLTIPID>Reset APU autoexiting (Inop.)</TOOLTIPID>
+                        <TOOLTIPID>Reset APU automatic fire shutdown</TOOLTIPID>
                     </UseTemplate>
+
+                    <Component ID="A339_OH_285VU_OXY_TMR_RESET_FAULT" Node="OH_285VU_OXY_TMR_RESET_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_OXYGEN_TMR_RESET_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_OXY_TMR_RESET_ON" Node="OH_285VU_OXY_TMR_RESET_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_OXYGEN_TMR_RESET, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_SVGEINT_ON" Node="OH_285VU_SVGEINT_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_SVGEINT_OVRD_ON, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_HYD_G_OFF" Node="OH_285VU_HYD_G_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_HYD_LEAK_G_CLOSED, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_HYD_B_OFF" Node="OH_285VU_HYD_B_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_HYD_LEAK_B_CLOSED, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_HYD_Y_OFF" Node="OH_285VU_HYD_Y_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_HYD_LEAK_Y_CLOSED, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_ENG_FADEC1_ON" Node="OH_285VU_ENG_FADEC1_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FADEC_GND_ON:1, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_ENG_FADEC2_ON" Node="OH_285VU_ENG_FADEC2_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FADEC_GND_ON:2, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_FANS_RESET_FAULT" Node="OH_285VU_FANS_RESET_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_COND_FAN_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+
+                    <Component ID="A339_OH_285VU_NWS_TOWING_FAULT" Node="OH_285VU_NWS_TOWING_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_NWS_OVERSTEER, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
 
                     <!-- Emergency Locator Transmitter -->
                     <Component ID="ELT">
@@ -6166,7 +6246,6 @@
             <!--                <NODE_ID>LOCK_OVHD_HYD_G</NODE_ID>-->
             <!--            </UseTemplate>-->
             <!--            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">-->
-            <!--                <NODE_ID>LOCK_OVHD_HYD_BLUEPUMPOVRD</NODE_ID>-->
             <!--            </UseTemplate>-->
             <!--            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">-->
             <!--                <NODE_ID>PUSH_OVHD_CKPTDOOR_BOT</NODE_ID>-->

@@ -1,29 +1,29 @@
 # A339X systems overhaul
 
-**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/84553da8f445f29f19d4ea61bbb43c8efd170f96)
+**Work in progress · 27 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/856585883eb898487689e683339ab38349b125eb)
 
 ## Overhead panel register
 
 | Column | Positions | A339 | Mixed | A32X | Replace | Void | Shared |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 4 | 0 | 9 | 5 | 1 | 1 |
-| [Centre · C01–C13](#centre-column) | 13 | 11 | 0 | 0 | 1 | 0 | 1 |
-| [Right · R01–R19](#right-column) | 19 | 3 | 0 | 11 | 5 | 0 | 0 |
-| **All positions** | 52 | 18 | 0 | 20 | 11 | 1 | 2 |
+| [Left · L01–L20](#left-column) | 20 | 4 | 0 | 8 | 6 | 1 | 1 |
+| [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
+| [Right · R01–R19](#right-column) | 19 | 3 | 0 | 6 | 10 | 0 | 0 |
+| **All positions** | 52 | 19 | 0 | 14 | 16 | 1 | 2 |
 
-**Centre column** · C01–C10 and C12 have A339 layouts. This includes [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed) and [255VU and 265VU](#centre-overhead-and-startup). C11 is part of the 265VU installation. **C13 still needs the aft equipment layout.** The centre has no overhead breaker board. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
+**Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The reset banks belong on the sides. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [84553da8](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/84553da8f445f29f19d4ea61bbb43c8efd170f96)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [632072a2](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/632072a2df611b7bb7365d5390941a446a431072)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Each surveyed position has a reference. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 20 inherited positions awaiting rework. The render shows 9 markers on the left, 0 in the centre and 11 on the right.
+Yellow **A32X** stickers mark the 14 inherited positions awaiting rework. The render shows 8 markers on the left, 0 in the centre and 6 on the right. L15, R12 and R16–R19 now need new side equipment after the relocation. Their temporary covers count under **Replace**.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
-**All 15 former structural entries have a disposition.** [See the evidence and dependencies](#former-structural-positions). R10 now carries the CVR test panel. Count L04 and R10 as two positions in one recorder system.
+**All 15 former structural entries have a disposition.** [Equipment assignments](#former-structural-positions) distinguish C13 and R10 from the remaining side replacements. Count L04 and R10 as two positions in one recorder system.
 
 ### Left column
 
@@ -43,8 +43,8 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | L12 | Upper filler left | Replace | Relocate the ELT above the cockpit door backup and video controls. | Align L11 and L18 to the TAP order. No second ELT. |
 | L13 | Aft spare left | Void | Two blanking plates between ELT and the left reset panel in the TAP fit. | Keep blank. The plate seam is a cosmetic detail. |
 | L14 | Left twin fittings | Replace | Use this space for the left reset bank, 261VU. | Map switches by effectivity before wiring. Do not copy the inherited twin outlets here. |
-| L15 | Captain reading light | A32X | Inherited | Relocate to C13 and check aim and dimming. |
-| L16 | Aft spare above reading light | Replace | Finish the left reset and adjacent service area after moving the reading lamp centrally. | Coordinate with L14 and L15. The reset bank is one installation. |
+| L15 | Captain reading light · released space | Replace | Lamp and rheostat moved to 252VU. | Use the released space with L14 and L16 for 261VU. |
+| L16 | Aft spare above reading light | Replace | Reserve space adjoining 261VU. | Establish the complete reset-bank fit with L14 and L15. |
 | L17 | Cockpit door communications | A32X | Inherited | Check door communications against backup and video controls. |
 | L18 | Emergency locator | A32X | Inherited | Verify ELT guard, ON and TEST. |
 | L19 | Rear spare left | Replace | Reserve the rear left location for the aft service and indication plate. | Use with L17–L18 after ELT relocation. Verify exact option legends. |
@@ -66,7 +66,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
 | C11 | Forward spare centre · survey boundary | Shared | Already part of the C12 pedestal lamp assembly, 265VU. | Count once under C12. No separate plate. |
 | C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
-| C13 | Aft centre cover | Replace | Install 285VU maintenance controls and the 252VU supplementary reading lights with their dimmers. | Relocate functions from both sides. Match aft access and optional equipment to the target aircraft. |
+| C13 | Aft centre cover · 285VU / 252VU | A339 | Ground power for both FADECs, oxygen timer, interphone override, three leak valves, APU fire shutdown reset, fan reset, towing warning and two dimmers. | 27 ground checks repeated at D1. Check direct mouse operation, guard clearance, wiring and in-flight inhibits. |
 
 ### Right column
 
@@ -83,18 +83,18 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | R09 | Audio control | A32X | Inherited | Verify third audio control panel and radio integration. |
 | R10 | Aft spare right · CVR test | A339 | TEST and ERASE with headset and boomset fittings below the right reset bank on the reference aircraft. | Both ECAM faults, CVR test, short and long erase, and airborne inhibit tested. Verify headset audio and direct clicks. |
 | R11 | Data loading | A32X | Inherited | Identify installed data loading equipment and inactive functions. |
-| R12 | FO reading light | A32X | Inherited | Relocate to C13 and check aim and dimming. |
-| R13 | Spare above reading light | Replace | Provide the right reset panel, 262VU, above the CVR test controls. | Combine with the space released by moving the R12 lamp to C13. |
+| R12 | FO reading light · released space | Replace | Lamp and rheostat moved to 252VU. | Use the released space with R13 and R14 for 262VU. |
+| R13 | Spare above reading light | Replace | Allow for 262VU above the CVR test controls. | Match the right reset array to the target aircraft. |
 | R14 | Aft right cover | Replace | Complete the right reset and data-loading stack. | One right reset bank. Reposition the R11 data loader above it. |
-| R15 | Aft right filler | Replace | Reserve the rear right bay for the twin circular fittings shown on the neo illustration. | Move the R16–R18 maintenance functions to C13. Confirm the fitting type before assigning functions. |
-| R16 | APU and FADEC maintenance | A32X | Inherited | Check extinguishing test and reset separately from C02. |
-| R17 | Hydraulic maintenance | A32X | Inherited | Review maintenance controls independently of C09. |
-| R18 | Oxygen and services | A32X | Inherited | Verify service interphone and oxygen servicing. |
-| R19 | Headset | A32X | Inherited | Remove the duplicate headset and CVR legend when rebuilding the right rear bay. See R10. |
+| R15 | Aft right filler | Replace | Reserve this area with R16–R19 for the aft service installation. | Verify the two circular fittings and their exact mounting positions. |
+| R16 | APU and FADEC maintenance · released space | Replace | APU RESET and both FADEC controls moved to 285VU. | Fit the aft service installation with R15. Temporary cover only. |
+| R17 | Hydraulic maintenance · released space | Replace | Leak measurement switches moved to 285VU. Removed the inherited blue pump override. | Fit the aft service installation with R15. Temporary cover only. |
+| R18 | Oxygen and services · released space | Replace | Replaced the missing oxygen timer switch on 285VU and moved the interphone override. | Fit the aft service installation with R15. Temporary cover only. |
+| R19 | Headset · released space | Replace | Removed the duplicate jack and legend. CVR controls and sockets are at R10. | Fit the aft service installation with R15. Temporary cover only. |
 
 ## Former structural positions
 
-![Allocation of the 15 former structural positions](Left76-Allocation.svg)
+![Allocation of the 15 former structural positions](Aft78-Allocation.svg)
 
 The survey identified empty space on the inherited model. Panel sizes and boundaries differ on the A330. Each replacement assigns that space to an installation. The original survey coordinates only approximate the Airbus panel boundaries. Shared rows and voids have no separate systems task.
 
@@ -102,11 +102,12 @@ The survey identified empty space on the inherited model. Panel sizes and bounda
 | --- | --- | --- |
 | Retain blanking | L13 | The [TAP A330neo photograph](https://www.wp.maufox.net/a330neo/) shows two blank faces directly aft of the ELT. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) agrees. This is specific to the illustrated fit. |
 | Count with the adjacent assembly | C11, L20 | C11 is occupied by the 265VU installation. The neo drawing shows a continuous rear left boundary, with no second panel behind the rear service plate. |
-| Reworked in this milestone | R10 | The TAP photograph shows CVR ERASE and TEST beside the two jacks under the right reset bank. The [A330 panel training reference](https://www.scribd.com/document/1024584001/Ata00-Ata80-Cockpit-Panel) identifies the test panel with 262VU and the ground control with 211VU. |
+| Revised CVR face | R10 | The TAP photograph shows CVR ERASE and TEST beside the two jacks under the right reset bank. The [A330 panel training reference](https://www.scribd.com/document/1024584001/Ata00-Ata80-Cockpit-Panel) identifies the test panel with 262VU and the ground control with 211VU. |
 | Replace with equipment visible on TAP | L09, L12, R07, R08 | The photographed order establishes the flight controls, ADIRS, door backup and ELT on the left and the radio, audio and passenger systems on the right. |
-| Rebuild the aft installation | L14, L16, L19, C13, R13, R14, R15 | The [component index](https://www.scribd.com/document/836411570/A330-Panels-Racks) identifies 261VU and 262VU as reset panels and 285VU as maintenance. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists S33743 and overhead reset functions. Rear equipment placement outside the TAP crop follows the neo drawing provisionally. Fitting identities and exact operator options still need aircraft-specific evidence. |
+| Revised centre face | C13 | 285VU and 252VU are installed. Rear access details remain provisional. |
+| Rebuild the aft side installations | L14, L16, L19, R13, R14, R15 | The [component index](https://www.scribd.com/document/836411570/A330-Panels-Racks) identifies 261VU and 262VU as reset panels and 285VU as maintenance. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists S33743 and overhead reset functions. Rear equipment placement outside the TAP crop follows the neo drawing provisionally. Fitting identities and exact operator options still need aircraft-specific evidence. |
 
-The two reset arrays are separate from the main circuit-breaker installation in the electronics bay. C13 also receives the two supplementary reading lights currently on L15 and R12. [A330 lighting training, ATA 33](https://www.scribd.com/document/675269954/Ata-33-Lights) identifies the paired lights as 252VU and the pedestal lamp as 265VU. This earlier A330 source supports component identification only. The Cebu FCOM modification list includes S19224 for 252VU and 272VU, and S33743 for changes to 265VU and 285VU on the neo. The general component index uses the data-loader designation for 265VU. Confirm the full 272VU and data-loader installation against the target MSN before modelling the aft panels. R19's inherited CVR legend is redundant with R10 and must disappear when the rear right bay is rebuilt.
+The two reset arrays are separate from the main circuit-breaker installation in the electronics bay. C13 now carries the supplementary lamps formerly on L15 and R12. [A330 lighting training, ATA 33](https://www.scribd.com/document/675269954/Ata-33-Lights) identifies the paired lights as 252VU and the pedestal lamp as 265VU. The Cebu FCOM modification list includes S19224 for 252VU and 272VU, and S33743 for changes to 265VU and 285VU on the neo. The rear cover, 272VU options and exact data-loader fit still require aircraft-specific photographs.
 
 ## Progress
 
@@ -116,6 +117,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | --- | --- | --- |
 | Forward overhead and electrical | Rescaled panels, 235VU controls, electrical circuits and ECAM pages. [Draft #164](https://github.com/headwindsim/aircraft/pull/164) covers the first step. | Check remaining power transitions and ground service loads. |
 | APU and overhead controls | Separate APU controller and inlet actuator supplies, transfer and cooldown timing, wipers, rain repellent, lighting and probe/window heat logic. | Exercise abnormal power states and cockpit interactions in flight. |
+| [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights) | 285VU controls and 252VU lighting with independent dimmers. | Verify feeds, optional equipment and full integration with cargo ventilation. |
 | [Calls, oxygen and recorders](#calls-oxygen-and-recorders) | 211VU, right CVR panel, DOOR/OXY and recorder faults. | Confirm aircraft-specific wiring, mask demand and cabin audio. |
 | [R02 manual start and relight](#r02-manual-start-and-relight) | Starter air, two igniters per engine, downstream fuel control, start fault messages, ENG and AVAIL indications. [Earlier work on ignition and panel numbers](#engine-start-ignition-and-panel-references). | See the latest R02 checks above the original trace. The full automatic windmill schedule remains unverified. |
 | [Centre overhead and startup](#centre-overhead-and-startup) | 255VU engine and APU fire controls, 265VU cabin controls and [normal taxi preset from cold and dark](Taxi-Profile.svg) tested with GPU A. | Confirm aft equipment, wireless timing, fire protection failure cases and alternate power starts. |
@@ -125,6 +127,47 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### C13 maintenance and reading lights
+
+[Aircraft 632072a2](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/632072a2df611b7bb7365d5390941a446a431072) · [Overhead render](Overhead.jpg)
+
+**Configuration** · The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) defines the operating logic. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) sets the equipment order. A [removed A330 285VU](https://www.aviation-gadgets.com/photo/airbus-a330-multi-functional-control-panel-285vu/) helps identify the controls. That example includes options. Cebu GEN-IFIT lists cockpit refuelling as absent, so the REFUEL position stays blank and the existing flyPad and GSX workflow is unchanged. The model omits the extra CMC 1 switch absent from the neo drawing. The dimensions are estimates within the existing 620 mm mockup.
+
+| Reference | Behaviour modelled |
+| --- | --- |
+| DSC-70-90-30, RP-C3900/3901/3902 | A separate 30-minute ground supply for each FADEC, with ON after two seconds. Fire selection, alternator supply, airborne state and supply loss interrupt it. Automatic power is separate. |
+| DSC-29-10-30 and DSC-29-20 | Green, blue and yellow valve lamps follow the controller commands after flight and speed inhibits. Cargo door operation can isolate yellow independently. There is no independent valve-position sensor. |
+| DSC-35-30-20 and DSC-23 | TMR RESET acts on the existing oxygen system. The service interphone uses gear compression or manual override. Jack connection is a simulated signal. |
+| DSC-26-20-20 | Ground fire trips the APU shutdown latch. A ground test held longer than three seconds models a possible trip. A reset during a test or fire signal is ignored. A new press after clearance resets only that interlock. |
+| DSC-21-40-30 and DSC-32-20-20 | Forward and aft fan thermal trips latch independently. Reset cannot restart a hot fan. The nosewheel towing warning latches above 93° on the ground. |
+| DSC-33 and ATA 33 | Two supplementary reading lights have separate dimmers, lenses and beam origins. The side-console map lights keep their own controls. |
+
+**Offline verification** · The 1.57 mm switch travel, six guard paths and ten moving light legends were checked against the model. Timer tests covered both 1,800-second windows, staggered selection, interruptions and reselection. The APU interlock tests covered fire and test inhibition and a reset held through signal clearance.
+
+**MSFS 2024 · Frankfurt D1** · Systems 78 on [632072a2](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/632072a2df611b7bb7365d5390941a446a431072) recorded all 27 planned conditions in 3,909 samples. The test started cold and dark with both engines stopped and used SimConnect for switch inputs and fault simulation. It did not validate mouse hitboxes or audio.
+
+| Test | Ground observations |
+| --- | --- |
+| FADEC ground power | The ON legends first appeared in telemetry 2.11 and 2.27 seconds after selection. The first selections lasted 234 and 262 seconds. After automatic supply expired, we observed engine 2 alone powered, then engine 1 alone, then neither. The full 30-minute expiry was tested offline only. |
+| Hydraulic leak measurement | The three controller outputs closed in sequence and returned to AUTO. The three white OFF indications matched the commands. |
+| Interphone and oxygen | The simulated jack connected on compressed gear. The override indication responded. TMR RESET cleared the timer indication and left deployment active until simulated servicing. |
+| Ventilation and towing | Each overheat stopped only the affected fan. Reset while hot failed as expected. Cooling alone did not restart a tripped fan. Towing at 93° stayed clear, 94° latched the warning and returning to zero did not clear it. Acknowledgement cleared the warning. |
+| APU shutdown and reset | External power carried the buses during the injected ground fire. A 1.3-second test left the APU running. The fire stopped it. Reset was inhibited during the fire and during a test. A fresh reset allowed a restart to 100%. A longer test tripped the latch after about three seconds. |
+| Reading lights | Night checks covered left only, right only and a 28% / 74% split. Integrated lighting was set to 100%, 37% and off independently. |
+
+[FADEC and APU flight trace](Aft78-Flight.svg)
+
+**Material correction and retest** · Systems 79 on [85658588](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/856585883eb898487689e683339ab38349b125eb) removes a stray texture reference from the towing guard. The guard now appears red in daylight. FAULT is visible with the guard closed. Raising it partly obscures the upper legend from the standard upper-overhead camera. An automated click did not move the guard. SimConnect operated the guard and reset. Check the physical mouse target and the viewing angle in the pilot seats.
+
+[Daylight](C13-Day.jpg) · [Latched towing warning](C13-Towing.jpg) · [Raised guards and active controls](C13-Open.jpg)
+
+The second run recorded all 27 conditions again in 3,490 samples, including both reset inhibits. FADEC 1 and 2 first reported ON at 2.13 and 2.01 seconds. The night check confirmed the guard colour correction and independent dimming. Thin guard bars cross some lettering during lamp test. No beam intensity measurements were taken.
+
+[Left lamp, full backlighting](C13-Left.jpg) · [Right lamp, 37% backlighting](C13-Right.jpg) · [Both lamps and annunciator test](C13-LampTest.jpg)
+
+**Limits** · The DC ESS FADEC feed, existing alternator threshold and automatic power timing remain assumptions. The 103PP lighting feed is represented by DC 1. Fan demand, thermal failures, towing overtravel beyond the normal steering range and interphone connections have simulator inputs. Detailed ventilation airflow, voice audio, the physical nose-gear warning lamp and the optional rear equipment fit remain open.
+
 
 ### Calls, oxygen and recorders
 
@@ -241,7 +284,7 @@ The installed model retains all 21 yellow markers. Both overhead camera views we
 
 **265VU**. The original C11 and C12 boundaries cross the same installation on this model. The pedestal floodlight retains its dimmer. The portable equipment switch provides a cabin connectivity inhibit with provisional commercial power logic in the simulator. OCCPD accepts a forward lavatory occupancy input per the [A330 training FCOM, 1.33.40](https://cockpitseeker.com/wp-content/uploads/goodies/ac/A330/330FCOM1.pdf#page=760). No simulated passenger generates that input yet.
 
-**Aft centre**. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists modification S33743 for 265VU and 285VU. DSC-25-20-50-20 covers connectivity, DSC-26-20-20 the fire controls and DSC-33-10 the central lighting. DSC-24-10-20-40 locates the breakers in the electronic equipment bay. A monitoring unit supplies ECAM. The [neo illustration](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) shows maintenance controls and reading lamps in the aft centre. Exact installation details still need confirmation. The cover at C13 remains a modelling gap.
+**Aft centre**. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists modification S33743 for 265VU and 285VU. DSC-25-20-50-20 covers connectivity, DSC-26-20-20 the fire controls and DSC-33-10 the central lighting. DSC-24-10-20-40 locates the breakers in the electronic equipment bay. A monitoring unit supplies ECAM. The [neo illustration](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) shows maintenance controls and reading lamps in the aft centre. Exact installation details still need confirmation. The former C13 gap now contains [285VU and 252VU](#c13-maintenance-and-reading-lights).
 
 **Ready for Taxi**. The preset used in the C05 flights stalled at the AC power check, 15 of 78 steps. The revised preset checks all three battery selections, uses available ground power or starts the APU, and waits for both AC buses and DC ESS. It checks starter valve closure and engine running feedback before advancing. Both engine generator contactors must close before APU bleed and master are switched off.
 

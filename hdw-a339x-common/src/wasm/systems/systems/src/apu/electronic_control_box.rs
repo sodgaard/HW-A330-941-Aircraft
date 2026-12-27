@@ -19,6 +19,53 @@ use crate::{
 };
 
 use super::ApuConstants;
+
+/// 285VU resets the ground shutdown interlock, never a fire handle, fuel fault
+/// or extinguisher. Separate the latch from the ECB power cycle.
+struct A339FireShutdown {
+    fire_id: VariableIdentifier,
+    test_id: VariableIdentifier,
+    reset_id: VariableIdentifier,
+    latch_id: VariableIdentifier,
+    fire: bool,
+    test: bool,
+    reset: bool,
+    reset_down: bool,
+    test_held: Duration,
+    latched: bool,
+}
+
+impl A339FireShutdown {
+    fn new(context: &mut InitContext) -> Self {
+        Self {
+            fire_id: context.get_identifier("A339_APU_FIRE_SIGNAL".to_owned()),
+            test_id: context.get_identifier("FIRE_TEST_APU".to_owned()),
+            reset_id: context.get_identifier("APU_AUTOEXITING_RESET".to_owned()),
+            latch_id: context.get_identifier("A339_APU_FIRE_SHUTDOWN".to_owned()),
+            fire: false,
+            test: false,
+            reset: false,
+            reset_down: false,
+            test_held: Duration::ZERO,
+            latched: false,
+        }
+    }
+
+    fn update(&mut self, ground: bool, dt: Duration, operating: bool) {
+        self.test_held = if self.test && ground && operating {
+            self.test_held.saturating_add(dt)
+        } else {
+            Duration::ZERO
+        };
+        // CEB DSC-26-20-20. Model the possible trip when held beyond 3 s.
+        if ground && (self.fire || self.test_held > Duration::from_secs(3)) {
+            self.latched = true;
+        } else if self.reset && !self.reset_down && !self.test && !self.fire {
+            self.latched = false;
+        }
+        self.reset_down = self.reset;
+    }
+}
 use super::{
     air_intake_flap::AirIntakeFlapSignal, AirIntakeFlap, ApuStartMotor,
     AuxiliaryPowerUnitFireOverheadPanel, AuxiliaryPowerUnitOverheadPanel, FuelPressureSwitch,
@@ -82,6 +129,7 @@ pub(super) struct ElectronicControlBox<C: ApuConstants> {
     turbine_state: TurbineState,
     master_is_on: bool,
     master_off_for: Duration,
+    a339_fire: Option<A339FireShutdown>,
     a339_shutdown: Option<A339Shutdown>,
     governed_percent: f64,
     start_is_on: bool,
@@ -147,6 +195,8 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
             turbine_state: TurbineState::Shutdown,
             master_is_on: false,
             master_off_for: Duration::ZERO,
+            a339_fire: (powered_by == crate::shared::A339_ECB_BUS)
+                .then(|| A339FireShutdown::new(context)),
             a339_shutdown: None,
             governed_percent: 100.,
             start_is_on: false,
@@ -239,6 +289,10 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     }
 
     pub fn update(&mut self, context: &UpdateContext, turbine: &dyn Turbine) {
+        let operating = self.is_on();
+        if let Some(fire) = &mut self.a339_fire {
+            fire.update(context.is_on_ground(), context.delta(), operating);
+        }
         self.aircraft_preset_quick_mode = context.aircraft_preset_quick_mode();
 
         self.update_air_intake_state(context);
@@ -288,8 +342,9 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     ) {
         // This step runs before turbine.update, after the fire and fuel inputs.
         // Leave the inherited APS3200 / PW980 shutdown logic untouched.
+        let tripped = self.has_fault();
         if let Some(stop) = &mut self.a339_shutdown {
-            if context.aircraft_preset_quick_mode() || self.fault.is_some() || !self.is_powered {
+            if context.aircraft_preset_quick_mode() || tripped || !self.is_powered {
                 self.a339_shutdown = None;
             } else {
                 stop.elapsed += context.delta();
@@ -375,7 +430,7 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     /// Indicates if a fault has occurred which would cause the
     /// MASTER SW fault light to turn on.
     pub fn has_fault(&self) -> bool {
-        self.fault.is_some()
+        self.fault.is_some() || self.a339_fire.as_ref().is_some_and(|s| s.latched)
     }
 
     pub fn is_auto_shutdown(&self) -> bool {
@@ -384,6 +439,7 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
 
     pub fn is_emergency_shutdown(&self) -> bool {
         self.fault == Some(ApuFault::ApuFire)
+            || self.a339_fire.as_ref().is_some_and(|s| s.latched)
     }
 
     pub fn is_inoperable(&self) -> bool {
@@ -582,7 +638,7 @@ impl<C: ApuConstants> ControllerSignal<ApuBleedAirValveSignal> for ElectronicCon
     fn signal(&self) -> Option<ApuBleedAirValveSignal> {
         if !self.is_on() {
             None
-        } else if self.fault != Some(ApuFault::ApuFire)
+        } else if !self.is_emergency_shutdown()
             && self.master_is_on
             && self.n.get::<percent>() > 95.
             && self.bleed_is_on
@@ -632,6 +688,9 @@ impl<C: ApuConstants> SimulationElement for ElectronicControlBox<C> {
 
         // Flight Warning Computer related information.
         writer.write(&self.ecam_inop_sys_apu_id, self.is_inoperable());
+        if let Some(fire) = &self.a339_fire {
+            writer.write(&fire.latch_id, fire.latched);
+        }
         writer.write(&self.apu_is_auto_shutdown_id, self.is_auto_shutdown());
         writer.write(
             &self.apu_is_emergency_shutdown_id,
@@ -640,6 +699,11 @@ impl<C: ApuConstants> SimulationElement for ElectronicControlBox<C> {
     }
 
     fn read(&mut self, reader: &mut SimulatorReader) {
+        if let Some(fire) = &mut self.a339_fire {
+            fire.fire = reader.read(&fire.fire_id);
+            fire.test = reader.read(&fire.test_id);
+            fire.reset = reader.read(&fire.reset_id);
+        }
         let fuel_flow_gallon_per_hour: f64 = reader.read(&self.apu_fuel_line_flow_id);
         self.fuel_flow = VolumeRate::new::<gallon_per_minute>(fuel_flow_gallon_per_hour / 60.);
     }
