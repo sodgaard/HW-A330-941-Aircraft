@@ -1538,6 +1538,7 @@ pub(super) struct A320Hydraulic {
     yellow_circuit: HydraulicCircuit,
     yellow_circuit_controller: A320HydraulicCircuitController,
 
+    leak_closed_ids: [VariableIdentifier; 3],
     hsmu: hsmu::Hsmu,
     green_2: EngineDrivenPump,
     blue_1: EngineDrivenPump,
@@ -1723,6 +1724,9 @@ impl A320Hydraulic {
                 HydraulicColor::Yellow,
             ),
 
+            leak_closed_ids: ["G", "B", "Y"].map(|system| {
+                context.get_identifier(format!("A339_HYD_LEAK_{system}_CLOSED"))
+            }),
             hsmu: hsmu::Hsmu::new(context),
             // Separate pump IDs for the extra physics models. Shared enum has no Blue EDP.
             green_2: EngineDrivenPump::new(context, AirbusEngineDrivenPumpId::Edp2a, PumpCharacteristics::a320_edp()),
@@ -2587,6 +2591,10 @@ impl A320Hydraulic {
             controller.update(context, engine_fire_push_buttons, overhead_panel,
                 &self.yellow_electric_pump_controller);
         }
+        // Include A339 cargo demand even when the legacy pump controller is idle.
+        if self.hsmu.cargo && !self.yellow_circuit_controller.plane_state_disables_leak_valve_closing(context) {
+            self.yellow_circuit_controller.should_open_leak_measurement_valve = false;
+        }
         self.green_circuit_controller.should_open_fire_shutoff_valve = !fire[0] && !self.hsmu.isolate();
         self.green_circuit_controller.green_2_open = !fire[1] && !self.hsmu.isolate();
         self.green_circuit.update(
@@ -2780,6 +2788,15 @@ impl SimulationElement for A320Hydraulic {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        // 285VU indicates the effective valve command after HSMU interlocks.
+        for (id, controller) in self.leak_closed_ids.iter().zip([
+            &self.green_circuit_controller,
+            &self.blue_circuit_controller,
+            &self.yellow_circuit_controller,
+        ]) {
+            writer.write(id, !controller.should_open_leak_measurement_valve);
+        }
+
         writer.write(
             &self.hyd_ptu_ecam_memo_id,
             self.should_show_hyd_ptu_message_on_ecam(),

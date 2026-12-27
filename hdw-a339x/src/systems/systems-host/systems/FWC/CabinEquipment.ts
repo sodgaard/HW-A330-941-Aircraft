@@ -46,11 +46,56 @@ export class CabinEquipment {
     return edge;
   }
 
+  private fanTrips = [false, false];
+  private oversteer = false;
+  private wheelSignalValid = false;
+
+  // 285VU. Service jacks are independent of the mechanical call horn.
+  private maintenance(ground: boolean, dc: boolean, ac: boolean) {
+    const override = cabinSwitch('A32NX_SVGEINT_OVRD_ON');
+    const compressed = cabinSwitch('A32NX_LGCIU_1_LEFT_GEAR_COMPRESSED')
+      || cabinSwitch('A32NX_LGCIU_1_RIGHT_GEAR_COMPRESSED');
+    const service = dc && ((ground && compressed) || override);
+    this.write('A339_SERVICE_INTERPHONE', service);
+    this.write('A339_SERVICE_JACK_CONNECTED', service && equipmentInput('SERVICE_JACK'));
+
+    // The FWD and AFT thermal cut-outs can trip separately. Resetting while hot
+    // cannot force a fan to run. The two cargo ventilation controls are separate.
+    const reset = this.rising('fan_reset', equipmentInput('COND_FANS_RESET'));
+    const feeds = [ac, cabinSwitch('A32NX_ELEC_AC_2_BUS_IS_POWERED')];
+    for (const [i, zone] of ['FWD', 'AFT'].entries()) {
+      if (equipmentInput(zone + '_FAN_OVHT')) this.fanTrips[i] = true;
+      else if (dc && reset) this.fanTrips[i] = false;
+      const available = feeds[i] && !this.fanTrips[i];
+      this.write('A339_' + zone + '_FAN_AVAILABLE', available);
+      this.write('A339_' + zone + '_FAN_RUNNING', available && equipmentInput(zone + '_FAN_DEMAND'));
+    }
+    this.write('A339_COND_FAN_FAULT', dc && this.fanTrips.some(Boolean));
+
+    // DSC-32-20-20. The steering animation maps 0.5 to straight ahead. Ignore
+    // uninitialised zero until a valid centred or moving sample has arrived.
+    const animation = readCabinValue('A32NX_NOSE_WHEEL_POSITION');
+    if (animation > 0 && animation < 1) this.wheelSignalValid = true;
+    const towAngle = Math.abs(readCabinValue('A32NX_A339_TOW_ANGLE_DEG'));
+    const angle = Math.max(towAngle, this.wheelSignalValid ? Math.abs(animation - 0.5) * 360 : 0);
+    const exceeded = this.rising('oversteer', ground && dc && angle > 93);
+    const acknowledge = this.rising('towing_reset', equipmentInput('NWS_TOWING_RESET'));
+    if (exceeded) this.oversteer = true;
+    if (ground && dc && acknowledge) this.oversteer = false;
+    this.write('A339_NWS_OVERSTEER', dc && ground && this.oversteer);
+    this.write('A339_NLG_OVERSTEER_LIGHT', dc && ground && this.oversteer);
+
+    // Independent simulator fire detection, with a separate failure input.
+    this.write('A339_APU_FIRE_SIGNAL', !!SimVar.GetSimVarValue('APU ON FIRE DETECTED', 'bool')
+      || equipmentInput('APU_FIRE_DETECTED'));
+  }
+
   update(dt: number, phase: number, altitude: number, cpc1: number, cpc2: number) {
     const ground = !!SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
     // Provisional bus assignments pending the aircraft wiring manual.
     const dc = cabinSwitch('A32NX_ELEC_DC_ESS_BUS_IS_POWERED');
     const ac = cabinSwitch('A32NX_ELEC_AC_1_BUS_IS_POWERED');
+    this.maintenance(ground, dc, ac);
     this.calls(dt, dc, phase);
     const cvr = this.recorder(dt, ac, ground);
     const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);
