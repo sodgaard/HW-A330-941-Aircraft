@@ -46,6 +46,7 @@ import { A32NXElectricalSystemEvents } from '../../../shared/src/publishers/A32N
 import { A32NXFcuBusEvents } from '../../../shared/src/publishers/A32NXFcuBusPublisher';
 import { FwsSoundManager } from 'systems-host/systems/FWC/FwsSoundManager';
 import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/PseudoFwcPublisher';
+import { Ventilation } from './Ventilation';
 import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
 
@@ -1509,13 +1510,29 @@ export class PseudoFWC {
 
   private readonly apuFireTest = Subject.create(false);
 
-  private readonly cargoFireAgentDisch = Subject.create(false);
 
-  private readonly cargoFireTest = Subject.create(false);
 
   private readonly eng1Agent1PB = Subject.create(false);
 
   private readonly eng1Agent2PB = Subject.create(false);
+
+  private readonly ventilation = new Ventilation();
+  private readonly ventWarnings = new Map<string, Subject<boolean>>();
+
+  private ventMessage(key: string, code: string, failure: number, sysPage: EcamSysPage): EWDFailureItem {
+    const active = Subject.create(false);
+    this.ventWarnings.set(key, active);
+    return {
+      flightPhaseInhib: failure === 3 ? [] : [3, 4, 5, 7, 8],
+      simVarIsActive: active,
+      whichCodeToReturn: () => [0],
+      codesToReturn: [code],
+      memoInhibit: () => false,
+      failure,
+      sysPage,
+      side: 'LEFT',
+    };
+  }
 
   private readonly cabinEquipment = new CabinEquipment();
   private readonly passengerOxyMemo = Subject.create(0);
@@ -3577,8 +3594,6 @@ export class PseudoFWC {
     this.eng2Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT1_Discharge', 'bool'));
     this.eng2Agent2PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT2_Discharge', 'bool'));
     this.apuAgentPB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_APU_AGENT1_Discharge', 'bool'));
-    this.cargoFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_CARGO', 'bool'));
-    this.cargoFireAgentDisch.set(SimVar.GetSimVarValue('L:A32NX_CARGOSMOKE_FWD_DISCHARGED', 'bool'));
 
     this.agent1Eng1Discharge.set(this.agent1Eng1DischargeTimer.write(this.fireButton1.get(), deltaTime));
     this.agent2Eng1Discharge.set(
@@ -3985,6 +4000,8 @@ export class PseudoFWC {
     const cabinAltitude = Arinc429Word.fromSimVarValue(
       `L:A32NX_PRESS_CPC_${activeCpcNumber}_CABIN_ALTITUDE`,
     ).valueOr(SimVar.GetSimVarValue('L:A32NX_PRESS_MAN_CABIN_ALTITUDE', 'feet'));
+    const ventAlerts = this.ventilation.update(deltaTime / 1000, [this.cabFanHasFault1.get(), this.cabFanHasFault2.get()]);
+    this.ventWarnings.forEach((value, key) => value.set(ventAlerts.has(key)));
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
     );
@@ -4128,7 +4145,7 @@ export class PseudoFWC {
 
     // fire always forces the master warning and SC aural on
     this.fireActive.set(
-      [this.eng1FireTest.get(), this.eng2FireTest.get(), this.apuFireTest.get(), this.cargoFireTest.get()].some(
+      [this.eng1FireTest.get(), this.eng2FireTest.get(), this.apuFireTest.get(), ventAlerts.has('FWD_SMOKE') || ventAlerts.has('AFT_SMOKE') || ventAlerts.has('AVNCS_SMOKE')].some(
         (e) => e,
       ),
     );
@@ -5866,21 +5883,31 @@ export class PseudoFWC {
       sysPage: EcamSysPage.COND,
       side: 'LEFT',
     },
-    2163218: {
-      // L+R CAB FAN FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: MappedSubject.create(
-        ([cabFanHasFault1, cabFanHasFault2]) => cabFanHasFault1 && cabFanHasFault2,
-        this.cabFanHasFault1,
-        this.cabFanHasFault2,
-      ),
-      whichCodeToReturn: () => [0, 1],
-      codesToReturn: ['216321801', '216321802'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.COND,
-      side: 'LEFT',
-    },
+    2198200: this.ventMessage('EXTRACT', '219820001', 2, EcamSysPage.PRESS),
+    2198201: this.ventMessage('OVBD', '219820101', 2, EcamSysPage.PRESS),
+    2198202: this.ventMessage('CAB_L', '219820201', 2, EcamSysPage.COND),
+    2198203: this.ventMessage('CAB_R', '219820301', 2, EcamSysPage.COND),
+    2198204: this.ventMessage('CAB_BOTH', '219820401', 2, EcamSysPage.COND),
+    2198205: this.ventMessage('LANES', '219820501', 2, EcamSysPage.COND),
+    2198206: this.ventMessage('FWD_ISOL', '219820601', 2, EcamSysPage.COND),
+    2198207: this.ventMessage('FWD_VENT', '219820701', 2, EcamSysPage.COND),
+    2198208: this.ventMessage('FWD_HEAT', '219820801', 2, EcamSysPage.COND),
+    2198209: this.ventMessage('FWD_OVHT', '219820901', 2, EcamSysPage.COND),
+    2198210: this.ventMessage('BULK_ISOL', '219821001', 2, EcamSysPage.COND),
+    2198211: this.ventMessage('BULK_VENT', '219821101', 2, EcamSysPage.COND),
+    2198212: this.ventMessage('BULK_HEAT', '219821201', 2, EcamSysPage.COND),
+    2198213: this.ventMessage('BULK_OVHT', '219821301', 2, EcamSysPage.COND),
+    2698214: this.ventMessage('FWD_SMOKE', '269821401', 3, EcamSysPage.COND),
+    2698215: this.ventMessage('AFT_SMOKE', '269821501', 3, EcamSysPage.COND),
+    2698216: this.ventMessage('AVNCS_SMOKE', '269821601', 3, EcamSysPage.PRESS),
+    2698217: this.ventMessage('SDF_FAIL', '269821701', 2, EcamSysPage.COND),
+    2698218: this.ventMessage('FWD_DET', '269821801', 2, EcamSysPage.COND),
+    2698219: this.ventMessage('AFT_DET', '269821901', 2, EcamSysPage.COND),
+    2698220: this.ventMessage('AVNCS_DET', '269822001', 2, EcamSysPage.PRESS),
+    2698221: this.ventMessage('FWD_BTL_1', '269822101', 2, EcamSysPage.COND),
+    2698222: this.ventMessage('FWD_BTL_2', '269822201', 2, EcamSysPage.COND),
+    2698223: this.ventMessage('AFT_BTL_1', '269822301', 2, EcamSysPage.COND),
+    2698224: this.ventMessage('AFT_BTL_2', '269822401', 2, EcamSysPage.COND),
     2163260: {
       // LAV+GALLEY FAN FAULT
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
@@ -5923,37 +5950,6 @@ export class PseudoFWC {
       codesToReturn: ['216330501', '216330502', '216330503', '216330504', '216330505'],
       memoInhibit: () => false,
       failure: 1,
-      sysPage: EcamSysPage.NONE,
-      side: 'LEFT',
-    },
-    2600150: {
-      // SMOKE FWD CARGO SMOKE
-      flightPhaseInhib: [4, 5, 7, 8],
-      simVarIsActive: this.cargoFireTest,
-      // TODO no separate slats indication
-      whichCodeToReturn: () => [
-        0,
-        SimVar.GetSimVarValue('L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON', 'bool') === 1 ? 2 : null,
-        [1, 10].includes(this.fwcFlightPhase.get()) && !this.cargoFireAgentDisch.get() ? 3 : null,
-        !this.cargoFireAgentDisch.get() ? 4 : null,
-        !this.aircraftOnGround.get() ? 5 : null,
-        !this.aircraftOnGround.get() ? 6 : null,
-        this.aircraftOnGround.get() ? 7 : null,
-        this.aircraftOnGround.get() ? 8 : null,
-      ],
-      codesToReturn: [
-        '260015001',
-        '260015002',
-        '260015003',
-        '260015004',
-        '260015005',
-        '260015006',
-        '260015007',
-        '260015008',
-        '260015009',
-      ],
-      memoInhibit: () => false,
-      failure: 3,
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },

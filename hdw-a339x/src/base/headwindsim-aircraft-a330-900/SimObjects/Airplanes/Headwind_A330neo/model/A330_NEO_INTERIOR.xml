@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_R345_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_261_262_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3263,28 +3269,6 @@
                 </Component>
 
                 <Component ID="Right_Column">
-                    <!-- CARGO VENT ISOL VALVE -->
-                    <UseTemplate Name="FBW_Anim_Interactions">
-                        <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                        <NODE_ID>PUSH_OVHD_CARGOVENT_AFTISOL</NODE_ID>
-                        <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                        <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                        <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                        <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                        <DUMMY_BUTTON/>
-                    </UseTemplate>
-                    <!-- CARGO SMOKE FWD L -->
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                        <NODE_ID>PUSH_OVHD_CARGOSMOKE_FWD1</NODE_ID>
-                        <ONLY_SEQ1/>
-                    </UseTemplate>
-                    <!-- CARGO SMOKE FWD R -->
-                    <UseTemplate Name="FBW_AIRBUS_Push_Dummy_Template">
-                        <NODE_ID>PUSH_OVHD_CARGOSMOKE_FWD2</NODE_ID>
-                        <ONLY_SEQ1/>
-                    </UseTemplate>
-
                     <!-- DATA LOADING SELECTOR -->
                     <Component ID="Data_Loading_Selector">
                         <!-- DATA LOADING SELECTOR SEL CTL -->
@@ -3341,7 +3325,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_AEVC, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU AEVC RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU AEVC RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3352,7 +3336,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SDF_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU SDF 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU SDF 1 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3605,7 +3589,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_VENT_LANE_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU VENT LANE 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU VENT LANE 1 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3616,7 +3600,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_VENT_LANE_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU VENT LANE 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU VENT LANE 2 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3638,7 +3622,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SDF_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU SDF 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU SDF 2 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3889,51 +3873,245 @@
                         </UseTemplate>
                     </Component>
 
-                    <!-- VENTILATION -->
-                    <Component ID="Ventilation">
-                        <!-- VENTILATION BLOWER -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_VENTILATION_BLOWER</NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_VENTILATION_BLOWER_TOGGLE</TOGGLE_SIMVAR>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                            <SEQ1_CODE>(L:A32NX_VENTILATION_BLOWER_FAULT, Bool)</SEQ1_CODE>
-                            <SEQ2_CODE>(L:A32NX_VENTILATION_BLOWER_TOGGLE, Bool) !</SEQ2_CODE>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                            <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                            <TOOLTIPID>%((L:A32NX_VENTILATION_BLOWER_TOGGLE, Bool))%{if}Turn OFF blower fan%{else}Turn blower fan to AUTO%{end}</TOOLTIPID>
+                    <!-- 212VU ventilation, cargo air conditioning and smoke protection -->
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_EXTRACT</NODE_ID>
+                        <PART_ID>PUSH_OVHD_EXTRACT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_EXTRACT_OVRD, Bool) ! (&gt;L:A32NX_A339_EXTRACT_OVRD, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_EXTRACT_OVRD, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Avionics extract AUTO or OVRD</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_VENTILATION_CABFANS</NODE_ID>
+                        <PART_ID>PUSH_OVHD_VENTILATION_CABFANS</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool) ! (&gt;L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Cabin fans</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_FWD_ISOL</NODE_ID>
+                        <PART_ID>PUSH_OVHD_FWD_ISOL</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_FWD_ISOL_OFF, Bool) ! (&gt;L:A32NX_A339_FWD_ISOL_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_FWD_ISOL_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Forward cargo isolation valves</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_BULK_ISOL</NODE_ID>
+                        <PART_ID>PUSH_OVHD_BULK_ISOL</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_BULK_ISOL_OFF, Bool) ! (&gt;L:A32NX_A339_BULK_ISOL_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_BULK_ISOL_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Bulk cargo isolation valves</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_BULK_HOT</NODE_ID>
+                        <PART_ID>PUSH_OVHD_BULK_HOT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_BULK_HOT_OFF, Bool) ! (&gt;L:A32NX_A339_BULK_HOT_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_BULK_HOT_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Bulk fan heater</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="KNOB_OVHD_CARGO_COOLING" Node="KNOB_OVHD_CARGO_COOLING">
+                        <UseTemplate Name="FBW_Continuous_Knob_Finite_From_Simvar">
+                            <NODE_ID>KNOB_OVHD_CARGO_COOLING</NODE_ID>
+                            <ANIM_SIMVAR>L:A32NX_A339_COOLING</ANIM_SIMVAR>
+                            <ANIM_SIMVAR_UNITS>number</ANIM_SIMVAR_UNITS>
+                            <ANIM_SIMVAR_MIN>0</ANIM_SIMVAR_MIN>
+                            <ANIM_SIMVAR_MAX>2</ANIM_SIMVAR_MAX>
+                            <INCREMENT>1</INCREMENT>
+                            <DECREMENT>1</DECREMENT>
+                            <WHEEL_INCREMENT>1</WHEEL_INCREMENT>
+                            <WHEEL_DECREMENT>1</WHEEL_DECREMENT>
+                            <SET_CODE>(&gt;L:A32NX_A339_COOLING, Number)</SET_CODE>
+                            <TOOLTIPID>Forward cargo cooling OFF / NORM / MAX</TOOLTIPID>
                         </UseTemplate>
-
-                        <!-- VENTILATION EXTRACT -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_VENTILATION_EXTRACT</NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_VENTILATION_EXTRACT_TOGGLE</TOGGLE_SIMVAR>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                            <SEQ1_CODE>(L:A32NX_VENTILATION_EXTRACT_FAULT, Bool)</SEQ1_CODE>
-                            <SEQ2_CODE>(L:A32NX_VENTILATION_EXTRACT_TOGGLE, Bool) !</SEQ2_CODE>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                            <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                            <TOOLTIPID>%((L:A32NX_VENTILATION_EXTRACT_TOGGLE, Bool))%{if}Turn OFF extraction fan%{else}Turn extraction fan to AUTO%{end}</TOOLTIPID>
+                    </Component>
+                    <Component ID="KNOB_OVHD_CARGO_FWD_TEMP" Node="KNOB_OVHD_CARGO_FWD_TEMP">
+                        <UseTemplate Name="FBW_Continuous_Knob_Finite_From_Simvar">
+                            <NODE_ID>KNOB_OVHD_CARGO_FWD_TEMP</NODE_ID>
+                            <ANIM_SIMVAR>L:A32NX_A339_FWD_TEMP_SEL</ANIM_SIMVAR>
+                            <ANIM_SIMVAR_UNITS>number</ANIM_SIMVAR_UNITS>
+                            <ANIM_SIMVAR_MIN>-10</ANIM_SIMVAR_MIN>
+                            <ANIM_SIMVAR_MAX>10</ANIM_SIMVAR_MAX>
+                            <INCREMENT>1</INCREMENT>
+                            <DECREMENT>1</DECREMENT>
+                            <WHEEL_INCREMENT>1</WHEEL_INCREMENT>
+                            <WHEEL_DECREMENT>1</WHEEL_DECREMENT>
+                            <SET_CODE>(&gt;L:A32NX_A339_FWD_TEMP_SEL, Number)</SET_CODE>
+                            <TOOLTIPID>FWD cargo temperature 5 to 25 C</TOOLTIPID>
                         </UseTemplate>
-
-                        <!-- VENTILATION CAB FANS -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_VENTILATION_CABFANS</NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON</TOGGLE_SIMVAR>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                            <SEQ2_CODE>(L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool) !</SEQ2_CODE>
-                            <SEQ1_EMISSIVE_DRIVES_VISIBILITY>False</SEQ1_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
-                            <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
-                            <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
-                            <TOOLTIPID>%((L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool))%{if}Turn OFF cabin fans%{else}Turn ON cabin fans%{end}</TOOLTIPID>
+                    </Component>
+                    <Component ID="KNOB_OVHD_CARGO_BULK_TEMP" Node="KNOB_OVHD_CARGO_BULK_TEMP">
+                        <UseTemplate Name="FBW_Continuous_Knob_Finite_From_Simvar">
+                            <NODE_ID>KNOB_OVHD_CARGO_BULK_TEMP</NODE_ID>
+                            <ANIM_SIMVAR>L:A32NX_A339_BULK_TEMP_SEL</ANIM_SIMVAR>
+                            <ANIM_SIMVAR_UNITS>number</ANIM_SIMVAR_UNITS>
+                            <ANIM_SIMVAR_MIN>-10</ANIM_SIMVAR_MIN>
+                            <ANIM_SIMVAR_MAX>10</ANIM_SIMVAR_MAX>
+                            <INCREMENT>1</INCREMENT>
+                            <DECREMENT>1</DECREMENT>
+                            <WHEEL_INCREMENT>1</WHEEL_INCREMENT>
+                            <WHEEL_DECREMENT>1</WHEEL_DECREMENT>
+                            <SET_CODE>(&gt;L:A32NX_A339_BULK_TEMP_SEL, Number)</SET_CODE>
+                            <TOOLTIPID>BULK cargo temperature 5 to 25 C</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_FWD_AGENT</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_FWD_AGENT</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_CARGOSMOKE_DISCH1LOCK_TOGGLE, Bool) 100 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_CARGOSMOKE_DISCH1LOCK_TOGGLE, Bool) ! (&gt;L:A32NX_CARGOSMOKE_DISCH1LOCK_TOGGLE, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle FWD agent guard</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_FWD_AGENT</NODE_ID>
+                        <PART_ID>PUSH_OVHD_FWD_AGENT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_CARGOSMOKE_DISCH1LOCK_TOGGLE, Bool) if{ 1 (&gt;L:A32NX_A339_FWD_AGENT, Bool) }</LEFT_SINGLE_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_FWD_AGENT, Bool)</LEFT_LEAVE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_FWD_AGENT, Bool)</DOWN_CODE>
+                        <TOOLTIPID>Discharge both bottles into forward cargo</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="ASOBO_GT_Switch_Code">
+                        <NODE_ID>LOCK_OVHD_AFT_AGENT</NODE_ID>
+                        <ANIM_NAME>LOCK_OVHD_AFT_AGENT</ANIM_NAME>
+                        <ANIM_CODE>(L:A32NX_CARGOSMOKE_DISCH2LOCK_TOGGLE, Bool) 100 *</ANIM_CODE>
+                        <ANIM_LAG>400</ANIM_LAG>
+                        <LEFT_SINGLE_CODE>(L:A32NX_CARGOSMOKE_DISCH2LOCK_TOGGLE, Bool) ! (&gt;L:A32NX_CARGOSMOKE_DISCH2LOCK_TOGGLE, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Toggle AFT agent guard</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_AFT_AGENT</NODE_ID>
+                        <PART_ID>PUSH_OVHD_AFT_AGENT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_CARGOSMOKE_DISCH2LOCK_TOGGLE, Bool) if{ 1 (&gt;L:A32NX_A339_AFT_AGENT, Bool) }</LEFT_SINGLE_CODE>
+                        <LEFT_LEAVE_CODE>0 (&gt;L:A32NX_A339_AFT_AGENT, Bool)</LEFT_LEAVE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_AFT_AGENT, Bool)</DOWN_CODE>
+                        <TOOLTIPID>Discharge both bottles into aft and bulk cargo</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Held</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_CARGOSMOKE_TEST</NODE_ID>
+                        <PART_ID>PUSH_OVHD_CARGOSMOKE_TEST</PART_ID>
+                        <HOLD_SIMVAR>L:A32NX_A339_SMOKE_TEST</HOLD_SIMVAR>
+                        <TOOLTIPID>Hold to test cargo and avionics smoke detection</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_212_AVNCS_SMOKE" Node="OH_212_AVNCS_SMOKE">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_AVNCS_SMOKE, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_EXTRACT_FAULT" Node="OH_212_EXTRACT_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_EXTRACT_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_EXTRACT_OVRD" Node="OH_212_EXTRACT_OVRD">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_EXTRACT_OVRD, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_CAB_OFF" Node="OH_212_CAB_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON, Bool) ! (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_FWD_ISOL_FAULT" Node="OH_212_FWD_ISOL_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FWD_ISOL_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_FWD_ISOL_OFF" Node="OH_212_FWD_ISOL_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FWD_ISOL_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BULK_ISOL_FAULT" Node="OH_212_BULK_ISOL_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BULK_ISOL_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BULK_ISOL_OFF" Node="OH_212_BULK_ISOL_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BULK_ISOL_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BULK_HEAT_FAULT" Node="OH_212_BULK_HEAT_FAULT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BULK_HEAT_FAULT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BULK_HOT_OFF" Node="OH_212_BULK_HOT_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BULK_HOT_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_FWD_SMOKE" Node="OH_212_FWD_SMOKE">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FWD_SMOKE, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_FWD_SQUIB" Node="OH_212_FWD_SQUIB">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_FWD_SQUIB, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BTL_1_DISCH" Node="OH_212_BTL_1_DISCH">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BTL_1_DISCH, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_BTL_2_DISCH" Node="OH_212_BTL_2_DISCH">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_BTL_2_DISCH, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_AFT_SMOKE" Node="OH_212_AFT_SMOKE">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_AFT_SMOKE, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_212_AFT_SQUIB" Node="OH_212_AFT_SQUIB">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_AFT_SQUIB, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
                     </Component>
 
@@ -4463,72 +4641,6 @@
                         </UseTemplate>
                     </Component>
 
-                    <Component ID="CARGO_SMOKE">
-                        <DefaultTemplateParameters>
-                            <TYPE>CARGO</TYPE>
-                            <ID></ID>
-                        </DefaultTemplateParameters>
-                        <!-- CARGO SMOKE TEST -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON_HELD</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Airbus_CARGOSMOKE_TEST_BUTTON</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_CARGOSMOKE_TEST</NODE_ID>
-                        </UseTemplate>
-                        <!-- CARGO SMOKE AFT -->
-                        <UseTemplate Name="FBW_Airbus_FIRE_TEST_LIGHTS">
-                            <NODE_ID>PUSH_OVHD_CARGOSMOKE_FWD2</NODE_ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- CARGO SMOKE FWD -->
-                        <UseTemplate Name="FBW_Airbus_FIRE_TEST_LIGHTS">
-                            <NODE_ID>PUSH_OVHD_CARGOSMOKE_FWD1</NODE_ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool)</SEQ_POWERED>
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- CARGO SMOKE FWD DISCH -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>ASOBO_GT_Switch_Dummy</ANIM_TEMPLATE>
-                            <NODE_ID>LOCK_OVHD_CARGOSMOKE_1</NODE_ID>
-                            <ANIM_NAME>LOCK_OVHD_CARGOSMOKE_1</ANIM_NAME>
-                            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
-                            <SWITCH_POSITION_VAR>A32NX_CARGOSMOKE_DISCH1LOCK_TOGGLE</SWITCH_POSITION_VAR>
-                        </UseTemplate>
-                        <!-- CARGO SMOKE FWD DISCH -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_CARGOSMOKE_1</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_CARGOSMOKE_1</LOCK_NODE_ID>
-                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_CARGOSMOKE_FWD_DISCHARGED)</LEFT_SINGLE_CODE>
-                            <TOOLTIPID>%((L:A32NX_CARGOSMOKE_FWD_DISCHARGED, Bool))%{if}Fire-extinguisher discharged (Inop.)%{else}Discharge fire-extinguisher (Inop.)%{end}</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- CARGO SMOKE AFT DISCH -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_PROTECTED</ANIM_TYPE>
-                            <ANIM_TEMPLATE>ASOBO_GT_Switch_Dummy</ANIM_TEMPLATE>
-                            <NODE_ID>LOCK_OVHD_CARGOSMOKE_2</NODE_ID>
-                            <ANIM_NAME>LOCK_OVHD_CARGOSMOKE_2</ANIM_NAME>
-                            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
-                            <SWITCH_POSITION_VAR>A32NX_CARGOSMOKE_DISCH2LOCK_TOGGLE</SWITCH_POSITION_VAR>
-                        </UseTemplate>
-                        <!-- CARGO SMOKE AFT DISCH -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Covered_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_CARGOSMOKE_2</NODE_ID>
-                            <LOCK_NODE_ID>LOCK_OVHD_CARGOSMOKE_2</LOCK_NODE_ID>
-                            <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_CARGOSMOKE_AFT_DISCHARGED)</LEFT_SINGLE_CODE>
-                            <TOOLTIPID>%((L:A32NX_CARGOSMOKE_AFT_DISCHARGED, Bool))%{if}Fire-extinguisher discharged (Inop.)%{else}Discharge fire-extinguisher (Inop.)%{end}</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                    </Component>
                 </Component>
 
                 <Component ID="Overhead_Misc">
@@ -6681,9 +6793,6 @@
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>HANDLE_RIGHT</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_OVHD_CARGOVENT_AFTISOL</NODE_ID>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>PUSH_OVHD_RADIO_VOR1</NODE_ID>
