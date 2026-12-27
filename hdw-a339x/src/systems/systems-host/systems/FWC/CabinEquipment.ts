@@ -47,31 +47,17 @@ export class CabinEquipment {
     return edge;
   }
 
-  private fanTrips = [false, false];
   private oversteer = false;
   private wheelSignalValid = false;
 
   // 285VU. Service jacks are independent of the mechanical call horn.
-  private maintenance(ground: boolean, dc: boolean, ac: boolean) {
+  private maintenance(ground: boolean, dc: boolean) {
     const override = cabinSwitch('A32NX_SVGEINT_OVRD_ON');
     const compressed = cabinSwitch('A32NX_LGCIU_1_LEFT_GEAR_COMPRESSED')
       || cabinSwitch('A32NX_LGCIU_1_RIGHT_GEAR_COMPRESSED');
     const service = dc && ((ground && compressed) || override);
     this.write('A339_SERVICE_INTERPHONE', service);
     this.write('A339_SERVICE_JACK_CONNECTED', service && equipmentInput('SERVICE_JACK'));
-
-    // The FWD and AFT thermal cut-outs can trip separately. Resetting while hot
-    // cannot force a fan to run. The two cargo ventilation controls are separate.
-    const reset = this.rising('fan_reset', equipmentInput('COND_FANS_RESET'));
-    const feeds = [ac, cabinSwitch('A32NX_ELEC_AC_2_BUS_IS_POWERED')];
-    for (const [i, zone] of ['FWD', 'AFT'].entries()) {
-      if (equipmentInput(zone + '_FAN_OVHT')) this.fanTrips[i] = true;
-      else if (dc && reset) this.fanTrips[i] = false;
-      const available = feeds[i] && !this.fanTrips[i];
-      this.write('A339_' + zone + '_FAN_AVAILABLE', available);
-      this.write('A339_' + zone + '_FAN_RUNNING', available && equipmentInput(zone + '_FAN_DEMAND'));
-    }
-    this.write('A339_COND_FAN_FAULT', dc && this.fanTrips.some(Boolean));
 
     // DSC-32-20-20. The steering animation maps 0.5 to straight ahead. Ignore
     // uninitialised zero until a valid centred or moving sample has arrived.
@@ -96,7 +82,7 @@ export class CabinEquipment {
     // Provisional bus assignments pending the aircraft wiring manual.
     const dc = cabinSwitch('A32NX_ELEC_DC_ESS_BUS_IS_POWERED');
     const ac = cabinSwitch('A32NX_ELEC_AC_1_BUS_IS_POWERED');
-    this.maintenance(ground, dc, ac);
+    this.maintenance(ground, dc);
     this.calls(dt, dc, phase);
     const cvr = this.recorder(dt, ac, ground);
     const oxygen = this.oxygen(dt, dc, ground, altitude, cpc1, cpc2);

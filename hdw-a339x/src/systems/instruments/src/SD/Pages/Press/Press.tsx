@@ -80,6 +80,23 @@ function Pack({ n, x }: { n: number; x: number }) {
   );
 }
 
+function Vent() {
+  const valid = !!usePress('A339_OVBD_VALID');
+  const jam = !!usePress('A339_OVBD_FAULT');
+  const low = !!usePress('A339_EXTRACT_LOW');
+  const angle = usePress('A339_OVBD_POSITION') * 0.9;
+  return (
+    <g transform="translate(300 350)">
+      <text y={0} style={ink(low ? amber : white, 18)}>VENT</text>
+      <text y={26} style={ink(jam || !valid ? amber : white, 17)}>EXTRACT</text>
+      {valid ? <g transform="translate(0 63)">
+        <circle r={15} fill="black" stroke={jam ? amber : green} strokeWidth={2} />
+        <path d="M-14 0 H14" transform={'rotate(' + angle + ')'} style={line(jam ? amber : green, 3)} />
+      </g> : <text y={62} style={ink(amber)}>XX</text>}
+    </g>
+  );
+}
+
 export const PressPage = () => {
   const active = usePress('PRESS_ACTIVE_SYSTEM') === 2 ? 2 : 1;
   const man = !usePress('OVHD_PRESS_MODE_SEL_PB_IS_AUTO');
@@ -133,6 +150,7 @@ export const PressPage = () => {
       </text>
       <text x={489} y={299} style={ink(relief ? amber : white, 19)}>SAFETY</text>
       <path d={relief ? 'M546 306 L526 334' : 'M546 306 V342'} style={line(relief ? amber : green, 4)} />
+      <Vent />
       <Outflow side="FWD" x={163} airborne={!ground} />
       <Outflow side="AFT" x={383} airborne={!ground} />
       <Pack n={1} x={90} />
