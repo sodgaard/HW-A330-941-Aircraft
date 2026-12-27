@@ -122,7 +122,7 @@ const PressureGauge = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) 
   const [pressureAboveHigh, setPressureAboveHigh] = useState(false);
   const [pressureBelowLow, setPressureBelowLow] = useState(false);
   const [shouldPressurePulse, setShouldPressurePulse] = useState(false);
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
   const [engine1State] = useSimVar('L:A32NX_ENGINE_STATE:1', 'number');
   const [engine2State] = useSimVar('L:A32NX_ENGINE_STATE:2', 'number');
 
@@ -268,10 +268,10 @@ const QuantityGauge = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) 
 
 const ValveGroup = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) => {
   const [isValveOpen] = useSimVar(`L:A32NX_PNEU_ENG_${engineNumber}_STARTER_VALVE_OPEN`, 'bool', 250);
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
   const [engSelectorPosition] = useSimVar('L:XMLVAR_ENG_MODE_SEL', 'Enum');
-  const [igniterAactive] = useSimVar(`L:A32NX_FADEC_IGNITER_A_ACTIVE_ENG${engineNumber}`, 'bool', 300);
-  const [igniterBactive] = useSimVar(`L:A32NX_FADEC_IGNITER_B_ACTIVE_ENG${engineNumber}`, 'bool', 300);
+  const [igniterAactive] = useSimVar(`L:A32NX_FADEC_IGNITER_A_ACTIVE_ENG${engineNumber}`, 'bool', 50);
+  const [igniterBactive] = useSimVar(`L:A32NX_FADEC_IGNITER_B_ACTIVE_ENG${engineNumber}`, 'bool', 50);
   const [precoolerInletPressure] = useSimVar(
     `L:A32NX_PNEU_ENG_${engineNumber}_REGULATED_TRANSDUCER_PRESSURE`,
     'psi',
@@ -450,7 +450,7 @@ const IgnitionBorder: React.FC<ComponentPositionProps & Position> = ({ x, y, eng
 const EngineColumn = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) => {
   // Fuel used has a step of 10 when in Kilograms and 20 when in imperial pounds
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
   const [fuelUsed] = useSimVar(`L:A32NX_FUEL_USED:${engineNumber}`, 'number', 500);
   const displayedFuelUsed = useMetric ? Math.round(fuelUsed / 10) * 10 : Math.round(fuelUsed / 0.4535934 / 20) * 20;
 

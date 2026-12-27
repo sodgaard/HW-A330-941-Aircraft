@@ -8,6 +8,7 @@
 
 #include "FadecSimData_A339X.hpp"
 #include "FuelConfiguration_A339X.h"
+#include "StartIgnition_A339X.hpp"
 
 #define FILENAME_FADEC_CONF_DIRECTORY "\\work\\AircraftStates\\"
 #define FILENAME_FADEC_CONF_FILE_EXTENSION ".ini"
@@ -60,6 +61,7 @@ class EngineControl_A339X {
   // values that need previous state
   double latchedFlexTemperature    = 0.0;
   double prevThrustLimitType     = 0.0;
+  StartIgnition_A339X startIgnition[2];
   double prevEngineMasterPos[2]  = {0, 0};
   bool   prevEngineStarterState[2] = {false, false};
 
