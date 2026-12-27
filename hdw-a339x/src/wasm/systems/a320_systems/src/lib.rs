@@ -196,6 +196,7 @@ impl Aircraft for A320 {
             .update_after_electrical(&self.electrical, electricity, &self.apu);
         self.emergency_electrical_overhead
             .update_after_electrical(context, &self.electrical);
+        self.adirs_overhead.supply(context, electricity);
         self.payload.update(context);
         self.airframe
             .update(&self.fuel, &self.payload, &self.payload);

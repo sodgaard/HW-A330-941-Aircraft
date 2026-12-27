@@ -2903,31 +2903,27 @@
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_IR_Button</ANIM_TEMPLATE>
                             <ID>1</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_1_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
                         <!-- ADIRS IR 2 -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_IR_Button</ANIM_TEMPLATE>
                             <ID>2</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_2_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
                         <!-- ADIRS IR 3 -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_IR_Button</ANIM_TEMPLATE>
                             <ID>3</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_3_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
 
                         <!-- ADIRS ANNOUNCIATOR -->
                         <UseTemplate Name="FBW_Push_Toggle">
                             <NODE_ID>PUSH_OVHD_ADIRS</NODE_ID>
-                            <!--
-                                Various buses may power the ON BAT indication. When revisiting the ADIRS
-                                implementation the necessary logic should be implemented and the appropriate
-                                power sources used.
-                            -->
+                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
                             <SEQ1_CODE>(L:A32NX_OVHD_ADIRS_ON_BAT_IS_ILLUMINATED, Bool)</SEQ1_CODE>
                             <NO_SEQ2 />
                             <DUMMY_BUTTON/>
@@ -2956,21 +2952,21 @@
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_ADR_Button</ANIM_TEMPLATE>
                             <ID>1</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_1_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
                         <!-- ADIRS ADIR 2 -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_ADR_Button</ANIM_TEMPLATE>
                             <ID>2</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_2_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
                         <!-- ADIRS ADIR 3 -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                             <ANIM_TEMPLATE>FBW_Airbus_ADIRS_ADR_Button</ANIM_TEMPLATE>
                             <ID>3</ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_A339_ADIRS_3_POWERED, Bool)</SEQ_POWERED>
                         </UseTemplate>
 
                     <Component ID="EVAC">
