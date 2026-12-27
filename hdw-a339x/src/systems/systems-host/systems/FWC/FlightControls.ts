@@ -13,7 +13,8 @@ const read = (key: string) => SimVar.GetSimVarValue('L:A32NX_' + key, 'number');
 
 export class FlightControls {
   private readonly last = new Map<string, number>();
-  private readonly lanes = channels.map(() => ({ powered: false, elapsed: 0, flash: false }));
+  private readonly lanes = channels.map(() => ({ powered: false, elapsed: 0, powerTime: 0, cold: false }));
+  private initialized = false;
   private dampFault = false;
 
   private put(key: string, value: boolean | number) {
@@ -35,20 +36,29 @@ export class FlightControls {
       const invalid = native.startsWith('ELAC')
         ? !read(native + '_DIGITAL_OP_VALIDATED')
         : !!read(native + '_FAULT_LIGHT_ON');
-      if (powered && !lane.powered) lane.flash = !primary && selected;
+      // A loaded, already-powered aircraft must not repeat a cold start.
+      if (powered && !lane.powered) lane.cold = this.initialized && ground;
       lane.powered = powered;
-      if (!powered || !selected) lane.flash = false;
+      lane.powerTime = powered ? lane.powerTime + dt : 0;
       lane.elapsed = powered && selected ? lane.elapsed + dt : 0;
-      // Provisional lamp timing. Keep the computer unavailable until its own feedback is healthy.
-      const testing = lane.elapsed < 1;
+
+      // The inherited SEC lamp feedback pulses during its 30 s electrical test.
+      // Keep that channel unavailable between pulses. Display the final flashes
+      // on SECs, and steady FAULT while PRIM 3's backing channel is testing.
+      const secTest = native.startsWith('SEC') && lane.cold && lane.powerTime < 30;
+      const testing = secTest || (lane.elapsed < 1 && (lane.cold || lane.powerTime > lane.elapsed));
       const failed = selected && powered && (invalid || fcdcFaults[i]);
-      const flash = lane.flash && !testing && !failed && lane.elapsed < 1.35;
+      const flash = !primary && secTest && lane.powerTime >= 27 && invalid;
       const healthy = powered && selected && !testing && !failed;
-      this.put(key + '_FAULT', powered && selected && (failed || (primary && testing) || flash));
+      const lamp = testing ? (primary || flash) : (failed || flash);
+      this.put(key + '_FAULT', powered && selected && lamp);
       this.put(key + '_AVAILABLE', healthy);
-      if (failed && !testing) alerts.add(key);
+      // A dry ELAC reset can take eight seconds plus FCDC confirmation.
+      const reset = native.startsWith('ELAC') && ground && lane.elapsed < 8.7;
+      if (failed && !testing && !reset) alerts.add(key);
       return healthy;
     });
+    this.initialized = true;
 
     // Authority codes 1..3 PRIM, 4..5 SEC, 0 none. Hydraulic jack faults not yet modelled here.
     const [p1, p2, p3, s1, s2] = available;
