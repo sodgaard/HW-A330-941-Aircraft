@@ -10,6 +10,7 @@ export class CabinEquipment {
   private readonly last = new Map<string, number>();
   private readonly controls = new Map<string, boolean>();
   private destination = 0;
+  private director = 0;
   private groundLight = false;
   private att = 0;
   private mech = 0;
@@ -103,12 +104,19 @@ export class CabinEquipment {
   }
 
   private calls(dt: number, power: boolean, phase: number) {
+    // 261VU / 262VU. Only the cabin-call path uses the simulated CIDS
+    // directors. The independent MECH horn and its ground latch remain powered.
+    const d1 = power && !equipmentInput('RESET_CIDS_1');
+    const d2 = power && !equipmentInput('RESET_CIDS_2');
+    if (!d1 || !d2 || !this.director) this.director = d1 ? 1 : d2 ? 2 : 0;
+    this.write('A339_CIDS_DIRECTOR', this.director);
     const reset = !power || equipmentInput('HANDSET_RESET');
+    const cabinReset = reset || !this.director;
     const acpReset = equipmentInput('ACP_RESET_L') || equipmentInput('ACP_RESET_R');
-    const incoming = !reset && equipmentInput('EMER_IN');
-    const outgoing = !reset && cabinSwitch('A32NX_CALLS_EMER_ON');
+    const incoming = !cabinReset && equipmentInput('EMER_IN');
+    const outgoing = !cabinReset && cabinSwitch('A32NX_CALLS_EMER_ON');
     const priority = outgoing || incoming;
-    const cabin = !reset && equipmentInput('CAB_CALL_IN');
+    const cabin = !cabinReset && equipmentInput('CAB_CALL_IN');
     const ground = !reset && equipmentInput('MECH_IN');
     const fromCabin = this.rising('att', cabin);
     const fromGround = this.rising('mech', ground);
@@ -132,6 +140,9 @@ export class CabinEquipment {
     if (reset) {
       if (cabinSwitch('A32NX_CALLS_EMER_ON')) SimVar.SetSimVarValue('L:A32NX_CALLS_EMER_ON', 'bool', 0);
       if (equipmentInput('EMER_IN')) SimVar.SetSimVarValue('L:A32NX_A339_EMER_IN', 'bool', 0);
+    }
+    if (cabinReset) {
+      this.att = this.buzz = 0;
       this.chime = this.destination = 0;
     }
     if (priority !== this.emergency) {
@@ -146,7 +157,7 @@ export class CabinEquipment {
     this.write('A339_EXT_COCKPIT_CALL', this.groundLight);
     cabinStations.forEach((station, i) => {
       const pressed = this.rising(station, cabinSwitch('PUSH_OVHD_CALLS_' + station));
-      if (!reset && !priority && pressed && (i > 1 || !equipmentInput(station + '_ABSENT'))) {
+      if (!cabinReset && !priority && pressed && (i > 1 || !equipmentInput(station + '_ABSENT'))) {
         this.destination = this.chimeStation = i + 1;
         this.chime = 0.35;
         // Preserve the existing simulator's cabin-ready shortcut for the original three stations.

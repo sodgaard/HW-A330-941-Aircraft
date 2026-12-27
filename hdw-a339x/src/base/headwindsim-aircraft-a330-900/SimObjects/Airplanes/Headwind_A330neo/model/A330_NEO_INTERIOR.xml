@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_261_262_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_C13_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2356,6 +2362,30 @@
 
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_235VU_Green</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C08_Green</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C09_Yellow</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C09_Blue</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_C09_Green</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
@@ -3279,6 +3309,524 @@
                             <NO_SEQ1 />
                             <NO_SEQ2 />
                         </UseTemplate>
+                    <!-- 261VU / 262VU software reset switches -->
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PACK_CONT_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PACK_CONT_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PACK_CONT_1, Bool) ! (&gt;L:A32NX_A339_RESET_PACK_CONT_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PACK_CONT_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU PACK CONT 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_CPC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_CPC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_CPC_1, Bool) ! (&gt;L:A32NX_A339_RESET_CPC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_CPC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU CPC 1 RESET - PULL / PUSH</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_AEVC</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_AEVC</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_AEVC, Bool) ! (&gt;L:A32NX_A339_RESET_AEVC, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_AEVC, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU AEVC RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SDF_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SDF_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SDF_1, Bool) ! (&gt;L:A32NX_A339_RESET_SDF_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SDF_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU SDF 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FMGEC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FMGEC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FMGEC_1, Bool) ! (&gt;L:A32NX_A339_RESET_FMGEC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FMGEC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FMGEC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FM_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FM_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FM_1, Bool) ! (&gt;L:A32NX_A339_RESET_FM_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FM_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FM 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCU_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCU_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCU_1, Bool) ! (&gt;L:A32NX_A339_RESET_FCU_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCU_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FCU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCDC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCDC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCDC_1, Bool) ! (&gt;L:A32NX_A339_RESET_FCDC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCDC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FCDC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FLAPS_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FLAPS_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FLAPS_1, Bool) ! (&gt;L:A32NX_A339_RESET_FLAPS_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FLAPS_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FLAPS 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SLATS_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SLATS_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SLATS_1, Bool) ! (&gt;L:A32NX_A339_RESET_SLATS_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SLATS_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU SLATS 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_CIDS_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_CIDS_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_CIDS_1, Bool) ! (&gt;L:A32NX_A339_RESET_CIDS_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_CIDS_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU CIDS 1 RESET - PULL / PUSH</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_ACP_AMU_1_3_5</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_ACP_AMU_1_3_5</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_ACP_AMU_1_3_5, Bool) ! (&gt;L:A32NX_A339_RESET_ACP_AMU_1_3_5, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_ACP_AMU_1_3_5, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU ACP AMU 1 3 5 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FWC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FWC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FWC_1, Bool) ! (&gt;L:A32NX_A339_RESET_FWC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FWC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FWC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SDAC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SDAC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SDAC_1, Bool) ! (&gt;L:A32NX_A339_RESET_SDAC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SDAC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU SDAC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_DMC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_DMC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_DMC_1, Bool) ! (&gt;L:A32NX_A339_RESET_DMC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_DMC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU DMC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_DMC_3</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_DMC_3</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_DMC_3, Bool) ! (&gt;L:A32NX_A339_RESET_DMC_3, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_DMC_3, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU DMC 3 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCMC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCMC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCMC_1, Bool) ! (&gt;L:A32NX_A339_RESET_FCMC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCMC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU FCMC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_LGCIU_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_LGCIU_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_LGCIU_1, Bool) ! (&gt;L:A32NX_A339_RESET_LGCIU_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_LGCIU_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU LGCIU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PSCU_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PSCU_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PSCU_1, Bool) ! (&gt;L:A32NX_A339_RESET_PSCU_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PSCU_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU PSCU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PHC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PHC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PHC_1, Bool) ! (&gt;L:A32NX_A339_RESET_PHC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PHC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU PHC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_WHC_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_WHC_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_WHC_1, Bool) ! (&gt;L:A32NX_A339_RESET_WHC_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_WHC_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU WHC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PHC_3</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PHC_3</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PHC_3, Bool) ! (&gt;L:A32NX_A339_RESET_PHC_3, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PHC_3, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU PHC 3 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_ATSU</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_ATSU</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_ATSU, Bool) ! (&gt;L:A32NX_A339_RESET_ATSU, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_ATSU, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU ATSU RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_EIVMU_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_EIVMU_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_EIVMU_1, Bool) ! (&gt;L:A32NX_A339_RESET_EIVMU_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_EIVMU_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>261VU EIVMU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PACK_CONT_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PACK_CONT_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PACK_CONT_2, Bool) ! (&gt;L:A32NX_A339_RESET_PACK_CONT_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PACK_CONT_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU PACK CONT 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_CPC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_CPC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_CPC_2, Bool) ! (&gt;L:A32NX_A339_RESET_CPC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_CPC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU CPC 2 RESET - PULL / PUSH</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_VENT_LANE_1</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_VENT_LANE_1</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_VENT_LANE_1, Bool) ! (&gt;L:A32NX_A339_RESET_VENT_LANE_1, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_VENT_LANE_1, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU VENT LANE 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_VENT_LANE_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_VENT_LANE_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_VENT_LANE_2, Bool) ! (&gt;L:A32NX_A339_RESET_VENT_LANE_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_VENT_LANE_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU VENT LANE 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_ZONE_CONT</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_ZONE_CONT</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_ZONE_CONT, Bool) ! (&gt;L:A32NX_A339_RESET_ZONE_CONT, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_ZONE_CONT, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU ZONE CONT RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SDF_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SDF_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SDF_2, Bool) ! (&gt;L:A32NX_A339_RESET_SDF_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SDF_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU SDF 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FMGEC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FMGEC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FMGEC_2, Bool) ! (&gt;L:A32NX_A339_RESET_FMGEC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FMGEC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FMGEC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FM_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FM_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FM_2, Bool) ! (&gt;L:A32NX_A339_RESET_FM_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FM_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FM 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCU_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCU_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCU_2, Bool) ! (&gt;L:A32NX_A339_RESET_FCU_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCU_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FCU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCDC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCDC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCDC_2, Bool) ! (&gt;L:A32NX_A339_RESET_FCDC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCDC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FCDC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FLAPS_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FLAPS_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FLAPS_2, Bool) ! (&gt;L:A32NX_A339_RESET_FLAPS_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FLAPS_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FLAPS 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SLATS_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SLATS_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SLATS_2, Bool) ! (&gt;L:A32NX_A339_RESET_SLATS_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SLATS_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU SLATS 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_CIDS_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_CIDS_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_CIDS_2, Bool) ! (&gt;L:A32NX_A339_RESET_CIDS_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_CIDS_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU CIDS 2 RESET - PULL / PUSH</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_ACP_AMU_2_4</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_ACP_AMU_2_4</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_ACP_AMU_2_4, Bool) ! (&gt;L:A32NX_A339_RESET_ACP_AMU_2_4, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_ACP_AMU_2_4, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU ACP AMU 2 4 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FWC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FWC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FWC_2, Bool) ! (&gt;L:A32NX_A339_RESET_FWC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FWC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FWC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_SDAC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_SDAC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_SDAC_2, Bool) ! (&gt;L:A32NX_A339_RESET_SDAC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_SDAC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU SDAC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_DMC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_DMC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_DMC_2, Bool) ! (&gt;L:A32NX_A339_RESET_DMC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_DMC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU DMC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_FCMC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_FCMC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_FCMC_2, Bool) ! (&gt;L:A32NX_A339_RESET_FCMC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_FCMC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU FCMC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_LGCIU_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_LGCIU_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_LGCIU_2, Bool) ! (&gt;L:A32NX_A339_RESET_LGCIU_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_LGCIU_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU LGCIU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PSCU_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PSCU_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PSCU_2, Bool) ! (&gt;L:A32NX_A339_RESET_PSCU_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PSCU_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU PSCU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_PHC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_PHC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_PHC_2, Bool) ! (&gt;L:A32NX_A339_RESET_PHC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_PHC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU PHC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_WHC_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_WHC_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_WHC_2, Bool) ! (&gt;L:A32NX_A339_RESET_WHC_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_WHC_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU WHC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PULL_OVHD_RESET_EIVMU_2</NODE_ID>
+                        <PART_ID>PULL_OVHD_RESET_EIVMU_2</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_RESET_EIVMU_2, Bool) ! (&gt;L:A32NX_A339_RESET_EIVMU_2, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_RESET_EIVMU_2, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>262VU EIVMU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                    </UseTemplate>
                         <!-- DATA LOADING SELECTOR NEXT -->
                         <UseTemplate Name="FBW_Anim_Interactions">
                             <ANIM_TYPE>BUTTON</ANIM_TYPE>
