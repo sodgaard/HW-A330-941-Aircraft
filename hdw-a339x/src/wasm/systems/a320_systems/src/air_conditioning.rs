@@ -1182,6 +1182,8 @@ struct A320PressurizationSystem {
     schedule: Schedule,
     pressure_vars: [VariableIdentifier; 5],
     feeds: [bool; 2],
+    reset_ids: [VariableIdentifier; 2],
+    reset_held: [bool; 2],
     ram_assist: bool,
     is_excessive_residual_pressure_id: VariableIdentifier,
 
@@ -1219,6 +1221,8 @@ impl A320PressurizationSystem {
         Self {
             schedule: Schedule::default(),
             feeds: [false; 2],
+            reset_ids: [1, 2].map(|i| context.get_identifier(format!("A339_RESET_CPC_{}", i))),
+            reset_held: [false; 2],
             pressure_vars: [
                 "AIRLINER_CRUISE_ALTITUDE",
                 "A339_DEST_MIN",
@@ -1301,11 +1305,14 @@ impl A320PressurizationSystem {
         let transfer = self
             .transfer
             .tick(context.delta_as_secs_f64(), ground, manual);
+        // 261VU / 262VU inhibit the selected computer's software, independently
+        // of bus power. Keep the pressure plant and manual motors running.
+        let available = [0, 1].map(|i| self.feeds[i] && !self.reset_held[i]);
         let other = 3 - self.active_system;
         if (transfer
             || self.cpc[self.active_system - 1].has_fault()
-            || !self.feeds[self.active_system - 1])
-            && self.feeds[other - 1]
+            || !available[self.active_system - 1])
+            && available[other - 1]
             && !self.cpc[other - 1].has_fault()
         {
             self.active_system = other;
@@ -1321,7 +1328,7 @@ impl A320PressurizationSystem {
                 cabin_simulation,
                 self.outflow_valve.iter().collect(),
                 &self.safety_valve[0],
-                self.active_system - 1 == id,
+                self.active_system - 1 == id && available[id],
             );
         }
 
@@ -1334,7 +1341,7 @@ impl A320PressurizationSystem {
                 .cpc
                 .iter()
                 .enumerate()
-                .all(|(i, c)| c.has_fault() || !self.feeds[i]),
+                .all(|(i, c)| c.has_fault() || !available[i]),
             ditch: overhead.ditching_is_on(),
             ram: self.ram_assist,
             single_pack,
@@ -1440,7 +1447,7 @@ impl A320PressurizationSystem {
             .zip(self.cpc_interface.iter_mut())
             .enumerate()
         {
-            cpc_i.update(cpc, self.feeds[i]);
+            cpc_i.update(cpc, available[i]);
         }
 
         self.pressurization_overhead.set_mode_sel_fault(
@@ -1521,6 +1528,7 @@ impl SimulationElement for A320PressurizationSystem {
         self.schedule.minutes = reader.read(&self.pressure_vars[1]);
         for i in 0..2 {
             self.jam[i] = reader.read(&self.jam_id[i]);
+            self.reset_held[i] = reader.read(&self.reset_ids[i]);
         }
     }
 
@@ -3082,6 +3090,23 @@ mod tests {
             b.command(|a| a.adirs.static_valid = false);
             let b = b.iterate(60);
             assert!(b.cabin_delta_p().get::<psi>().abs() < 0.02);
+        }
+
+        #[test]
+        fn reset_switches_transfer_without_reselecting_on_release() {
+            let mut b = test_bed().on_ground().iterate(5);
+            let first = b.active_system();
+            let second = 3 - first;
+            let key = |n: usize| format!("A339_RESET_CPC_{}", n);
+            b.write_by_name(&key(first), true);
+            let mut b = b.iterate(2);
+            assert_eq!(b.active_system(), second);
+            b.write_by_name(&key(first), false);
+            let mut b = b.iterate(2);
+            assert_eq!(b.active_system(), second);
+            b.write_by_name(&key(second), true);
+            let b = b.iterate(2);
+            assert_eq!(b.active_system(), first);
         }
 
         #[test]
