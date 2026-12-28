@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_A98_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_R96_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -4425,7 +4431,43 @@
                     </Component>
                     </Component>
                     <Component ID="A339_Reset_Banks">
-                    <!-- 261VU / 262VU software reset switches -->
+                    <Component ID="A339_281VU">
+                    <!-- 281VU. Guarded momentary request. The door monitor owns ARM and OVRD. -->
+                    <Component ID="A339_LOCK_OVHD_DOOR_SW" Node="LOCK_OVHD_DOOR_SW">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_DOOR_SW</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_DOOR_SW</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_DOOR_SW_GUARD, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_DOOR_SW_GUARD, Bool) ! (&gt;L:A32NX_A339_DOOR_SW_GUARD, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle door switch override guard</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_DOOR_SW</NODE_ID>
+                        <PART_ID>PUSH_OVHD_DOOR_SW</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_DOOR_SW_GUARD, Bool) if{ 1 (&gt;L:A32NX_A339_DOOR_SW_PRESS, Bool) }</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_DOOR_SW_PRESS, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>281VU DOOR SW OVRD</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_A98_LAMP_DOOR_SW_OVRD" Node="OH_A98_LAMP_DOOR_SW_OVRD">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DOOR_SW_OVRD, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_PSCU_CHANNELS, Number) 0 &gt; and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_A98_LAMP_DOOR_SW_ARM" Node="OH_A98_LAMP_DOOR_SW_ARM">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DOOR_SW_ARM, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_A339_PSCU_CHANNELS, Number) 0 &gt; and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                </Component>
+                <!-- 261VU / 262VU software reset switches -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
@@ -4435,7 +4477,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PACK_CONT_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU PACK CONT 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU PACK CONT 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4479,7 +4521,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FMGEC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FMGEC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FMGEC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4490,7 +4532,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FM_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FM 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FM 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4501,7 +4543,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCU_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FCU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FCU 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4512,7 +4554,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCDC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FCDC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FCDC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4523,7 +4565,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FLAPS_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FLAPS 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FLAPS 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4534,7 +4576,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SLATS_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU SLATS 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU SLATS 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4556,7 +4598,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_ACP_AMU_1_3_5, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU ACP AMU 1 3 5 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU ACP AMU 1 3 5 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4567,7 +4609,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FWC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FWC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FWC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4578,7 +4620,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SDAC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU SDAC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU SDAC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4589,7 +4631,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_DMC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU DMC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU DMC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4600,7 +4642,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_DMC_3, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU DMC 3 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU DMC 3 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4611,7 +4653,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCMC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU FCMC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU FCMC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4622,7 +4664,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_LGCIU_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU LGCIU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU LGCIU 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4633,7 +4675,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PSCU_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU PSCU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU PSCU 1 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4644,7 +4686,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PHC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU PHC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU PHC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4655,7 +4697,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_WHC_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU WHC 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU WHC 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4666,7 +4708,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PHC_3, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU PHC 3 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU PHC 3 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4677,7 +4719,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_ATSU, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU ATSU RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU ATSU RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4688,7 +4730,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_EIVMU_1, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>261VU EIVMU 1 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>261VU EIVMU 1 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4699,7 +4741,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PACK_CONT_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU PACK CONT 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU PACK CONT 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4743,7 +4785,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_ZONE_CONT, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU ZONE CONT RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU ZONE CONT RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4765,7 +4807,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FMGEC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FMGEC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FMGEC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4776,7 +4818,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FM_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FM 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FM 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4787,7 +4829,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCU_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FCU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FCU 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4798,7 +4840,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCDC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FCDC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FCDC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4809,7 +4851,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FLAPS_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FLAPS 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FLAPS 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4820,7 +4862,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SLATS_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU SLATS 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU SLATS 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4842,7 +4884,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_ACP_AMU_2_4, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU ACP AMU 2 4 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU ACP AMU 2 4 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4853,7 +4895,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FWC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FWC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FWC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4864,7 +4906,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_SDAC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU SDAC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU SDAC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4875,7 +4917,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_DMC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU DMC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU DMC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4886,7 +4928,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_FCMC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU FCMC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU FCMC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4897,7 +4939,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_LGCIU_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU LGCIU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU LGCIU 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4908,7 +4950,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PSCU_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU PSCU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU PSCU 2 RESET - PULL / PUSH</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4919,7 +4961,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_PHC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU PHC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU PHC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4930,7 +4972,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_WHC_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU WHC 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU WHC 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -4941,7 +4983,7 @@
                         <DOWN_CODE>(L:A32NX_A339_RESET_EIVMU_2, Bool)</DOWN_CODE>
                         <NO_SEQ1 />
                         <NO_SEQ2 />
-                        <TOOLTIPID>262VU EIVMU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
+                        <TOOLTIPID>262VU EIVMU 2 RESET - PULL / PUSH (INOP - switch only)</TOOLTIPID>
                     </UseTemplate>
                     </Component>
 

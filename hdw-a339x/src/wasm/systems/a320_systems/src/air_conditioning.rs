@@ -102,6 +102,7 @@ impl A320AirConditioning {
         );
 
         self.a320_pressurization_system.ram_assist = self.a320_air_conditioning_system.ram.assist;
+        self.a320_pressurization_system.door_lockout = self.a320_air_conditioning_system.door_lockout;
         // This is here due to the ADIRS updating at a different rate than the pressurization system
         self.update_pressurization_ambient_conditions(context, adirs);
 
@@ -268,6 +269,10 @@ pub struct A320AirConditioningSystem {
     door_open: bool,
     ram: c06::RamAir,
     other_door_open: bool,
+    door_inhibit_id: VariableIdentifier,
+    door_inhibit: bool,
+    door_lockout_id: VariableIdentifier,
+    door_lockout: bool,
     doors: [VariableIdentifier; 3],
     trim_feedback: [VariableIdentifier; 2],
     acs_interface: [AirConditioningSystemInterfaceUnit; 2],
@@ -291,6 +296,10 @@ impl A320AirConditioningSystem {
             door_open: false,
             ram: c06::RamAir::new(context),
             other_door_open: false,
+            door_inhibit_id: context.get_identifier("A339_DOOR_PRESS_INHIBIT".to_owned()),
+            door_inhibit: false,
+            door_lockout_id: context.get_identifier("A339_DOOR_GROUND_LOCKOUT".to_owned()),
+            door_lockout: false,
             doors: [1, 3, 4]
                 .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
             trim_feedback: [1, 2]
@@ -393,12 +402,14 @@ impl A320AirConditioningSystem {
         );
 
         let ditch = pressurization_overhead.ditching_is_on();
-        let door_lockout = context.is_on_ground()
-            && (self.door_open || self.other_door_open)
+        // CEB DSC-52-10-80. Keep the native openings as independent vetoes.
+        // An airborne sensor failure must not depressurise the cabin.
+        self.door_lockout = context.is_on_ground()
+            && (self.door_open || self.other_door_open || self.door_inhibit)
             && (1..=2).any(|n| pneumatic.engine_state(n) == EngineState::On);
         let enabled = [0, 1].map(|i| {
             self.air_conditioning_overhead.pack_pbs[i].is_on()
-                && !door_lockout
+                && !self.door_lockout
                 && !ditch
                 && !engine_fire_push_buttons.is_released(i + 1)
         });
@@ -593,12 +604,14 @@ impl VcmShared for A320AirConditioningSystem {}
 
 impl SimulationElement for A320AirConditioningSystem {
     fn read(&mut self, reader: &mut SimulatorReader) {
+        self.door_inhibit = reader.read(&self.door_inhibit_id);
         self.other_door_open = self.doors.iter().any(|id| {
             let value: f64 = reader.read(id);
             value > 0.
         });
     }
     fn write(&self, writer: &mut SimulatorWriter) {
+        writer.write(&self.door_lockout_id, self.door_lockout);
         for i in 0..2 {
             writer.write(
                 &self.trim_feedback[i],
@@ -1185,6 +1198,7 @@ struct A320PressurizationSystem {
     reset_ids: [VariableIdentifier; 2],
     reset_held: [bool; 2],
     ram_assist: bool,
+    door_lockout: bool,
     is_excessive_residual_pressure_id: VariableIdentifier,
 
     cpc: [CabinPressureController<A320PressurizationConstants>; 2],
@@ -1232,6 +1246,7 @@ impl A320PressurizationSystem {
             ]
             .map(|v| context.get_identifier(v.to_owned())),
             ram_assist: false,
+            door_lockout: false,
             is_excessive_residual_pressure_id: context
                 .get_identifier("PRESS_EXCESS_RESIDUAL_PR".to_owned()),
 
@@ -1407,9 +1422,8 @@ impl A320PressurizationSystem {
             }
             // Once the post-landing timer expires the GND command has
             // priority over the airborne cabin-altitude protection.
-            let drive = if self.schedule.phase == Phase::Ground
+            let drive = if (self.door_lockout || (self.schedule.phase == Phase::Ground && !cond.ram))
                 && !cond.ditch
-                && !cond.ram
                 && !cond.dual_failure
                 && !cond.manual_motor(i)
             {
