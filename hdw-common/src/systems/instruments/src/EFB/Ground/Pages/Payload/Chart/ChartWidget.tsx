@@ -16,6 +16,7 @@ interface ChartWidgetProps {
   height: number;
   envelope: AirframePerformanceEnvelope;
   limits: PayloadChartLimits;
+  alignWeightLabels?: boolean;
   gw: number;
   cg: number;
   mldw: number;
@@ -29,6 +30,7 @@ export const ChartWidget: React.FC<ChartWidgetProps> = ({
   height,
   envelope,
   limits,
+  alignWeightLabels = false,
   gw,
   cg,
   mldw,
@@ -72,6 +74,10 @@ export const ChartWidget: React.FC<ChartWidgetProps> = ({
     return [base, primary, secondary, alt];
   };
 
+  // Use the plotted mass scale for the labels, including the grid interval below minimum weight.
+  const weightToY = (weight: number) =>
+    ((limits.weight.max - weight) * height) / (limits.weight.lines * limits.weight.scale);
+
   const draw = () => {
     if (!ctx) return;
 
@@ -85,7 +91,6 @@ export const ChartWidget: React.FC<ChartWidgetProps> = ({
     const xStep = width / limits.cg.lines;
     const shiftX = width / 18;
 
-    const weightToY = (weight: number) => ((limits.weight.max - weight) * yStep) / limits.weight.scale;
     const cgToX = (cg: number) => (cg - limits.cg.min) * xStep;
     const cgWeightToXY = (cg: number, weight: number): [number, number] => {
       const xStart = cgToX(cg);
@@ -286,8 +291,11 @@ export const ChartWidget: React.FC<ChartWidgetProps> = ({
     setCgRows(cg);
     const wg: Object[] = [];
     for (let i = 0; i < limits.weight.values.length; i++) {
+      const offset = alignWeightLabels
+        ? weightToY(limits.weight.values[i] * 1000)
+        : height * i * CanvasConst.weightAxis.ySpacing;
       const newRow = {
-        transform: `translateX(${CanvasConst.weightAxis.x * width}px) translateY(${height * (CanvasConst.weightAxis.yOffset + i * CanvasConst.weightAxis.ySpacing)}px)`,
+        transform: `translateX(${CanvasConst.weightAxis.x * width}px) translateY(${height * CanvasConst.weightAxis.yOffset + offset}px)`,
       };
       wg.push(newRow);
     }
