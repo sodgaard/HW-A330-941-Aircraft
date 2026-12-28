@@ -1832,7 +1832,7 @@
                     <Node_ID>KNOB_OVHD_AIRCOND_XBLEED</Node_ID>
                     <PART_ID>KNOB_OVHD_AIRCOND_XBLEED</PART_ID>
                     <ANIM_NAME>KNOB_OVHD_AIRCOND_XBLEED</ANIM_NAME>
-                    <ANIM_CODE>50</ANIM_CODE>
+                    <ANIM_CODE>(L:A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position, Number) 50 *</ANIM_CODE>
                     <ANIMTIP_0>Set cross bleed to SHUT</ANIMTIP_0>
                     <ANIMTIP_1>Set cross bleed to AUTO</ANIMTIP_1>
                     <ANIMTIP_2>Set cross bleed to OPEN</ANIMTIP_2>
@@ -1845,7 +1845,7 @@
                     <Node_ID>KNOB_OVHD_AIRCOND_PACKFLOW</Node_ID>
                     <PART_ID>KNOB_OVHD_AIRCOND_PACKFLOW</PART_ID>
                     <ANIM_NAME>KNOB_OVHD_AIRCOND_PACKFLOW</ANIM_NAME>
-                    <ANIM_CODE>50</ANIM_CODE>
+                    <ANIM_CODE>(L:A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position, Number) 50 *</ANIM_CODE>
                     <ANIMTIP_0>Set pack flow to LO</ANIMTIP_0>
                     <ANIMTIP_1>Set pack flow to AUTO</ANIMTIP_1>
                     <ANIMTIP_2>Set pack flow to HIGH</ANIMTIP_2>
@@ -3458,7 +3458,7 @@
                     <UseTemplate Name="ASOBO_GT_Switch_Code">
                         <NODE_ID>LOCK_OVHD_HYD_G_ON</NODE_ID>
                         <ANIM_NAME>LOCK_OVHD_HYD_G_ON</ANIM_NAME>
-                        <ANIM_CODE>(L:A32NX_A339_HYD_G_GUARD, Bool) 68 *</ANIM_CODE>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_G_GUARD, Bool) 100 *</ANIM_CODE>
                         <ANIM_LAG>400</ANIM_LAG>
                         <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_G_GUARD, Bool) ! (&gt;L:A32NX_A339_HYD_G_GUARD, Bool)</LEFT_SINGLE_CODE>
                         <TOOLTIPID>GREEN ELEC PUMP ON GUARD</TOOLTIPID>
@@ -3482,6 +3482,8 @@
                                 (E:SIMULATION TIME, seconds) (&gt;L:A32NX_A339_HYD_G_CLICK_TIME, seconds)
                                 1 (&gt;L:A32NX_A339_HYD_G_CLICK, Bool)
                                 1 (&gt;L:A32NX_A339_HYD_G_PRESS, Bool)
+                            } els{
+                                1 (&gt;L:A32NX_A339_HYD_G_GUARD, Bool)
                             }
                         </LEFT_SINGLE_CODE>
                         <MOMENTARY/>
@@ -3496,7 +3498,7 @@
                     <UseTemplate Name="ASOBO_GT_Switch_Code">
                         <NODE_ID>LOCK_OVHD_HYD_B_ON</NODE_ID>
                         <ANIM_NAME>LOCK_OVHD_HYD_B_ON</ANIM_NAME>
-                        <ANIM_CODE>(L:A32NX_A339_HYD_B_GUARD, Bool) 68 *</ANIM_CODE>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_B_GUARD, Bool) 100 *</ANIM_CODE>
                         <ANIM_LAG>400</ANIM_LAG>
                         <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_B_GUARD, Bool) ! (&gt;L:A32NX_A339_HYD_B_GUARD, Bool)</LEFT_SINGLE_CODE>
                         <TOOLTIPID>BLUE ELEC PUMP ON GUARD</TOOLTIPID>
@@ -3520,6 +3522,8 @@
                                 (E:SIMULATION TIME, seconds) (&gt;L:A32NX_A339_HYD_B_CLICK_TIME, seconds)
                                 1 (&gt;L:A32NX_A339_HYD_B_CLICK, Bool)
                                 1 (&gt;L:A32NX_A339_HYD_B_PRESS, Bool)
+                            } els{
+                                1 (&gt;L:A32NX_A339_HYD_B_GUARD, Bool)
                             }
                         </LEFT_SINGLE_CODE>
                         <MOMENTARY/>
@@ -3534,7 +3538,7 @@
                     <UseTemplate Name="ASOBO_GT_Switch_Code">
                         <NODE_ID>LOCK_OVHD_HYD_ELECPUMPY</NODE_ID>
                         <ANIM_NAME>LOCK_OVHD_HYD_ELECPUMPY</ANIM_NAME>
-                        <ANIM_CODE>(L:A32NX_A339_HYD_Y_GUARD, Bool) 68 *</ANIM_CODE>
+                        <ANIM_CODE>(L:A32NX_A339_HYD_Y_GUARD, Bool) 100 *</ANIM_CODE>
                         <ANIM_LAG>400</ANIM_LAG>
                         <LEFT_SINGLE_CODE>(L:A32NX_A339_HYD_Y_GUARD, Bool) ! (&gt;L:A32NX_A339_HYD_Y_GUARD, Bool)</LEFT_SINGLE_CODE>
                         <TOOLTIPID>YELLOW ELEC PUMP ON GUARD</TOOLTIPID>
@@ -3558,6 +3562,8 @@
                                 (E:SIMULATION TIME, seconds) (&gt;L:A32NX_A339_HYD_Y_CLICK_TIME, seconds)
                                 1 (&gt;L:A32NX_A339_HYD_Y_CLICK, Bool)
                                 1 (&gt;L:A32NX_A339_HYD_Y_PRESS, Bool)
+                            } els{
+                                1 (&gt;L:A32NX_A339_HYD_Y_GUARD, Bool)
                             }
                         </LEFT_SINGLE_CODE>
                         <MOMENTARY/>

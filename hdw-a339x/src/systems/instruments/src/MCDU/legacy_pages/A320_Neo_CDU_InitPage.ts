@@ -48,6 +48,12 @@ export class CDUInitPage {
     // CEB DSC-22_20-50-10-28. This is a plan entry, independent of passenger loading.
     const packPax = plan.performanceData.paxNumber?.get();
     mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
+      if (value === '') {
+        if (packPax != null) {
+          mcdu.setScratchpadText(String(packPax));
+        }
+        return;
+      }
       if (value !== Keypad.clrValue && !/^\d{1,3}$/.test(value)) {
         mcdu.setScratchpadMessage(/^\d+$/.test(value) ? NXSystemMessages.entryOutOfRange : NXSystemMessages.formatError);
         scratchpadCallback();

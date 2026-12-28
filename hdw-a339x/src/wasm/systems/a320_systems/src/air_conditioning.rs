@@ -219,18 +219,17 @@ impl A320Cabin {
     }
 
     fn update_number_of_passengers(&mut self, number_of_passengers: &impl NumberOfPassengers) {
-        self.number_of_passengers[1] =
-            (number_of_passengers.number_of_passengers(A320Pax::A.into())
-                + number_of_passengers.number_of_passengers(A320Pax::B.into())
-                + number_of_passengers.number_of_passengers(A320Pax::C.into())
-                + number_of_passengers.number_of_passengers(A320Pax::D.into())
-                + number_of_passengers.number_of_passengers(A320Pax::E.into())) as u8;
-        self.number_of_passengers[2] =
-            (number_of_passengers.number_of_passengers(A320Pax::F.into())
-                + number_of_passengers.number_of_passengers(A320Pax::G.into())
-                + number_of_passengers.number_of_passengers(A320Pax::H.into())
-                + number_of_passengers.number_of_passengers(A320Pax::I.into())
-                + number_of_passengers.number_of_passengers(A320Pax::J.into())) as u8;
+        use A320Pax::*;
+        // Stations report signed bytes. Widen each reading before adding a full cabin.
+        let zone = |stations: [A320Pax; 5]| {
+            stations
+                .into_iter()
+                .map(|id| number_of_passengers.number_of_passengers(id.into()).max(0) as u16)
+                .sum::<u16>()
+                .min(u8::MAX as u16) as u8
+        };
+        self.number_of_passengers[1] = zone([A, B, C, D, E]);
+        self.number_of_passengers[2] = zone([F, G, H, I, J]);
     }
 }
 
@@ -270,6 +269,7 @@ pub struct A320AirConditioningSystem {
     ram: c06::RamAir,
     other_door_open: bool,
     pack_pax_id: VariableIdentifier,
+    effective_pax_id: VariableIdentifier,
     pack_pax_valid_id: VariableIdentifier,
     pack_pax: Option<usize>,
     door_inhibit_id: VariableIdentifier,
@@ -300,6 +300,7 @@ impl A320AirConditioningSystem {
             ram: c06::RamAir::new(context),
             other_door_open: false,
             pack_pax_id: context.get_identifier("A339_PACK_PAX_NBR".to_owned()),
+            effective_pax_id: context.get_identifier("A339_PACK_PAX_EFFECTIVE".to_owned()),
             pack_pax_valid_id: context.get_identifier("A339_PACK_PAX_VALID".to_owned()),
             pack_pax: None,
             door_inhibit_id: context.get_identifier("A339_DOOR_PRESS_INHIBIT".to_owned()),
@@ -623,6 +624,7 @@ impl SimulationElement for A320AirConditioningSystem {
     }
     fn write(&self, writer: &mut SimulatorWriter) {
         writer.write(&self.door_lockout_id, self.door_lockout);
+        writer.write(&self.effective_pax_id, self.pack_pax.unwrap_or(self.passengers) as f64);
         for i in 0..2 {
             writer.write(
                 &self.trim_feedback[i],
@@ -799,12 +801,13 @@ impl<const ZONES: usize> AirConditioningOverheadShared
 impl<const ZONES: usize> SimulationElement for A320AirConditioningSystemOverhead<ZONES> {
     fn read(&mut self, reader: &mut SimulatorReader) {
         let selector_position: f64 = reader.read(&self.flow_selector_id);
-        self.flow_selector = match selector_position as u8 {
-            0 => OverheadFlowSelector::Lo,
-            1 => OverheadFlowSelector::Norm,
-            2 => OverheadFlowSelector::Hi,
-            _ => panic!("Overhead flow selector position not recognized."),
-        }
+        // Preserve the last detent while the simulator reports an intermediate position.
+        self.flow_selector = match selector_position {
+            0. => OverheadFlowSelector::Lo,
+            1. => OverheadFlowSelector::Norm,
+            2. => OverheadFlowSelector::Hi,
+            _ => self.flow_selector,
+        };
     }
 
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
