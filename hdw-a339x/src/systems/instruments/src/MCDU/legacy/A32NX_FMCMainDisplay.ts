@@ -641,6 +641,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (this.fmsUpdateThrottler.canUpdate(deltaTime) !== -1) {
       this.checkSpeedLimit();
       this.navigation.update(deltaTime);
+      // The active plan alone drives pack AUTO. A cleared field restores the cabin headcount.
+      const pax = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData.paxNumber?.get() : null;
+      SimVar.SetSimVarValue('L:A32NX_A339_PACK_PAX_NBR', 'number', pax ?? 0);
+      SimVar.SetSimVarValue('L:A32NX_A339_PACK_PAX_VALID', 'bool', pax != null);
       this.getGW();
       this.checkGWParams();
       this.toSpeedsChecks();

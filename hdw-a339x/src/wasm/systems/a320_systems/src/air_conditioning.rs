@@ -269,6 +269,9 @@ pub struct A320AirConditioningSystem {
     door_open: bool,
     ram: c06::RamAir,
     other_door_open: bool,
+    pack_pax_id: VariableIdentifier,
+    pack_pax_valid_id: VariableIdentifier,
+    pack_pax: Option<usize>,
     door_inhibit_id: VariableIdentifier,
     door_inhibit: bool,
     door_lockout_id: VariableIdentifier,
@@ -296,6 +299,9 @@ impl A320AirConditioningSystem {
             door_open: false,
             ram: c06::RamAir::new(context),
             other_door_open: false,
+            pack_pax_id: context.get_identifier("A339_PACK_PAX_NBR".to_owned()),
+            pack_pax_valid_id: context.get_identifier("A339_PACK_PAX_VALID".to_owned()),
+            pack_pax: None,
             door_inhibit_id: context.get_identifier("A339_DOOR_PRESS_INHIBIT".to_owned()),
             door_inhibit: false,
             door_lockout_id: context.get_identifier("A339_DOOR_GROUND_LOCKOUT".to_owned()),
@@ -427,7 +433,8 @@ impl A320AirConditioningSystem {
             context,
             pneumatic,
             self.air_conditioning_overhead.flow_selector,
-            self.passengers,
+            // DSC-21-10-30. Do not change cabin heat load or aircraft mass.
+            self.pack_pax.unwrap_or(self.passengers),
             normal,
             enabled,
             powered,
@@ -604,6 +611,10 @@ impl VcmShared for A320AirConditioningSystem {}
 
 impl SimulationElement for A320AirConditioningSystem {
     fn read(&mut self, reader: &mut SimulatorReader) {
+        let pax: f64 = reader.read(&self.pack_pax_id);
+        let valid: bool = reader.read(&self.pack_pax_valid_id);
+        self.pack_pax = (valid && (0.0..=999.0).contains(&pax) && pax.fract() == 0.)
+            .then_some(pax as usize);
         self.door_inhibit = reader.read(&self.door_inhibit_id);
         self.other_door_open = self.doors.iter().any(|id| {
             let value: f64 = reader.read(id);

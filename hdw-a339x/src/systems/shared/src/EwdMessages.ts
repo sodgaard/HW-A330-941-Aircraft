@@ -626,6 +626,8 @@ const EwdMessages = new Map<string, { group?: string; text: string }>([
   ['000027501', { text: '\x1b<3mICE NOT DET' }],
   ['000017001', { text: '\x1b<3mAPU AVAIL' }],
   ['000018001', { text: '\x1b<3mAPU BLEED' }],
+  ['000099201', { text: '\x1b<3mPACK FLOW LO' }],
+  ['000099202', { text: '\x1b<3mPACK FLOW HI' }],
   ['000099101', { text: '\x1b<3mEMER GEN' }],
   ['000019001', { text: '\x1b<3mELEC EXT PWR' }],
   ['000019002', { text: '\x1b<4mELEC EXT PWR' }],

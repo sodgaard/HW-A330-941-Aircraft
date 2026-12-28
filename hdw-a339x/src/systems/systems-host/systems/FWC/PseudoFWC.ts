@@ -751,6 +751,7 @@ export class PseudoFWC {
 
   private readonly idg2DisconnectedWarning = Subject.create(false);
 
+  private readonly packFlowSelector = Subject.create(1);
   private readonly extPwrConnected = Subject.create(false);
 
   /* 27 - FLIGHT CONTROLS */
@@ -2068,6 +2069,7 @@ export class PseudoFWC {
     this.radioHeight1.setFromSimVar('L:A32NX_RA_1_RADIO_ALTITUDE');
     this.radioHeight2.setFromSimVar('L:A32NX_RA_2_RADIO_ALTITUDE');
 
+    this.packFlowSelector.set(SimVar.GetSimVarValue('L:A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position', 'number'));
     this.extPwrConnected.set(
       !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:1', 'bool') ||
       !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:2', 'bool'),
@@ -6960,6 +6962,15 @@ export class PseudoFWC {
       ),
       whichCodeToReturn: () => [0],
       codesToReturn: ['000018001'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
+    },
+    '0000992': {
+      // CEB DSC-21-10-50. The memo follows the selector even when the APU overrides demand.
+      flightPhaseInhib: [],
+      simVarIsActive: this.packFlowSelector.map((pos) => pos === 0 || pos === 2),
+      whichCodeToReturn: () => [this.packFlowSelector.get() === 2 ? 1 : 0],
+      codesToReturn: ['000099201', '000099202'],
       memoInhibit: () => false,
       side: 'RIGHT',
     },

@@ -67,6 +67,7 @@ export class A320FlightPlanPerformanceData implements FlightPlanPerformanceData 
       cloned.defaultGroundTemperature.set(this.defaultGroundTemperature.get());
     }
     cloned.costIndex.set(this.costIndex.get());
+    cloned.paxNumber.set(this.paxNumber.get());
     cloned.pilotTropopause.set(this.pilotTropopause.get());
     cloned.defaultTropopause.set(this.defaultTropopause.get());
 
@@ -145,6 +146,7 @@ export class A320FlightPlanPerformanceData implements FlightPlanPerformanceData 
     other.pipe('cruiseTemperaturePilotEntry', this.cruiseTemperaturePilotEntry, other.cruiseTemperaturePilotEntry);
     other.pipe('pilotTropopause', this.pilotTropopause, other.pilotTropopause);
     other.pipe('costIndex', this.costIndex, other.costIndex);
+    other.pipe('paxNumber', this.paxNumber, other.paxNumber);
     other.pipe('pilotRouteReserveFuel', this.pilotRouteReserveFuel, other.pilotRouteReserveFuel);
     other.pipe(
       'pilotRouteReserveFuelPercentage',
@@ -218,6 +220,7 @@ export class A320FlightPlanPerformanceData implements FlightPlanPerformanceData 
    * Cost index; Unit: No unit; Null if not set.
    */
   readonly costIndex = Subject.create<number | null>(null);
+  readonly paxNumber = Subject.create<number | null>(null);
 
   /**
    * Tropopause altitude entered by the pilot; Unit: Feet; Null if not set.
@@ -873,6 +876,7 @@ export class A320FlightPlanPerformanceData implements FlightPlanPerformanceData 
       defaultGroundTemperature: this.defaultGroundTemperature.get(),
       pilotGroundTemperature: this.pilotGroundTemperature.get(),
       costIndex: this.costIndex.get(),
+      paxNumber: this.paxNumber.get(),
       pilotTropopause: this.pilotTropopause.get(),
       defaultTropopause: this.defaultTropopause.get(),
       v1: this.v1.get(),
