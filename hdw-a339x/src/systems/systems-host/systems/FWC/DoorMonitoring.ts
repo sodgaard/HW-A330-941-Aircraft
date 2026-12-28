@@ -105,6 +105,29 @@ export class DoorMonitoring {
 const read = (key: string) => SimVar.GetSimVarValue('L:A32NX_A339_' + key, 'number');
 const point = (index: number) => SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:' + index, 'percent') > 0;
 
+// CEB DSC-52. Service requests are 1 FWD, 2 AFT, 4 BULK.
+// A native loader cycle takes over both powered doors, never the manual one.
+export class CargoService {
+  private selected = 0;
+  private previous = 0;
+
+  update(button: number, parked: boolean, paired: boolean) {
+    if (!parked) this.selected = 0;
+    if (paired) this.selected &= 4;
+    if (parked && !this.previous && (button === 4 || (!paired && (button === 1 || button === 2)))) {
+      this.selected ^= button;
+    }
+    this.previous = button;
+    return this.selected;
+  }
+}
+
+// Opening releases the mechanical lock before actuator travel. On closing,
+// keep the door unsafe until the hydraulic simulation confirms downlock.
+export function cargoUnlocked(request: boolean, position: number, locked: boolean) {
+  return request || !locked || position > 0.01;
+}
+
 export class DoorSystem {
   private readonly monitor = new DoorMonitoring();
   private readonly previous = new Map<string, number>();
@@ -116,13 +139,31 @@ export class DoorSystem {
     SimVar.SetSimVarValue('L:A32NX_A339_' + key, 'number', n);
   }
 
+  private readonly cargo = new CargoService();
+
   update(dt: number, engine: boolean) {
-    // Preserve all five native openings. The one cargo animation drives all
-    // three indications. Separate door and sensor inputs remain available.
+    const ground = !!SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
+    const parked = ground && !engine && !SimVar.GetSimVarValue('PUSHBACK ATTACHED', 'bool')
+      && Math.abs(SimVar.GetSimVarValue('GROUND VELOCITY', 'knots')) < 0.1
+      && !!(SimVar.GetSimVarValue('L:A32NX_PARK_BRAKE_LEVER_POS', 'bool')
+        || SimVar.GetSimVarValue('L:A32NX_GND_EQP_IS_VISIBLE', 'bool'));
+    const paired = point(4);
+    const button = read('CARGO_SERVICE_BUTTON');
+    const selected = this.cargo.update(button, parked, paired);
+    if (button) SimVar.SetSimVarValue('L:A32NX_A339_CARGO_SERVICE_BUTTON', 'number', 0);
+    this.publish('CARGO_SERVICE_AVAILABLE', parked);
+    this.publish('CARGO_SERVICE_SELECTED', selected);
+    this.publish('CARGO_FWD_REQUEST', !!(selected & 1));
+    this.publish('CARGO_AFT_REQUEST', !!(selected & 2));
+    const unsafe = (side: string, bit: number) => cargoUnlocked(
+      paired || !!(selected & bit) || !!read(side + '_DOOR_OPEN'),
+      SimVar.GetSimVarValue('L:A32NX_' + side + '_DOOR_CARGO_POSITION', 'number'),
+      !!SimVar.GetSimVarValue('L:A32NX_' + side + '_DOOR_CARGO_LOCKED', 'bool'),
+    );
     const unlocked = read('DOOR_UNLOCKED_MASK')
       | (point(0) ? 4 : 0) | (point(1) ? 2 : 0) | (point(2) ? 64 : 0) | (point(3) ? 8 : 0)
-      | (point(4) ? 0x700 : 0)
-      | (read('FWD_DOOR_OPEN') ? 256 : 0) | (read('BULK_DOOR_OPEN') ? 1024 : 0);
+      | (unsafe('FWD', 1) ? 256 : 0) | (unsafe('AFT', 2) ? 512 : 0)
+      | ((selected & 4) || read('BULK_DOOR_OPEN') ? 1024 : 0);
     // Provisional substitutes for the flight/ground and battery/ASPSU feeds.
     const feeds = (SimVar.GetSimVarValue('L:A32NX_ELEC_DC_1_BUS_IS_POWERED', 'bool') ? 1 : 0)
       | (SimVar.GetSimVarValue('L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED', 'bool') ? 2 : 0);
@@ -130,7 +171,7 @@ export class DoorSystem {
     // Consume a latched click so short inputs survive the FWC update interval.
     if (press) SimVar.SetSimVarValue('L:A32NX_A339_DOOR_SW_PRESS', 'bool', 0);
     const state = this.monitor.update(dt, {
-      ground: !!SimVar.GetSimVarValue('SIM ON GROUND', 'bool'),
+      ground,
       engine,
       feeds,
       resets: (read('RESET_PSCU_1') ? 1 : 0) | (read('RESET_PSCU_2') ? 2 : 0),

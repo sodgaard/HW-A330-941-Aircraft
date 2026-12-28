@@ -455,12 +455,19 @@ async fn systems(mut gauge: msfs::Gauge) -> Result<(), Box<dyn Error>> {
             Variable::aspect("OVHD_ELEC_ENG_GEN_2_PB_IS_ON"),
         );
 
-        // The model and gsx.cfg use one exit (5) for both cargo doors.
-        for request in ["FWD_DOOR_CARGO_OPEN_REQ", "AFT_DOOR_CARGO_OPEN_REQ"] {
-            builder.map(
+        // Exit 5 remains the paired GSX request. A single flyPad service request
+        // moves only that hydraulic door. The manual bulk door has no actuator.
+        for (request, service) in [
+            ("FWD_DOOR_CARGO_OPEN_REQ", "A339_CARGO_FWD_REQUEST"),
+            ("AFT_DOOR_CARGO_OPEN_REQ", "A339_CARGO_AFT_REQUEST"),
+        ] {
+            builder.map_many(
                 ExecuteOn::PreTick,
-                Variable::aircraft("INTERACTIVE POINT OPEN", "Percent", 4),
-                |value| if value > 0. { 1. } else { 0. },
+                vec![
+                    Variable::aircraft("INTERACTIVE POINT OPEN", "Percent", 4),
+                    Variable::named(service),
+                ],
+                |values| if values[0] > 0. || values[1] > 0. { 1. } else { 0. },
                 Variable::aspect(request),
             );
         }

@@ -601,7 +601,7 @@ FcdcBus Fcdc::getBusOutputs() {
   output.efcsStatus3.setBit(23, bitFromValueOr(busInputs.sec1.discrete_status_word_1, 15, false));
   output.efcsStatus3.setBit(24, bitFromValueOr(busInputs.sec1.discrete_status_word_1, 16, false));
   output.efcsStatus3.setBit(25, bitFromValueOr(busInputs.sec2.discrete_status_word_1, 15, false));
-  output.efcsStatus3.setBit(26, false);
+  output.efcsStatus3.setBit(26, bitFromValueOr(busInputs.sec2.discrete_status_word_1, 16, false));
   output.efcsStatus3.setBit(27, discreteInputs.sec1Off);
   output.efcsStatus3.setBit(28, discreteInputs.sec2Off);
   output.efcsStatus3.setBit(29, discreteInputs.sec3Off);
@@ -657,10 +657,12 @@ FcdcBus Fcdc::getBusOutputs() {
   output.efcsStatus5.setBit(14, bitFromValueOr(busInputs.sec1.discrete_status_word_1, 24, false));
   output.efcsStatus5.setBit(15, bitFromValueOr(busInputs.sec2.discrete_status_word_1, 24, false));
   output.efcsStatus5.setBit(16, bitFromValueOr(busInputs.sec3.discrete_status_word_1, 24, false));
-  output.efcsStatus5.setBit(17, false);
-  output.efcsStatus5.setBit(18, false);
-  output.efcsStatus5.setBit(19, false);
-  output.efcsStatus5.setBit(20, false);
+  // A339X internal extension for pair 6. Do not overlap the armed and
+  // speedbrake status bits in word 4.
+  output.efcsStatus5.setBit(17, isNo(busInputs.sec2.left_spoiler_2_position_deg));
+  output.efcsStatus5.setBit(18, isNo(busInputs.sec2.right_spoiler_2_position_deg));
+  output.efcsStatus5.setBit(19, valueOr(busInputs.sec2.left_spoiler_2_position_deg, 0) < -2.5);
+  output.efcsStatus5.setBit(20, valueOr(busInputs.sec2.right_spoiler_2_position_deg, 0) < -2.5);
   output.efcsStatus5.setBit(21, bitFromValueOr(busInputs.sec3.discrete_status_word_1, 11, false));
   output.efcsStatus5.setBit(22, spoiler2Fault);
   output.efcsStatus5.setBit(23, spoiler3Fault);
