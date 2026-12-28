@@ -772,6 +772,7 @@ export const A339Payload: React.FC<PayloadProps> = ({
           </div>
           <div className="col-1 border border-theme-accent">
             <ChartWidget
+              alignWeightLabels
               width={525}
               height={511}
               envelope={airframeInfo.designLimits.performanceEnvelope}
