@@ -1129,9 +1129,10 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       simData.apuTrim->set(fromTrim);
       inner.apuUsedKg += trimBurn + frontBurn;
       simData.apuUsed->set(inner.apuUsedKg);
+      // Persist engine burn even when every transfer valve is closed and the APU is off.
+      simData.fuelLeftPre->set(fuelLeft);
+      simData.fuelRightPre->set(fuelRight);
       if (flow.moved()!=0 || wing.moved() || trimBurn>0. || frontBurn>0.) {
-        simData.fuelLeftPre->set(fuelLeft);
-        simData.fuelRightPre->set(fuelRight);
         const double center = fuelCenterPre + flow.center / kg;
         const double trim = std::max(0.,fuelTrimPre - (flow.moved() + trimBurn) / kg);
         simData.fuelAuxLeftPre->set(fuelAuxLeftPre);
