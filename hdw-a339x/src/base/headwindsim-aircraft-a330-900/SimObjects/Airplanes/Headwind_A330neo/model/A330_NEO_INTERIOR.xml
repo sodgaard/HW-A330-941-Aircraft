@@ -2260,6 +2260,18 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_P95_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_L94_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_DL93_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -2340,13 +2352,47 @@
                     <DISABLE_SEQ2>True</DISABLE_SEQ2>
                     <TOOLTIPID>%((L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool))%{if}Enable cabin connectivity%{else}Disable cabin connectivity%{end}</TOOLTIPID>
                 </UseTemplate>
-                <UseTemplate Name="ASOBO_GT_Update">
-                    <FREQUENCY>5</FREQUENCY>
-                    <UPDATE_CODE>
+                <!-- 272VU, single PAX SYS option. DSC-25-20. Modeled availability only.
+                     AC 2 commercial feed and excess cabin altitude as a decompression fallback are provisional. -->
+                <Component ID="A339_272VU">
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_PAX_SYS</NODE_ID>
+                        <PART_ID>PUSH_OVHD_PAX_SYS</PART_ID>
+                        <LEFT_SINGLE_CODE>(L:A32NX_A339_PAX_SYS_OFF, Bool) ! (&gt;L:A32NX_A339_PAX_SYS_OFF, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_PAX_SYS_OFF, Bool) !</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>Passenger systems AUTO or OFF</TOOLTIPID>
+                    </UseTemplate>
+                    <Update Frequency="5">
                         (L:A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and
-                        (L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool) ! and (&gt;L:A32NX_CABIN_CONNECTIVITY_ENABLED, Bool)
-                    </UPDATE_CODE>
-                </UseTemplate>
+                        (L:A32NX_A339_PAX_SYS_OFF, Bool) ! and (&gt;L:A32NX_A339_PAX_SYS_POWERED, Bool)
+                        (L:A32NX_A339_PAX_SYS_POWERED, Bool) (&gt;L:A32NX_A339_PAX_IFE_AVAILABLE, Bool)
+                        (L:A32NX_A339_PAX_SYS_POWERED, Bool)
+                        (L:A32NX_A339_FAP_ISPSS_OFF, Bool) ! and
+                        (L:A32NX_A339_RAPID_DECOMPRESSION, Bool) ! and
+                        (L:A32NX_PRESS_EXCESS_CAB_ALT, Bool) ! and (&gt;L:A32NX_A339_ISPSS_POWERED, Bool)
+                        (L:A32NX_A339_ISPSS_POWERED, Bool) (&gt;L:A32NX_A339_PAX_SEAT_ACTUATORS_AVAILABLE, Bool)
+                        (L:A32NX_A339_ISPSS_POWERED, Bool)
+                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and
+                        (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0.1 &lt; and (&gt;L:A32NX_A339_PED_OUTLETS_AVAILABLE, Bool)
+                        (L:A32NX_FWC_FLIGHT_PHASE, Number) 3 ==
+                        (L:A32NX_FWC_FLIGHT_PHASE, Number) 4 == or
+                        (L:A32NX_FWC_FLIGHT_PHASE, Number) 8 == or
+                        (A:SIM ON GROUND, Bool) and (&gt;L:A32NX_A339_PAX_ROLL_INHIBIT, Bool)
+                        (L:A32NX_A339_PAX_SYS_POWERED, Bool)
+                        (L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool) ! and
+                        (L:A32NX_A339_PAX_ROLL_INHIBIT, Bool) ! and (&gt;L:A32NX_CABIN_CONNECTIVITY_ENABLED, Bool)
+                    </Update>
+                    <Component ID="A339_PAX_SYS_OFF" Node="OH_P95_LAMP_PAX_SYS_OFF">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_PAX_SYS_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                </Component>
                 <Component ID="A339_265VU_Off" Node="OH_C10_Off">
                     <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
                         <EMISSIVE_CODE>(L:A32NX_OVHD_PORTABLE_EQPT_WIRELESS_IS_OFF, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
@@ -2777,6 +2823,103 @@
             </Component>
 
             <!-- FLT CTL -->
+                    <!-- CEB DSC-28-20. Model switch demand separately from valve travel. DC feeds and 2 s stroke provisional. -->
+                    <Component ID="A339_INR_SPLIT_L">
+                        <Update Frequency="20">
+                            (E:SIMULATION TIME, seconds) (O:Last) - 0 max 0.25 min 0.5 * (&gt;O:Step)
+                            (E:SIMULATION TIME, seconds) (&gt;O:Last)
+                            (L:A32NX_A339_INR_SPLIT_L_PRESS, Bool) if{
+                                (L:A32NX_A339_INR_SPLIT_L_GUARD, Bool) if{ (L:A32NX_A339_INR_SPLIT_L_ON, Bool) ! (&gt;L:A32NX_A339_INR_SPLIT_L_ON, Bool) }
+                                0 (&gt;L:A32NX_A339_INR_SPLIT_L_PRESS, Bool)
+                            }
+                            (L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool) (L:A32NX_A339_INR_SPLIT_L_JAM, Bool) ! and if{
+                                (L:A32NX_A339_INR_SPLIT_L_POSITION, Number) (O:Step)
+                                (L:A32NX_A339_INR_SPLIT_L_ON, Bool) if{ + } els{ - } 0 max 1 min (&gt;L:A32NX_A339_INR_SPLIT_L_POSITION, Number)
+                            }
+                            (L:A32NX_A339_INR_SPLIT_L_POSITION, Number) 1 &gt;= (&gt;L:A32NX_A339_INR_SPLIT_L_SHUT, Bool)
+                        </Update>
+                    <Component ID="A339_LOCK_OVHD_INR_SPLIT_L" Node="LOCK_OVHD_INR_SPLIT_L">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_INR_SPLIT_L</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_INR_SPLIT_L</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_INR_SPLIT_L_GUARD, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_INR_SPLIT_L_GUARD, Bool) ! (&gt;L:A32NX_A339_INR_SPLIT_L_GUARD, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle L inner tank split guard</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_INR_SPLIT_L</NODE_ID>
+                        <PART_ID>PUSH_OVHD_INR_SPLIT_L</PART_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_INR_SPLIT_L_PRESS, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_INR_SPLIT_L_ON, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>L inner tank split valve (indications only)</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_L94_LAMP_INR_SPLIT_L_ON" Node="OH_L94_LAMP_INR_SPLIT_L_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_INR_SPLIT_L_ON, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L94_LAMP_INR_SPLIT_L_SHUT" Node="OH_L94_LAMP_INR_SPLIT_L_SHUT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_INR_SPLIT_L_SHUT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_1_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    </Component>
+                    <Component ID="A339_INR_SPLIT_R">
+                        <Update Frequency="20">
+                            (E:SIMULATION TIME, seconds) (O:Last) - 0 max 0.25 min 0.5 * (&gt;O:Step)
+                            (E:SIMULATION TIME, seconds) (&gt;O:Last)
+                            (L:A32NX_A339_INR_SPLIT_R_PRESS, Bool) if{
+                                (L:A32NX_A339_INR_SPLIT_R_GUARD, Bool) if{ (L:A32NX_A339_INR_SPLIT_R_ON, Bool) ! (&gt;L:A32NX_A339_INR_SPLIT_R_ON, Bool) }
+                                0 (&gt;L:A32NX_A339_INR_SPLIT_R_PRESS, Bool)
+                            }
+                            (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) (L:A32NX_A339_INR_SPLIT_R_JAM, Bool) ! and if{
+                                (L:A32NX_A339_INR_SPLIT_R_POSITION, Number) (O:Step)
+                                (L:A32NX_A339_INR_SPLIT_R_ON, Bool) if{ + } els{ - } 0 max 1 min (&gt;L:A32NX_A339_INR_SPLIT_R_POSITION, Number)
+                            }
+                            (L:A32NX_A339_INR_SPLIT_R_POSITION, Number) 1 &gt;= (&gt;L:A32NX_A339_INR_SPLIT_R_SHUT, Bool)
+                        </Update>
+                    <Component ID="A339_LOCK_OVHD_INR_SPLIT_R" Node="LOCK_OVHD_INR_SPLIT_R">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>LOCK_OVHD_INR_SPLIT_R</NODE_ID>
+                            <ANIM_NAME>LOCK_OVHD_INR_SPLIT_R</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_INR_SPLIT_R_GUARD, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_INR_SPLIT_R_GUARD, Bool) ! (&gt;L:A32NX_A339_INR_SPLIT_R_GUARD, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Toggle R inner tank split guard</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_INR_SPLIT_R</NODE_ID>
+                        <PART_ID>PUSH_OVHD_INR_SPLIT_R</PART_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_INR_SPLIT_R_PRESS, Bool)</LEFT_SINGLE_CODE>
+                        <DOWN_CODE>(L:A32NX_A339_INR_SPLIT_R_ON, Bool)</DOWN_CODE>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                        <TOOLTIPID>R inner tank split valve (indications only)</TOOLTIPID>
+                    </UseTemplate>
+                    <Component ID="A339_OH_L94_LAMP_INR_SPLIT_R_ON" Node="OH_L94_LAMP_INR_SPLIT_R_ON">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_INR_SPLIT_R_ON, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_L94_LAMP_INR_SPLIT_R_SHUT" Node="OH_L94_LAMP_INR_SPLIT_R_SHUT">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_INR_SPLIT_R_SHUT, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == or (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.1 } els{ 1 } *</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    </Component>
             <Component ID="Flight_Controls_Left">
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
