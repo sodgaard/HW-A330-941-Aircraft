@@ -2802,6 +2802,23 @@
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
+                <!-- CEB DSC-28-10-50. Restore only a crossfeed valve opened automatically. -->
+                <Component ID="A339_FUEL_EMER_XFEED">
+                    <Update Frequency="8">
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or !
+                        (L:A32NX_ELEC_CONTACTOR_2XE_IS_CLOSED, Bool) and if{
+                            (A:FUELSYSTEM VALVE SWITCH:3, Bool) ! if{
+                                1 (&gt;O:AutoCrossfeed)
+                                3 (&gt;K:FUELSYSTEM_VALVE_OPEN)
+                            }
+                        } els{
+                            (O:AutoCrossfeed) if{
+                                3 (&gt;K:FUELSYSTEM_VALVE_CLOSE)
+                                0 (&gt;O:AutoCrossfeed)
+                            }
+                        }
+                    </Update>
+                </Component>
                 <Component ID="A339_TRIM_INPUTS">
                     <Update Frequency="8">
                         (A:GEAR TOTAL PCT EXTENDED, Percent) 0.1 &lt;

@@ -11,10 +11,12 @@ export const FuelPage = () => {
   const [crossFeedPosition] = useSimVar('FUELSYSTEM VALVE OPEN:3', 'percent over 100', 500);
 
   const [tankLeftOuter] = useSimVar('FUEL TANK LEFT AUX QUANTITY', 'gallons', 500);
+  const [leftInnerLow] = useSimVar('L:A32NX_A339_L_INNER_LOW', 'number', 250);
   const [tankLeftInner] = useSimVar('FUEL TANK LEFT MAIN QUANTITY', 'gallons', 500);
   const [tankCenter] = useSimVar('FUEL TANK CENTER QUANTITY', 'gallons', 500);
   const [trimFlow] = useSimVar('L:A32NX_A339_TRIM_TO_CENTER_GPS', 'number', 250);
   const [tankTrim] = useSimVar('FUELSYSTEM TANK QUANTITY:6', 'gallons', 500);
+  const [rightInnerLow] = useSimVar('L:A32NX_A339_R_INNER_LOW', 'number', 250);
   const [tankRightInner] = useSimVar('FUEL TANK RIGHT MAIN QUANTITY', 'gallons', 500);
   const [tankRightOuter] = useSimVar('FUEL TANK RIGHT AUX QUANTITY', 'gallons', 500);
   const [leftOuterFlow] = useSimVar('L:A32NX_A339_L_OUTR_GPS', 'number', 250);
@@ -112,7 +114,7 @@ export const FuelPage = () => {
         <text className="TankQuantity" x={50} y={285} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankLeftOuter, useMetric, fuelWeightPerGallon)}
         </text>
-        <text className="TankQuantity" x={153} y={285} style={{ textAnchor: 'middle' }}>
+        <text className="TankQuantity" x={153} y={285} style={{ textAnchor: 'middle', fill: leftInnerLow ? '#ffb500' : undefined }}>
           {fuelInTanksForDisplay(tankLeftInner, useMetric, fuelWeightPerGallon)}
         </text>
 
@@ -163,7 +165,7 @@ export const FuelPage = () => {
         <Pump x={425} y={215} pump="R2" />
 
         {/* Quantities */}
-        <text className="TankQuantity" x={447} y={285} style={{ textAnchor: 'middle' }}>
+        <text className="TankQuantity" x={447} y={285} style={{ textAnchor: 'middle', fill: rightInnerLow ? '#ffb500' : undefined }}>
           {fuelInTanksForDisplay(tankRightInner, useMetric, fuelWeightPerGallon)}
         </text>
         <text className="TankQuantity" x={550} y={285} style={{ textAnchor: 'middle' }}>

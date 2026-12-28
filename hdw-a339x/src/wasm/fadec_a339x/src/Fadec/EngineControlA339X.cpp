@@ -191,7 +191,7 @@ void EngineControl_A339X::update() {
     simData.igniterA[engineIdx]->set(seq.ignitionA);
     simData.igniterB[engineIdx]->set(seq.ignitionB);
     simData.hpFuelCommand[engineIdx]->set(seq.hp || running);
-    simData.startFeed[engineIdx]->set(seq.fuelPath || running);
+    simData.startFeed[engineIdx]->set((seq.fuelPath || running) && !simData.innerFuel.blocked[engineIdx]);
     // set highest N1 from either engine
     simN1highest                      = (std::max)(simN1highest, simN1);
     prevEngineMasterPos[engineIdx]    = engineFuelValveOpen;
@@ -829,7 +829,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const double xFeedValve  = simData.simVarsDataPtr->data().xFeedValve;
   const double apuNpercent = simData.apuRpmPercent->get();
 
-  int isTankClosed = 0;
+  auto& inner = simData.innerFuel;
 
   /// Delta time for this update in hours
   const double deltaTimeHours = deltaTimeSeconds / 3600;
@@ -938,10 +938,12 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   inputs.cold = simData.trLowTemp->getAsBool();
   // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
   const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
-  // EMER-24. Only L PUMP 2 retains its emergency feed before shedding.
+  // DSC-28-10-50. Transfer the emergency feed if L2 fails or is deselected.
   const bool emergencyFeed = !wingAC && simData.emergencyFuelSupply->getAsBool();
+  const int emergencyPump = inner.emergencySource(emergencyFeed, v.mainSelected[2] > 0.,
+      simData.pumpFailed[2]->getAsBool(), simData.wingControl.state[0].delay[1] >= 1.);
   auto motor = [&](int n, double active) {
-    return WingControl::Pump{(wingAC || (n == 2 && emergencyFeed)) && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
+    return WingControl::Pump{(wingAC || (n == emergencyPump && emergencyFeed)) && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
   };
   for (int i = 0; i < 2; ++i) {
     auto& w = inputs.wing[i];
@@ -951,6 +953,14 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       w.inner = (i == 0 ? leftQuantity : rightQuantity) * kg;
       w.outer = (i == 0 ? leftAuxQuantity : rightAuxQuantity) * kg;
     }
+    auto& pool = inner.side[i];
+    pool.sync(w.inner, simData.splitShut[i]->getAsBool());
+    w.frontDry = pool.mains(w.inner) <= 1e-6;
+    w.aftDry = pool.backup(w.inner) <= 1e-6;
+    simData.frontKg[i]->set(pool.front(w.inner));
+    simData.aftKg[i]->set(pool.aft);
+    simData.engineDraw[i]->set(0.);
+    if (servicing) inner.blocked[i] = false;
     w.selected[0] = v.mainSelected[i] > 0.;
     w.selected[1] = v.mainSelected[i+2] > 0.;
     w.main[0] = motor(i, v.fuelPump1[i]);
@@ -972,7 +982,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       side.ctrSelected = false;
       side.standbyOff = true;
       side.selected[0] = false;
-      side.selected[1] = side.selected[1] && emergencyFeed && (&side == &inputs.wing[0]);
+      side.selected[1] = side.selected[1] && emergencyFeed && (&side == &inputs.wing[emergencyPump-2]);
     }
   }
   const auto wing = simData.wingControl.step(inputs);
@@ -1034,104 +1044,29 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       fuelTrimPre   = trimQuantity;    // Pounds
     }
     //-----------------------------------------------------------
-    // Cross-feed Logic
-    // isTankClosed = 0, x-feed valve closed
-    // isTankClosed = 1, left tank does not supply fuel
-    // isTankClosed = 2, right tank does not supply fuel
-    // isTankClosed = 3, left & right tanks do not supply fuel
-    // isTankClosed = 4, both tanks supply fuel
-    if (xFeedValve > 0.0) {
-      if (wing.side[R].feed && !wing.side[L].feed) isTankClosed = 1;
-      else if (wing.side[L].feed && !wing.side[R].feed) isTankClosed = 2;
-      else isTankClosed = 4;
+    // Integrate engine demand independently from the quantity in its own wing.
+    const double hours = simulate && aircraftDevelopmentStateVar != 2 ? deltaTimeHours : 0.;
+    const double demand[] = {std::max(0., (engine1FF + engine1PreFF) * hours * .5),
+                             std::max(0., (engine2FF + engine2PreFF) * hours * .5)};
+    const double initial[] = {std::max(0., fuelLeftPre * kg), std::max(0., fuelRightPre * kg)};
+    InnerFuel::Supply supply[2]{};
+    for (int i=0; i<2; ++i) {
+      inner.side[i].sync(initial[i], simData.splitShut[i]->getAsBool());
+      supply[i] = {wing.side[i].mainCount, wing.side[i].standbyFeed};
     }
-
-    double fuelFlowRateChange   = 0;
-    double previousFuelFlowRate = 0;
-    double fuelBurn1            = 0;
-    double fuelBurn2            = 0;
-    double apuBurn1             = 0;
-    double apuBurn2             = 0;
-    double apuFuelConsumption   = 0;
-
-    //--------------------------------------------
-    // Left Engine and Wing routine
-    if (fuelLeftPre > 0) {
-      // Cycle Fuel Burn for Engine 1
-      if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0) {
-        fuelFlowRateChange   = (engine1FF - engine1PreFF) / deltaTimeHours;
-        previousFuelFlowRate = engine1PreFF;
-        fuelBurn1            = (fuelFlowRateChange * pow(deltaTimeHours, 2) / 2) + (previousFuelFlowRate * deltaTimeHours);  // KG
-      }
-      // Fuel transfer routine for Left Wing
-    } else {
-      fuelBurn1   = 0;
-      fuelLeftPre = 0;
+    auto burn = inner.burn(initial, demand, supply, xFeedValve >= .99);
+    for (int i=0; i<2; ++i) {
+      simData.engineDraw[i]->set(initial[i] - burn.remaining[i]);
+      simData.engineFuelUsed[i]->set(simData.engineFuelUsed[i]->get() + burn.used[i]);
     }
-
-    //--------------------------------------------
-    // Right Engine and Wing routine
-    if (fuelRightPre > 0) {
-      // Cycle Fuel Burn for Engine 2
-      if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0) {
-        fuelFlowRateChange   = (engine2FF - engine2PreFF) / deltaTimeHours;
-        previousFuelFlowRate = engine2PreFF;
-        fuelBurn2            = (fuelFlowRateChange * pow(deltaTimeHours, 2) / 2) + (previousFuelFlowRate * deltaTimeHours);  // KG
-      }
-      // Fuel transfer routine for Right Wing
-    } else {
-      fuelBurn2    = 0;
-      fuelRightPre = 0;
-    }
-
-    /// apu fuel consumption for this frame in pounds
-    if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0 || apuNpercent <= 0.0) {
-      apuFuelConsumption = simData.simVarsDataPtr->data().apuFuelConsumption * weightLbsPerGallon * deltaTimeHours;
-    }
-
-    apuBurn1 = apuFuelConsumption;
-    apuBurn2 = 0;
-
-    //--------------------------------------------
-    // Fuel used accumulators
-    double fuelUsedLeft  = simData.engineFuelUsed[L]->get() + fuelBurn1;
-    double fuelUsedRight = simData.engineFuelUsed[R]->get() + fuelBurn2;
-
-    //--------------------------------------------
-    // Cross-feed fuel burn routine
-    // If fuel pumps for a given tank are closed,
-    // all fuel will be burnt on the other tank
-    switch (isTankClosed) {
-      case 1:
-        fuelBurn2 = fuelBurn1 + fuelBurn2;
-        fuelBurn1 = 0;
-        apuBurn1  = 0;
-        apuBurn2  = apuFuelConsumption;
-        break;
-      case 2:
-        fuelBurn1 = fuelBurn1 + fuelBurn2;
-        fuelBurn2 = 0;
-        break;
-      case 3:
-        fuelBurn1 = 0;
-        fuelBurn2 = 0;
-        apuBurn1  = apuFuelConsumption * 0.5;
-        apuBurn2  = apuFuelConsumption * 0.5;
-        break;
-      case 4:
-        apuBurn1 = apuFuelConsumption * 0.5;
-        apuBurn2 = apuFuelConsumption * 0.5;
-        break;
-      default:
-        break;
-    }
-
-    //--------------------------------------------
-    // A single ledger for burn, centre, outer and trim transfers.
-    double fuelLeft = std::max(0., fuelLeftPre - fuelBurn1 * Fadec::KGS_TO_LBS - apuBurn1);
-    double fuelRight = std::max(0., fuelRightPre - fuelBurn2 * Fadec::KGS_TO_LBS - apuBurn2);
+    double fuelLeft = burn.remaining[L] / kg;
+    double fuelRight = burn.remaining[R] / kg;
     const auto& left = wing.side[L];
     const auto& right = wing.side[R];
+    for (int i=0; i<2; ++i) {
+      const auto& d=wing.side[i];
+      inner.side[i].receive(d.fromCenter - d.toOuter + d.gravity);
+    }
     const double xfrCenterToLeft = (left.fromCenter - left.toOuter) / kg;
     const double xfrCenterToRight = (right.fromCenter - right.toOuter) / kg;
     fuelLeft += xfrCenterToLeft + left.gravity / kg;
@@ -1144,19 +1079,13 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.enginePreFF[L]->set(engine1FF);
     simData.enginePreFF[R]->set(engine2FF);
 
-    simData.engineFuelUsed[L]->set(fuelUsedLeft);
-    simData.engineFuelUsed[R]->set(fuelUsedRight);
-
-    simData.fuelLeftPre->set(fuelLeft);    // in Pounds
-    simData.fuelRightPre->set(fuelRight);  // in Pounds
-
-    // Apply each internal transfer once after native wing transfers and consumption.
+    // Apply each transfer only once, then settle the separate APU demand.
     if (simulate) {
       const double gps = 1.0 / (weightLbsPerGallon * deltaTimeSeconds);
       simData.trCL->set(std::max(0.,xfrCenterToLeft * gps));
       simData.trCR->set(std::max(0.,xfrCenterToRight * gps));
       const bool ac = simData.trimAC->getAsBool();
-      const auto flow = simData.trimControl.step({
+      auto flow = simData.trimControl.step({
           deltaTimeSeconds, v.pressureAltitude, v.cgPercent, v.grossPounds * kg, simData.trPitch->get(),
           simData.trMinutes->get(), weightLbsPerGallon * kg, fuelCenterPre * kg,
           fuelLeft * kg, fuelRight * kg, fuelTrimPre * kg, !!msfsHandlerPtr->getSimOnGround(),
@@ -1172,13 +1101,40 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       simData.trMode->set(flow.mode);
       simData.trPump->set(flow.pump);
       simData.trFault->set(flow.fault || simData.trLowTemp->getAsBool());
-      if (flow.moved()!=0 || wing.moved()) {
-        fuelLeft += flow.left / kg;
-        fuelRight += flow.right / kg;
-        simData.fuelLeftPre->set(fuelLeft);
-        simData.fuelRightPre->set(fuelRight);
+      auto settle = [&](int i, double& transfer, double& pounds) {
+        double mass = pounds * kg;
+        if (transfer < 0.) {
+          transfer = -inner.side[i].draw(mass, -transfer, supply[i].mains, supply[i].standby);
+        } else {
+          mass += transfer;
+          inner.side[i].receive(transfer);
+        }
+        pounds = mass / kg;
+      };
+      settle(L,flow.left,fuelLeft);
+      settle(R,flow.right,fuelRight);
+      // The native model has no trim-pipe volume. Charge pipe draw to the
+      // upstream collector unless a tank-to-pipe transfer supplies it.
+      const bool ground = msfsHandlerPtr->getSimOnGround();
+      const double apu = std::max(0., v.apuFuelConsumption * inputs.kgPerGal * hours);
+      const double trimAvailable = std::max(0.,fuelTrimPre * kg - flow.moved());
+      const bool apuOn = apuNpercent > 0. || apu > 0.;
+      const bool fromTrim = inner.useTrim(deltaTimeSeconds, ground, apuOn, v.pressureAltitude,
+                                          flow.moved() > 0, trimAvailable) && !isolated;
+      const double trimBurn = fromTrim ? std::min(apu,trimAvailable) : 0.;
+      double collector = fuelLeft * kg;
+      const double frontBurn = inner.side[L].draw(collector,apu-trimBurn,1,false);
+      fuelLeft = collector / kg;
+      simData.apuAft->set(apuOn && (fromTrim || flow.moved()<0. || (ground && inner.apuGroundSeconds < 120.)));
+      simData.apuTrim->set(fromTrim);
+      inner.apuUsedKg += trimBurn + frontBurn;
+      simData.apuUsed->set(inner.apuUsedKg);
+      // Persist engine burn even when every transfer valve is closed and the APU is off.
+      simData.fuelLeftPre->set(fuelLeft);
+      simData.fuelRightPre->set(fuelRight);
+      if (flow.moved()!=0 || wing.moved() || trimBurn>0. || frontBurn>0.) {
         const double center = fuelCenterPre + flow.center / kg;
-        const double trim = std::max(0.,fuelTrimPre - flow.moved() / kg);
+        const double trim = std::max(0.,fuelTrimPre - (flow.moved() + trimBurn) / kg);
         simData.fuelAuxLeftPre->set(fuelAuxLeftPre);
         simData.fuelAuxRightPre->set(fuelAuxRightPre);
         simData.fuelCenterPre->set(center);

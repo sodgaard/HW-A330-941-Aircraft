@@ -9,6 +9,7 @@
 #include "DataManager.h"
 #include "TrimControl.hpp"
 #include "WingControl.hpp"
+#include "InnerFuel.hpp"
 
 // Make access to variables more readable
 enum EngineAndSide {
@@ -261,6 +262,14 @@ class FadecSimData_A339X {
   NamedVariablePtr fuelCenterPre;    // Pounds
   NamedVariablePtr trimManualFwd;
   NamedVariablePtr trimFwdFlow;
+  InnerFuel innerFuel{};
+  NamedVariablePtr splitShut[2];
+  NamedVariablePtr frontKg[2];
+  NamedVariablePtr aftKg[2];
+  NamedVariablePtr engineDraw[2];
+  NamedVariablePtr apuUsed;
+  NamedVariablePtr apuAft;
+  NamedVariablePtr apuTrim;
   WingControl wingControl{};
   NamedVariablePtr ctrManual;
   NamedVariablePtr autoFailed;
@@ -515,6 +524,17 @@ class FadecSimData_A339X {
     ctrManual = dm->make_named_var("A32NX_OVHD_FUEL_MODESEL_MANUAL", UNITS.Number, AUTO_READ);
     autoFailed = dm->make_named_var("A32NX_A339_CTR_AUTO_FAILED", UNITS.Number, AUTO_READ);
     pipeOpen = dm->make_named_var("A32NX_A339_TRIM_PIPE_FAILED_OPEN", UNITS.Number, AUTO_READ);
+    splitShut[0] = dm->make_named_var("A32NX_A339_INR_SPLIT_L_SHUT", UNITS.Number, AUTO_READ);
+    splitShut[1] = dm->make_named_var("A32NX_A339_INR_SPLIT_R_SHUT", UNITS.Number, AUTO_READ);
+    frontKg[0] = dm->make_named_var("A32NX_A339_L_INR_FWD_KG", UNITS.Number, AUTO_WRITE);
+    frontKg[1] = dm->make_named_var("A32NX_A339_R_INR_FWD_KG", UNITS.Number, AUTO_WRITE);
+    aftKg[0] = dm->make_named_var("A32NX_A339_L_INR_AFT_KG", UNITS.Number, AUTO_WRITE);
+    aftKg[1] = dm->make_named_var("A32NX_A339_R_INR_AFT_KG", UNITS.Number, AUTO_WRITE);
+    engineDraw[0] = dm->make_named_var("A32NX_A339_L_INR_DRAW_KG", UNITS.Number, AUTO_WRITE);
+    engineDraw[1] = dm->make_named_var("A32NX_A339_R_INR_DRAW_KG", UNITS.Number, AUTO_WRITE);
+    apuUsed = dm->make_named_var("A32NX_A339_APU_USED_KG", UNITS.Number, AUTO_WRITE);
+    apuAft = dm->make_named_var("A32NX_A339_APU_AFT_RUN", UNITS.Number, AUTO_WRITE);
+    apuTrim = dm->make_named_var("A32NX_A339_APU_TRIM_FEED", UNITS.Number, AUTO_WRITE);
     standbyOff[0] = dm->make_named_var("A32NX_A339_L_STBY_OFF", UNITS.Number, AUTO_READ);
     standbyOff[1] = dm->make_named_var("A32NX_A339_R_STBY_OFF", UNITS.Number, AUTO_READ);
     inletShut[0] = dm->make_named_var("A32NX_A339_L_INLET_FAILED_SHUT", UNITS.Number, AUTO_READ);
