@@ -5964,7 +5964,9 @@
                     <Update Frequency="4">
                         (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or (L:A32NX_MAN_PITOT_HEAT, Bool) or (&gt;L:A32NX_A339_HEAT_DEMAND, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_CAPT, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_CAPT, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)
+                        (L:A32NX_ELEC_AC_LAND_RECOVERY_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) and
+                        (L:A32NX_ELEC_CONTACTOR_2XE_IS_CLOSED, Bool) and or and (&gt;L:A32NX_A339_WHC_CAPT, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_FO, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_FO, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_STBY, Number)
