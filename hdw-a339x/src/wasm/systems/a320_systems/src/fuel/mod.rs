@@ -50,6 +50,8 @@ impl From<usize> for A320FuelTankType {
 
 pub struct A320Fuel {
     fuel_system: FuelSystem<6, 5>,
+    apu_feed_id: systems::simulation::VariableIdentifier,
+    apu_feed: f64,
 }
 impl A320Fuel {
     pub const A320_FUEL: [FuelInfo<'static>; 6] = [
@@ -99,7 +101,7 @@ impl A320Fuel {
         (
             5,
             FuelPumpProperties {
-                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_2_SUPPLY"),
+                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_L2_SUPPLY"),
                 consumption_current_ampere: 8.,
             },
         ),
@@ -115,7 +117,7 @@ impl A320Fuel {
         (
             6,
             FuelPumpProperties {
-                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_2_SUPPLY"),
+                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_R2_SUPPLY"),
                 consumption_current_ampere: 8.,
             },
         ),
@@ -135,6 +137,17 @@ impl A320Fuel {
             Self::FUEL_PUMPS.map(|(id, properties)| FuelPump::new(context, id, properties));
         A320Fuel {
             fuel_system: FuelSystem::new(context, fuel_tanks, fuel_pumps),
+            apu_feed_id: context.get_identifier("A339_APU_SUPPLY".into()),
+            apu_feed: 0.,
+        }
+    }
+
+    pub fn apu_fuel_available(&self) -> bool {
+        // Zero before the fuel controller starts. Negative means commanded but unavailable.
+        if self.apu_feed == 0. {
+            self.left_inner_tank_has_fuel_remaining()
+        } else {
+            self.apu_feed > 0.
         }
     }
 
@@ -216,6 +229,11 @@ impl FuelCG for A320Fuel {
     }
 }
 impl SimulationElement for A320Fuel {
+    fn read(&mut self, reader: &mut systems::simulation::SimulatorReader) {
+        use systems::simulation::Read;
+        self.apu_feed = reader.read(&self.apu_feed_id);
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.fuel_system.accept(visitor);
         visitor.visit(self);

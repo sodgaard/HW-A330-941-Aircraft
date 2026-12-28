@@ -22,9 +22,11 @@ struct TrimControl {
     bool ground, clean, manual, isolated, ac, emergency, pumpFailed;
     bool inhibitAft, leftFeed, rightFeed, centerFeed, excessAft, degraded;
     Valves valves{};
+    bool speedbrakesOut{};
   };
   struct Output {
-    double center=0, left=0, right=0, target=0;
+    double center=0, left=0, right=0, target=0, limit=0;
+    bool caution=false, excess=false;
     bool pump=false, fault=false, inletCommand=false, isoCommand=false;
     int mode=0; // 1 aft, 2 CG, 3 low inner, 4 final, 5 emergency, 6 manual
     double moved() const { return center + left + right; } // positive forward
@@ -35,14 +37,32 @@ struct TrimControl {
   int heavy=0;
   double pitchSeconds=0;
 
+  // Same airborne envelope as the flyPad (airframe.json5, WV900). This is
+  // a LIMIT, not the FCMC target. Native CG is a proxy for independent FE CG.
+  static double aftLimit(double kg) {
+    return 42. - 2.4 * std::clamp((kg-173000.)/60000., 0., 1.)
+               - 5.6 * std::clamp((kg-233000.)/18000., 0., 1.);
+  }
+  static double target(double kg, bool caution, bool excess, bool degraded) {
+    // Older training curve, bounded by the onset of the FE caution for heavy weights.
+    // Replace these two nominal anchors when the neo chart is available.
+    const double nominal = 39. - std::clamp((kg-168000.)/62000., 0., 1.) * 2.1;
+    return std::min(nominal, aftLimit(kg)-1.) - (excess ? 3. : caution ? 1.5 : 0.)
+           - (degraded ? 1.5 : 0.);
+  }
+
   Output step(const Inputs& a) {
     Output out;
-    out.target=39.0-std::clamp((a.weight-168000.)/62000.,0.,1.)*2.1
-               -(a.excessAft?3.:0.)-(a.degraded?1.5:0.);
     if (a.ground) *this=TrimControl{};
-    if (!(a.dt>0 && a.kgPerGal>0 && a.weight>0 && std::isfinite(a.cg))) return out;
+    if (!(a.dt>0 && a.kgPerGal>0 && a.weight>0 && std::isfinite(a.weight) && std::isfinite(a.cg))) return out;
+    const bool monitor = !a.ground && a.clean && !a.speedbrakesOut && a.altitude > 20000.;
+    out.limit = aftLimit(a.weight);
+    out.excess = a.excessAft || (monitor && a.cg > out.limit);
+    out.caution = monitor && a.cg > out.limit - 1.;
+    out.target = target(a.weight, out.caution, out.excess, a.degraded);
+    out.fault = out.excess;
     const bool clean=!a.ground && a.clean;
-    const bool failed=a.pumpFailed || !a.ac;
+    const bool failed=a.pumpFailed || !a.ac || (!a.ground && a.emergency);
     if (clean && a.trim>0) pumpArmed=true;
     if (a.trim<=0 || a.isolated) pumpArmed=false;
     out.pump=(pumpArmed || a.manual) && !failed && !a.isolated && a.trim>0;
@@ -75,7 +95,7 @@ struct TrimControl {
         !low && !correcting && a.trim<trimMax-0.01 && std::min(a.left,a.right)>6250 &&
         a.cg<out.target-0.5 && (centerSource?a.centerFeed:(a.leftFeed || a.rightFeed));
     if(!canAft) { aft=false; heavy=0; }
-    else if (!aftDone || (a.cg<out.target-2 && a.trim<3000)) aft=true;
+    else if (a.altitude > 25500. && (!aftDone || (a.cg<out.target-2 && a.trim<3000))) aft=true;
     const double stepKg=a.kgPerGal*std::min(a.dt,1.0);
     if (aft) {
       out.inletCommand=true;
@@ -93,13 +113,12 @@ struct TrimControl {
       if (out.moved()<0) aftDone=true;
       return out;
     }
-    if (a.manual) out.mode=6;
-    else if (emergency) out.mode=5;
+    if (emergency) out.mode=5;
+    else if (a.manual) out.mode=6;
     else if (low) out.mode=3;
     else if (finalFwd) out.mode=4;
     else if (correcting) out.mode=2;
-    out.fault=a.excessAft;
-    if (!out.mode || a.trim<=0) return out;
+    if (!out.mode || a.trim<=0 || (!a.ground && !clean)) return out;
     double available=a.trim;
     if (out.mode==4 && staged && centerSource) {
       if (a.center>17000 || a.trim<=2400) return out;

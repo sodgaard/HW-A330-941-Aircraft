@@ -237,6 +237,7 @@ impl A320AlternatingCurrentElectrical {
             &self.ac_bus_2,
             &self.ac_ess_shed_bus,
             &self.ac_stat_inv_bus,
+            &self.emergency_gen_contactor,
             emergency_overhead,
         );
     }
@@ -663,7 +664,9 @@ struct A320AuxiliaryPowerSupplies {
     fuel_pump_1_standby_contactor: Contactor,
 
     // Fuel pumps 2 supply
-    fuel_pump_2_supply: ElectricalBus,
+    fuel_pump_2_supply: [ElectricalBus; 2],
+    emergency_pump_id: systems::simulation::VariableIdentifier,
+    emergency_pump: u8,
     fuel_pump_2_contactor: Contactor,
 
     // APU fuel pump supply
@@ -681,10 +684,12 @@ impl A320AuxiliaryPowerSupplies {
             fuel_pump_1_normal_contactor: Contactor::new(context, "17QA"), // 18QA for R WING pump, both have the same condition
             fuel_pump_1_standby_contactor: Contactor::new(context, "53QA"), // 54QA for R WING pump, both have the same condition
 
-            fuel_pump_2_supply: ElectricalBus::new(
-                context,
-                ElectricalBusType::Virtual("FUEL_PUMP_2_SUPPLY"),
-            ),
+            fuel_pump_2_supply: [
+                ElectricalBus::new(context, ElectricalBusType::Virtual("FUEL_PUMP_L2_SUPPLY")),
+                ElectricalBus::new(context, ElectricalBusType::Virtual("FUEL_PUMP_R2_SUPPLY")),
+            ],
+            emergency_pump_id: context.get_identifier("A339_EMER_PUMP".into()),
+            emergency_pump: 0,
             fuel_pump_2_contactor: Contactor::new(context, "19QA"), // 20QA for R WING pump, both have the same condition
 
             apu_fuel_pump_supply: ElectricalBus::new(
@@ -704,6 +709,7 @@ impl A320AuxiliaryPowerSupplies {
         ac_bus_2: &ElectricalBus,
         ac_ess_sched: &ElectricalBus,
         static_inverter_bus: &ElectricalBus,
+        emergency_feed: &Contactor,
         overhead: &A320EmergencyElectricalOverheadPanel,
     ) {
         let dc_ess_powered =
@@ -730,7 +736,15 @@ impl A320AuxiliaryPowerSupplies {
         // Contactor powered by DC 2
         self.fuel_pump_2_contactor.close_when(dc_2_powered);
         electricity.flow(ac_bus_2, &self.fuel_pump_2_contactor);
-        electricity.flow(&self.fuel_pump_2_contactor, &self.fuel_pump_2_supply);
+        // DSC-28-10-50. The 2XE path is exclusive. Never backfeed the normal contactor.
+        let normal = electricity.is_powered(ac_bus_1) || electricity.is_powered(ac_bus_2);
+        for (index, bus) in self.fuel_pump_2_supply.iter().enumerate() {
+            if normal {
+                electricity.flow(&self.fuel_pump_2_contactor, bus);
+            } else if emergency_feed.is_closed() && self.emergency_pump == index as u8 + 1 {
+                electricity.flow(emergency_feed, bus);
+            }
+        }
 
         let ess_sched_powered = electricity.is_powered(ac_ess_sched);
         self.apu_fuel_pump_static_inverter_contactor
@@ -753,7 +767,17 @@ impl A320AuxiliaryPowerSupplies {
     }
 }
 impl SimulationElement for A320AuxiliaryPowerSupplies {
+    fn read(&mut self, reader: &mut systems::simulation::SimulatorReader) {
+        use systems::simulation::Read;
+        let selection: f64 = reader.read(&self.emergency_pump_id);
+        self.emergency_pump = selection as u8;
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
+        self.fuel_pump_2_contactor.accept(visitor);
+        for bus in &mut self.fuel_pump_2_supply {
+            bus.accept(visitor);
+        }
         self.fuel_pump_1_supply.accept(visitor);
         self.fuel_pump_1_normal_contactor.accept(visitor);
         self.fuel_pump_1_standby_contactor.accept(visitor);

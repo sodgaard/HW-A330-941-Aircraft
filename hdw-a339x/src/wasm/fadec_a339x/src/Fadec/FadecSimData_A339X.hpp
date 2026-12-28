@@ -107,6 +107,7 @@ class FadecSimData_A339X {
     FLOAT64 ambientPressure;           // Millibars
     FLOAT64 ambientTemperature;        // Celsius
     FLOAT64 animationDeltaTime;        // Seconds
+    FLOAT64 apuValvePosition;
     FLOAT64 apuFuelConsumption;        // Gallons per hour
     FLOAT64 engineAntiIce[2];          // Bool
     FLOAT64 engineFuelValveOpen[2];    // Number
@@ -125,6 +126,7 @@ class FadecSimData_A339X {
     FLOAT64 fuelTankQuantityRightAux;  // Gallons
     FLOAT64 fuelWeightPerGallon;       // Pounds
     FLOAT64 lineToCenterFlow[2];       // Gallons per hour
+    FLOAT64 speedbrake;
     FLOAT64 cgPercent;
     FLOAT64 grossPounds;
     FLOAT64 pressureAltitude;          // Feet
@@ -146,6 +148,7 @@ class FadecSimData_A339X {
       {"AMBIENT PRESSURE",             0,  UNITS.Millibars}, // ambientPressure
       {"AMBIENT TEMPERATURE",          0,  UNITS.Celsius  }, // ambientTemperature
       {"ANIMATION DELTA TIME",         0,  UNITS.Seconds  }, // animationDeltaTime
+      {"FUELSYSTEM VALVE OPEN",        8,  UNITS.Number   }, // apuValvePosition
       {"FUELSYSTEM LINE FUEL FLOW",    18, UNITS.Gph      }, // apuFuelConsumption
       {"ENG ANTI ICE",                 1,  UNITS.Bool     }, // engineAntiIce[0]
       {"ENG ANTI ICE",                 2,  UNITS.Bool     }, // engineAntiIce[1]
@@ -174,6 +177,7 @@ class FadecSimData_A339X {
       {"FUEL WEIGHT PER GALLON",       0,  UNITS.Pounds   }, // fuelWeightPerGallon
       {"FUELSYSTEM LINE FUEL FLOW",    27, UNITS.Gph      }, // lineToCenterFlow[0]
       {"FUELSYSTEM LINE FUEL FLOW",    28, UNITS.Gph      }, // lineToCenterFlow[1]
+      {"SPOILERS HANDLE POSITION", 0, UNITS.Percent},
       {"CG PERCENT", 0, UNITS.Percent},
       {"TOTAL WEIGHT", 0, UNITS.Pounds},
       {"PRESSURE ALTITUDE",            0,  UNITS.Feet     }, // pressureAltitude
@@ -268,6 +272,17 @@ class FadecSimData_A339X {
   NamedVariablePtr aftKg[2];
   NamedVariablePtr engineDraw[2];
   NamedVariablePtr apuUsed;
+  NamedVariablePtr emergencyPump;
+  NamedVariablePtr apuSupply;
+  NamedVariablePtr apuForward;
+  NamedVariablePtr apuIsol;
+  NamedVariablePtr apuLp;
+  NamedVariablePtr apuPipe;
+  NamedVariablePtr apuFwdFailed;
+  NamedVariablePtr apuAftFailed;
+  NamedVariablePtr apuMaster;
+  NamedVariablePtr apuEcb;
+  NamedVariablePtr apuFire;
   NamedVariablePtr apuAft;
   NamedVariablePtr apuTrim;
   WingControl wingControl{};
@@ -301,6 +316,8 @@ class FadecSimData_A339X {
   NamedVariablePtr trMinutes;
   NamedVariablePtr trZfw;
   NamedVariablePtr trExcess;
+  NamedVariablePtr trLimit;
+  NamedVariablePtr trCaution;
   NamedVariablePtr trDegraded;
   NamedVariablePtr trFailed;
   NamedVariablePtr refuelCommand;
@@ -493,7 +510,9 @@ class FadecSimData_A339X {
     trEmergency = dm->make_named_var("A32NX_A339_TRIM_EMER", UNITS.Number, AUTO_READ);
     trMinutes = dm->make_named_var("A32NX_A339_DEST_MIN", UNITS.Number, AUTO_READ);
     trZfw = dm->make_named_var("A32NX_A339_ZFW_VALID", UNITS.Number, AUTO_READ);
-    trExcess = dm->make_named_var("A32NX_A339_CG_EXCESS_AFT", UNITS.Number, AUTO_READ);
+    trExcess = dm->make_named_var("A32NX_A339_CG_EXCESS_AFT", UNITS.Number, AUTO_WRITE);
+    trLimit = dm->make_named_var("A32NX_A339_CG_AFT_LIMIT", UNITS.Number, AUTO_WRITE);
+    trCaution = dm->make_named_var("A32NX_A339_CG_AFT_CAUTION", UNITS.Number, AUTO_WRITE);
     trDegraded = dm->make_named_var("A32NX_A339_FQI_DEGRADED", UNITS.Number, AUTO_READ);
     trFailed = dm->make_named_var("A32NX_A339_TRIM_PUMP_FAILED", UNITS.Number, AUTO_READ);
     refuelCommand = dm->make_named_var("A32NX_A339_REFUEL_COMMAND", UNITS.Number, AUTO_READ);
@@ -533,6 +552,17 @@ class FadecSimData_A339X {
     engineDraw[0] = dm->make_named_var("A32NX_A339_L_INR_DRAW_KG", UNITS.Number, AUTO_WRITE);
     engineDraw[1] = dm->make_named_var("A32NX_A339_R_INR_DRAW_KG", UNITS.Number, AUTO_WRITE);
     apuUsed = dm->make_named_var("A32NX_A339_APU_USED_KG", UNITS.Number, AUTO_WRITE);
+    emergencyPump = dm->make_named_var("A32NX_A339_EMER_PUMP", UNITS.Number, AUTO_WRITE);
+    apuSupply = dm->make_named_var("A32NX_A339_APU_SUPPLY", UNITS.Number, AUTO_WRITE);
+    apuForward = dm->make_named_var("A32NX_A339_APU_FWD_RUN", UNITS.Number, AUTO_WRITE);
+    apuIsol = dm->make_named_var("A32NX_A339_APU_ISOL_OPEN", UNITS.Number, AUTO_WRITE);
+    apuLp = dm->make_named_var("A32NX_A339_APU_LP_CMD", UNITS.Number, AUTO_WRITE);
+    apuPipe = dm->make_named_var("A32NX_A339_APU_PIPE_FEED", UNITS.Number, AUTO_WRITE);
+    apuFwdFailed = dm->make_named_var("A32NX_A339_APU_FWD_FAIL", UNITS.Number, AUTO_READ);
+    apuAftFailed = dm->make_named_var("A32NX_A339_APU_AFT_FAIL", UNITS.Number, AUTO_READ);
+    apuMaster = dm->make_named_var("A32NX_OVHD_APU_MASTER_SW_PB_IS_ON", UNITS.Number, AUTO_READ);
+    apuEcb = dm->make_named_var("A32NX_ELEC_APU_ECB_FEED", UNITS.Number, AUTO_READ);
+    apuFire = dm->make_named_var("A32NX_FIRE_BUTTON_APU", UNITS.Number, AUTO_READ);
     apuAft = dm->make_named_var("A32NX_A339_APU_AFT_RUN", UNITS.Number, AUTO_WRITE);
     apuTrim = dm->make_named_var("A32NX_A339_APU_TRIM_FEED", UNITS.Number, AUTO_WRITE);
     standbyOff[0] = dm->make_named_var("A32NX_A339_L_STBY_OFF", UNITS.Number, AUTO_READ);

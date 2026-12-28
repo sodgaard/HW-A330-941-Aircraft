@@ -395,6 +395,7 @@ const EwdMessages = new Map<string, { group?: string; text: string }>([
   ['280020801', { group: 'FUEL$3', text: ' CTR TK XFR FAULT' }],
   ['280020901', { group: 'FUEL$3', text: ' OUTR TK XFR FAULT' }],
   ['280021001', { group: 'FUEL$3', text: ' T TK XFR FAULT' }],
+  ['289910101', { text: '\x1b<2m\x1b4mFUEL\x1bm EXCESS AFT CG' }],
   ['280014501', { group: 'FUEL$1', text: ' L+R INR TK LO LVL' }],
   ['280014502', { text: '\x1b<5m -FUEL MODE SEL......MAN' }],
   ['280014503', { text: '\x1b<5m -L TK PUMP 1.........ON' }],

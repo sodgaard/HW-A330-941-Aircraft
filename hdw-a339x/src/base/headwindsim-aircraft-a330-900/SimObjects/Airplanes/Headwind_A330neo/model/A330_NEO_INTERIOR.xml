@@ -2802,6 +2802,19 @@
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
+                <!-- DSC-49-20. The native APU bridge only opens 8 at AVAIL, too late for start.
+                     Keep the ASU emulation separate from crew APU indications. -->
+                <Component ID="A339_APU_FUEL_LP">
+                    <Update Frequency="8">
+                        (L:A32NX_A339_APU_LP_CMD, Bool) (L:A32NX_ASU_TURNED_ON, Bool) or if{
+                            (A:FUELSYSTEM VALVE SWITCH:8, Bool) ! if{ 8 (&gt;K:FUELSYSTEM_VALVE_OPEN) }
+                            (A:FUELSYSTEM PUMP SWITCH:7, Bool) ! if{ 7 (&gt;K:FUELSYSTEM_PUMP_ON) }
+                        } els{
+                            (A:FUELSYSTEM VALVE SWITCH:8, Bool) if{ 8 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                            (A:FUELSYSTEM PUMP SWITCH:7, Bool) if{ 7 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                    </Update>
+                </Component>
                 <!-- CEB DSC-28-10-50. Restore only a crossfeed valve opened automatically. -->
                 <Component ID="A339_FUEL_EMER_XFEED">
                     <Update Frequency="8">

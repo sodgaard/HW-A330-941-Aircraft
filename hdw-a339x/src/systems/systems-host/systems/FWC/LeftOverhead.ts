@@ -104,9 +104,10 @@ export class LeftOverhead {
     this.output('EMER_FAULT', fault);
     const emergency = !normal && emer;
     this.pumpShed = emergency && (this.pumpShed || recovery ||
-      (rat && SimVar.GetSimVarValue('AIRSPEED INDICATED', 'knots') <= 260));
+      (rat && SimVar.GetSimVarValue('AIRSPEED INDICATED', 'knots') < 260));
     this.output('EMER_FUEL_SUPPLY', emergency && !this.pumpShed);
     this.output('EMER_ADR3_SHED', emergency && recovery);
+    if (selected('A339_CG_EXCESS_AFT')) alerts.add('EXCESS_AFT_CG');
     return { alerts, standby };
   }
 }

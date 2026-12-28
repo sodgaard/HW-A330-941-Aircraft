@@ -5313,6 +5313,7 @@ export class PseudoFWC {
     3498817: this.systemMessage('IR_7', '349881701', 2, EcamSysPage.NONE),
     3498601: this.systemMessage('GPWS_SYS', '349860101', 2, EcamSysPage.NONE),
     3498602: this.systemMessage('GPWS_TERR', '349860201', 2, EcamSysPage.NONE),
+    2899101: this.systemMessage('EXCESS_AFT_CG', '289910101', 3, EcamSysPage.FUEL),
     2498601: this.systemMessage('EMER_GEN', '249860101', 2, EcamSysPage.ELECAC),
     2798401: this.systemMessage('PRIM_1', '279840101', 2, EcamSysPage.FCTL),
     2798402: this.systemMessage('PRIM_2', '279840201', 2, EcamSysPage.FCTL),

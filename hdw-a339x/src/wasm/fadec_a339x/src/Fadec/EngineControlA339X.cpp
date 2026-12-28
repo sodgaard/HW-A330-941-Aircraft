@@ -942,6 +942,8 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const bool emergencyFeed = !wingAC && simData.emergencyFuelSupply->getAsBool();
   const int emergencyPump = inner.emergencySource(emergencyFeed, v.mainSelected[2] > 0.,
       simData.pumpFailed[2]->getAsBool(), simData.wingControl.state[0].delay[1] >= 1.);
+  simData.emergencyPump->set(emergencyFeed && v.mainSelected[emergencyPump] > 0. &&
+      !simData.pumpFailed[emergencyPump]->getAsBool() ? emergencyPump - 1 : 0);
   auto motor = [&](int n, double active) {
     return WingControl::Pump{(wingAC || (n == emergencyPump && emergencyFeed)) && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
   };
@@ -1007,6 +1009,24 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   simData.outerFault->set(wing.outerFault);
   simData.outerDone->set(wing.transferred);
 
+  const bool ground = msfsHandlerPtr->getSimOnGround();
+  const bool apuCommand = !simData.apuFire->getAsBool() &&
+      ((simData.apuMaster->getAsBool() && simData.apuEcb->get() > 0.) || apuNpercent > 7.);
+  simData.apuLp->set(apuCommand);
+  auto apuFeed = [&](double transfer, double trim, double collector) {
+    const auto feed = inner.apuFeed(inputs.dt, ground, apuCommand, v.pressureAltitude, transfer,
+        servicing && (position & allowed & TrimControl::Valves::trimBit), trim,
+        inner.side[L].mains(collector), isolated, simData.apuFwdFailed->getAsBool(),
+        simData.apuAftFailed->getAsBool(), v.apuValvePosition >= .99);
+    simData.apuForward->set(feed.source == InnerFuel::Collector);
+    simData.apuIsol->set(feed.source == InnerFuel::Collector);
+    simData.apuAft->set(feed.aft() && feed.running);
+    simData.apuTrim->set(feed.source == InnerFuel::Trim && feed.available);
+    simData.apuPipe->set(feed.source == InnerFuel::Pipe && feed.available);
+    simData.apuSupply->set(!apuCommand ? 0 : feed.available ? static_cast<int>(feed.source) : -1);
+    return feed;
+  };
+
   if (uiFuelTamper && aircraftDevelopmentStateVar == 0) {
     simData.fuelLeftPre->set(fuelLeftPre);          // in Pounds
     simData.fuelRightPre->set(fuelRightPre);        // in Pounds
@@ -1028,6 +1048,8 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   }
   // Detects refueling from the EFB
   else if (!uiFuelTamper && servicing) {
+    // The refuel controller owns quantities until handover. Never write a second tank set.
+    if (simulate) apuFeed(0., trimQuantity * kg, leftQuantity * kg);
     simData.fuelLeftPre->set(leftQuantity);          // in Pounds
     simData.fuelRightPre->set(rightQuantity);        // in Pounds
     simData.fuelAuxLeftPre->set(leftAuxQuantity);    // in Pounds
@@ -1094,7 +1116,10 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
           inputs.ctrManual || inputs.outerManual || wing.used() > 0.,
           left.feed, right.feed,
           left.ctrPressure || right.ctrPressure,
-          simData.trExcess->getAsBool(), simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool(), valves});
+          false, simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool(), valves, v.speedbrake > .1});
+      simData.trExcess->set(flow.excess);
+      simData.trLimit->set(flow.limit);
+      simData.trCaution->set(flow.caution);
       isoCommand = flow.isoCommand;
       inletCommand |= flow.inletCommand;
       simData.trTarget->set(flow.target);
@@ -1113,28 +1138,23 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       };
       settle(L,flow.left,fuelLeft);
       settle(R,flow.right,fuelRight);
-      // The native model has no trim-pipe volume. Charge pipe draw to the
-      // upstream collector unless a tank-to-pipe transfer supplies it.
-      const bool ground = msfsHandlerPtr->getSimOnGround();
-      const double apu = std::max(0., v.apuFuelConsumption * inputs.kgPerGal * hours);
-      const double trimAvailable = std::max(0.,fuelTrimPre * kg - flow.moved());
-      const bool apuOn = apuNpercent > 0. || apu > 0.;
-      const bool fromTrim = inner.useTrim(deltaTimeSeconds, ground, apuOn, v.pressureAltitude,
-                                          flow.moved() > 0, trimAvailable) && !isolated;
-      const double trimBurn = fromTrim ? std::min(apu,trimAvailable) : 0.;
+      double remainingTrim = std::max(0.,fuelTrimPre * kg - flow.moved());
       double collector = fuelLeft * kg;
-      const double frontBurn = inner.side[L].draw(collector,apu-trimBurn,1,false);
+      const auto feed = apuFeed(flow.moved(), remainingTrim, collector);
+      // Line 18 is the native metering point. If the trim source is the only one wet,
+      // MSFS cannot meter its flow through the left tank. Use the configured APU rate.
+      const double gph = v.apuFuelConsumption > 0. ? v.apuFuelConsumption :
+          (apuNpercent >= 95. && feed.aft() ? 55. : 0.);
+      const double apuBurn = inner.apuDraw(feed, gph * inputs.kgPerGal * hours,
+                                          -flow.moved(), remainingTrim, collector);
       fuelLeft = collector / kg;
-      simData.apuAft->set(apuOn && (fromTrim || flow.moved()<0. || (ground && inner.apuGroundSeconds < 120.)));
-      simData.apuTrim->set(fromTrim);
-      inner.apuUsedKg += trimBurn + frontBurn;
       simData.apuUsed->set(inner.apuUsedKg);
       // Persist engine burn even when every transfer valve is closed and the APU is off.
       simData.fuelLeftPre->set(fuelLeft);
       simData.fuelRightPre->set(fuelRight);
-      if (flow.moved()!=0 || wing.moved() || trimBurn>0. || frontBurn>0.) {
+      if (flow.moved()!=0 || wing.moved() || apuBurn>0.) {
         const double center = fuelCenterPre + flow.center / kg;
-        const double trim = std::max(0.,fuelTrimPre - (flow.moved() + trimBurn) / kg);
+        const double trim = remainingTrim / kg;
         simData.fuelAuxLeftPre->set(fuelAuxLeftPre);
         simData.fuelAuxRightPre->set(fuelAuxRightPre);
         simData.fuelCenterPre->set(center);
