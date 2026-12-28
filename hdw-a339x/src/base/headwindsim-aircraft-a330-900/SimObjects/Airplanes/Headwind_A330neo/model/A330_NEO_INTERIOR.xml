@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_R96_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_P95_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3572,6 +3578,706 @@
                 <Component ID="Right_Column">
                     <!-- DATA LOADING SELECTOR -->
                     <!-- 540VU. CEB DSC-45-30, DLSU option. DC 2, menu, wrap and ground gate are provisional. No file transfer. -->
+                    <!-- RMP 3 VHF, CEB DSC-23-10-20. The DC 2 assignment is provisional.
+                         Independent offside presets. COM3 owns its native standby. A pedestal switch is not a power interlock.
+                         No NAV backup, HF simulation or CPDLC LOAD on this station. -->
+                    <Component ID="A339_RMP3">
+                        <Update Frequency="20">
+                            (L:A32NX_A339_RMP3_ON, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_RMP3_POWER, Number)
+                            (L:A32NX_A339_RMP3_POWER, Number) if{
+                                (L:A32NX_A339_RMP3_SELECT, Number) 0 &gt; (L:A32NX_A339_RMP3_SELECT, Number) 4 &lt; and if{ (L:A32NX_A339_RMP3_SELECT, Number) (&gt;L:A32NX_A339_RMP3_MODE, Number) }
+                                (L:A32NX_A339_RMP3_MODE, Number) 1 &lt; (L:A32NX_A339_RMP3_MODE, Number) 3 &gt; or if{ 3 (&gt;L:A32NX_A339_RMP3_MODE, Number) }
+                                (L:A32NX_A339_RMP3_VHF1_STBY, Number) 118000 &lt; if{ (A:COM STANDBY FREQUENCY:1, KHz) 0.5 + int (&gt;L:A32NX_A339_RMP3_VHF1_STBY, Number) }
+                                (L:A32NX_A339_RMP3_VHF2_STBY, Number) 118000 &lt; if{ (A:COM STANDBY FREQUENCY:2, KHz) 0.5 + int (&gt;L:A32NX_A339_RMP3_VHF2_STBY, Number) }
+                                (L:A32NX_A339_RMP3_MODE, Number) 1 == if{ (A:COM ACTIVE FREQUENCY:1, KHz) 0.5 + int } els{ (L:A32NX_A339_RMP3_MODE, Number) 2 == if{ (A:COM ACTIVE FREQUENCY:2, KHz) 0.5 + int } els{ (A:COM ACTIVE FREQUENCY:3, KHz) 0.5 + int } } (&gt;L:A32NX_A339_RMP3_ACTIVE, Number)
+                                (L:A32NX_A339_RMP3_MODE, Number) 1 == if{ (L:A32NX_A339_RMP3_VHF1_STBY, Number) } els{ (L:A32NX_A339_RMP3_MODE, Number) 2 == if{ (L:A32NX_A339_RMP3_VHF2_STBY, Number) } els{ (A:COM STANDBY FREQUENCY:3, KHz) 0.5 + int } } (&gt;L:A32NX_A339_RMP3_STBY, Number)
+                                (L:A32NX_A339_RMP3_STBY, Number) sp0
+                                l0 118000 &gt;= l0 136990 &lt;= and l0 5 % 0 == and l0 25 % 20 != and if{
+                                    (L:A32NX_A339_RMP3_TRANSFER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= (L:A32NX_A339_RMP3_ACTIVE, Number) 136990 &lt;= and (L:A32NX_A339_RMP3_ACTIVE, Number) 5 % 0 == and (L:A32NX_A339_RMP3_ACTIVE, Number) 25 % 20 != and and if{
+                                        (L:A32NX_A339_RMP3_MODE, Number) 1 == if{
+                                            l0 1000 * (&gt;K:COM_RADIO_SET_HZ)
+                                            (L:A32NX_A339_RMP3_ACTIVE, Number) (&gt;L:A32NX_A339_RMP3_VHF1_STBY, Number)
+                                        }
+                                        (L:A32NX_A339_RMP3_MODE, Number) 2 == if{
+                                            l0 1000 * (&gt;K:COM2_RADIO_SET_HZ)
+                                            (L:A32NX_A339_RMP3_ACTIVE, Number) (&gt;L:A32NX_A339_RMP3_VHF2_STBY, Number)
+                                        }
+                                        (L:A32NX_A339_RMP3_MODE, Number) 3 == if{
+                                            l0 1000 * (&gt;K:COM3_RADIO_SET_HZ)
+                                            (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 * (&gt;K:COM3_STBY_RADIO_SET_HZ)
+                                        }
+                                    } els{
+                                        (L:A32NX_A339_RMP3_MHZ, Number) 0 != (L:A32NX_A339_RMP3_KHZ, Number) 0 != or if{
+                                            l0 1000 / int (L:A32NX_A339_RMP3_MHZ, Number) + 118 max 136 min 1000 * sp1
+                                            l0 1000 % sp2
+                                            (L:A32NX_A339_RMP3_KHZ, Number) 0 != if{
+                                                l2 (L:A32NX_A339_RMP3_KHZ, Number) 5 * + 1000 + 1000 % sp2
+                                                l2 25 % 20 == if{ l2 (L:A32NX_A339_RMP3_KHZ, Number) 5 * + 1000 + 1000 % sp2 }
+                                            }
+                                            l1 l2 + (L:A32NX_A339_RMP3_MODE, Number) 1 == if{ (&gt;L:A32NX_A339_RMP3_VHF1_STBY, Number) } els{ (L:A32NX_A339_RMP3_MODE, Number) 2 == if{ (&gt;L:A32NX_A339_RMP3_VHF2_STBY, Number) } els{ 1000 * (&gt;K:COM3_STBY_RADIO_SET_HZ) } }
+                                        }
+                                    }
+                                }
+                            } els{
+                                0 (&gt;L:A32NX_A339_RMP3_ACTIVE, Number) 0 (&gt;L:A32NX_A339_RMP3_STBY, Number)
+                            }
+                            0 (&gt;L:A32NX_A339_RMP3_SELECT, Number) 0 (&gt;L:A32NX_A339_RMP3_TRANSFER, Number) 0 (&gt;L:A32NX_A339_RMP3_MHZ, Number) 0 (&gt;L:A32NX_A339_RMP3_KHZ, Number)
+                        </Update>
+                    <Component ID="A339_SWITCH_OVHD_RMP3" Node="SWITCH_OVHD_RMP3">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>SWITCH_OVHD_RMP3</NODE_ID>
+                            <ANIM_NAME>SWITCH_OVHD_RMP3</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_A339_RMP3_ON, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_RMP3_ON, Bool) ! (&gt;L:A32NX_A339_RMP3_ON, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>RMP 3 power</TOOLTIPID>
+                        </UseTemplate>
+                    </Component>
+                        <UseTemplate Name="FBW_Anim_Interactions">
+                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                            <NODE_ID>PUSH_OVHD_RMP3_VHF1</NODE_ID>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 1 (&gt;L:A32NX_A339_RMP3_SELECT, Number) }</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>RMP 3 VHF1</TOOLTIPID>
+                            <MOMENTARY/>
+                            <NO_SEQ1 />
+                            <NO_SEQ2 />
+                        </UseTemplate>
+                        <UseTemplate Name="FBW_Anim_Interactions">
+                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                            <NODE_ID>PUSH_OVHD_RMP3_VHF2</NODE_ID>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 2 (&gt;L:A32NX_A339_RMP3_SELECT, Number) }</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>RMP 3 VHF2</TOOLTIPID>
+                            <MOMENTARY/>
+                            <NO_SEQ1 />
+                            <NO_SEQ2 />
+                        </UseTemplate>
+                        <UseTemplate Name="FBW_Anim_Interactions">
+                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                            <NODE_ID>PUSH_OVHD_RMP3_VHF3</NODE_ID>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 3 (&gt;L:A32NX_A339_RMP3_SELECT, Number) }</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>RMP 3 VHF3</TOOLTIPID>
+                            <MOMENTARY/>
+                            <NO_SEQ1 />
+                            <NO_SEQ2 />
+                        </UseTemplate>
+                        <UseTemplate Name="FBW_Anim_Interactions">
+                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                            <NODE_ID>PUSH_OVHD_RMP3_TRANSFER</NODE_ID>
+                            <LEFT_SINGLE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 1 (&gt;L:A32NX_A339_RMP3_TRANSFER, Number) }</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>RMP 3 TRANSFER</TOOLTIPID>
+                            <MOMENTARY/>
+                            <NO_SEQ1 />
+                            <NO_SEQ2 />
+                        </UseTemplate>
+                    <Component ID="A339_KNOB_OVHD_RMP3_OUTER" Node="KNOB_OVHD_RMP3_OUTER">
+                        <UseTemplate Name="ASOBO_GT_Knob_Infinite">
+                            <NODE_ID>KNOB_OVHD_RMP3_OUTER</NODE_ID>
+                            <ANIM_NAME>KNOB_OVHD_RMP3_OUTER</ANIM_NAME>
+                            <COUNT>36</COUNT>
+                            <ANIMREF_ID>0</ANIMREF_ID>
+                            <WWISE_EVENT>RMPknob</WWISE_EVENT>
+                            <ANIMCURSOR_MIN>-1</ANIMCURSOR_MIN>
+                            <ANIMCURSOR_MAX>-1</ANIMCURSOR_MAX>
+                            <ANIMTIP_0_ON_CURSOR>TurnLeft</ANIMTIP_0_ON_CURSOR>
+                            <ANIMTIP_1_ON_CURSOR>TurnRight</ANIMTIP_1_ON_CURSOR>
+                            <ANIMTIP_0>RMP 3 decrease MHZ</ANIMTIP_0>
+                            <ANIMTIP_1>RMP 3 increase MHZ</ANIMTIP_1>
+                            <CLOCKWISE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 1 (&gt;L:A32NX_A339_RMP3_MHZ, Number) }</CLOCKWISE_CODE>
+                            <ANTICLOCKWISE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ -1 (&gt;L:A32NX_A339_RMP3_MHZ, Number) }</ANTICLOCKWISE_CODE>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_KNOB_OVHD_RMP3_INNER" Node="KNOB_OVHD_RMP3_INNER">
+                        <UseTemplate Name="ASOBO_GT_Knob_Infinite">
+                            <NODE_ID>KNOB_OVHD_RMP3_INNER</NODE_ID>
+                            <ANIM_NAME>KNOB_OVHD_RMP3_INNER</ANIM_NAME>
+                            <COUNT>36</COUNT>
+                            <ANIMREF_ID>0</ANIMREF_ID>
+                            <WWISE_EVENT>RMPknob</WWISE_EVENT>
+                            <ANIMCURSOR_MIN>-1</ANIMCURSOR_MIN>
+                            <ANIMCURSOR_MAX>-1</ANIMCURSOR_MAX>
+                            <ANIMTIP_0_ON_CURSOR>TurnLeft</ANIMTIP_0_ON_CURSOR>
+                            <ANIMTIP_1_ON_CURSOR>TurnRight</ANIMTIP_1_ON_CURSOR>
+                            <ANIMTIP_0>RMP 3 decrease KHZ</ANIMTIP_0>
+                            <ANIMTIP_1>RMP 3 increase KHZ</ANIMTIP_1>
+                            <CLOCKWISE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ 1 (&gt;L:A32NX_A339_RMP3_KHZ, Number) }</CLOCKWISE_CODE>
+                            <ANTICLOCKWISE_CODE>(L:A32NX_A339_RMP3_POWER, Number) if{ -1 (&gt;L:A32NX_A339_RMP3_KHZ, Number) }</ANTICLOCKWISE_CODE>
+                        </UseTemplate>
+                    </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF1_TXT" Node="OH_R96_LAMP_VHF1_TXT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (A:LIGHT POTENTIOMETER:86, Percent) 0.008 * * 0.15 +</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF1" Node="OH_R96_LAMP_VHF1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_MODE, Number) 1 == and (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF2_TXT" Node="OH_R96_LAMP_VHF2_TXT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (A:LIGHT POTENTIOMETER:86, Percent) 0.008 * * 0.15 +</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF2" Node="OH_R96_LAMP_VHF2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_MODE, Number) 2 == and (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF3_TXT" Node="OH_R96_LAMP_VHF3_TXT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (A:LIGHT POTENTIOMETER:86, Percent) 0.008 * * 0.15 +</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_VHF3" Node="OH_R96_LAMP_VHF3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_MODE, Number) 3 == and (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_XFR" Node="OH_R96_LAMP_XFR">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number)</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_LOAD_TXT" Node="OH_R96_LAMP_LOAD_TXT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (A:LIGHT POTENTIOMETER:86, Percent) 0.008 * * 0.15 +</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_SEL" Node="OH_R96_LAMP_SEL">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_MODE, Number) 3 != (L:A32NX_RMP_L_TOGGLE_SWITCH, Bool) (L:A32NX_RMP_L_SELECTED_MODE, Number) 3 == and or (L:A32NX_RMP_R_TOGGLE_SWITCH, Bool) (L:A32NX_RMP_R_SELECTED_MODE, Number) 3 == and or and (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_POINT" Node="OH_R96_LAMP_ACTIVE_POINT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_0" Node="OH_R96_LAMP_ACTIVE_0_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_1" Node="OH_R96_LAMP_ACTIVE_0_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_2" Node="OH_R96_LAMP_ACTIVE_0_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_3" Node="OH_R96_LAMP_ACTIVE_0_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_4" Node="OH_R96_LAMP_ACTIVE_0_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_5" Node="OH_R96_LAMP_ACTIVE_0_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_0_6" Node="OH_R96_LAMP_ACTIVE_0_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_0" Node="OH_R96_LAMP_ACTIVE_1_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_1" Node="OH_R96_LAMP_ACTIVE_1_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_2" Node="OH_R96_LAMP_ACTIVE_1_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_3" Node="OH_R96_LAMP_ACTIVE_1_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_4" Node="OH_R96_LAMP_ACTIVE_1_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_5" Node="OH_R96_LAMP_ACTIVE_1_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_1_6" Node="OH_R96_LAMP_ACTIVE_1_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_0" Node="OH_R96_LAMP_ACTIVE_2_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_1" Node="OH_R96_LAMP_ACTIVE_2_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_2" Node="OH_R96_LAMP_ACTIVE_2_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_3" Node="OH_R96_LAMP_ACTIVE_2_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_4" Node="OH_R96_LAMP_ACTIVE_2_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_5" Node="OH_R96_LAMP_ACTIVE_2_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_2_6" Node="OH_R96_LAMP_ACTIVE_2_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_0" Node="OH_R96_LAMP_ACTIVE_3_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_1" Node="OH_R96_LAMP_ACTIVE_3_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_2" Node="OH_R96_LAMP_ACTIVE_3_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_3" Node="OH_R96_LAMP_ACTIVE_3_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_4" Node="OH_R96_LAMP_ACTIVE_3_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_5" Node="OH_R96_LAMP_ACTIVE_3_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_3_6" Node="OH_R96_LAMP_ACTIVE_3_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 100 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_0" Node="OH_R96_LAMP_ACTIVE_4_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_1" Node="OH_R96_LAMP_ACTIVE_4_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_2" Node="OH_R96_LAMP_ACTIVE_4_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_3" Node="OH_R96_LAMP_ACTIVE_4_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_4" Node="OH_R96_LAMP_ACTIVE_4_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_5" Node="OH_R96_LAMP_ACTIVE_4_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_4_6" Node="OH_R96_LAMP_ACTIVE_4_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 10 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_0" Node="OH_R96_LAMP_ACTIVE_5_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_1" Node="OH_R96_LAMP_ACTIVE_5_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_2" Node="OH_R96_LAMP_ACTIVE_5_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_3" Node="OH_R96_LAMP_ACTIVE_5_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_4" Node="OH_R96_LAMP_ACTIVE_5_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_5" Node="OH_R96_LAMP_ACTIVE_5_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_ACTIVE_5_6" Node="OH_R96_LAMP_ACTIVE_5_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_ACTIVE, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_ACTIVE, Number) 1 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_POINT" Node="OH_R96_LAMP_STBY_POINT">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_0" Node="OH_R96_LAMP_STBY_0_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_1" Node="OH_R96_LAMP_STBY_0_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_2" Node="OH_R96_LAMP_STBY_0_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_3" Node="OH_R96_LAMP_STBY_0_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_4" Node="OH_R96_LAMP_STBY_0_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_5" Node="OH_R96_LAMP_STBY_0_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_0_6" Node="OH_R96_LAMP_STBY_0_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_0" Node="OH_R96_LAMP_STBY_1_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_1" Node="OH_R96_LAMP_STBY_1_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_2" Node="OH_R96_LAMP_STBY_1_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_3" Node="OH_R96_LAMP_STBY_1_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_4" Node="OH_R96_LAMP_STBY_1_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_5" Node="OH_R96_LAMP_STBY_1_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_1_6" Node="OH_R96_LAMP_STBY_1_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_0" Node="OH_R96_LAMP_STBY_2_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_1" Node="OH_R96_LAMP_STBY_2_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_2" Node="OH_R96_LAMP_STBY_2_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_3" Node="OH_R96_LAMP_STBY_2_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_4" Node="OH_R96_LAMP_STBY_2_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_5" Node="OH_R96_LAMP_STBY_2_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_2_6" Node="OH_R96_LAMP_STBY_2_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1000 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_0" Node="OH_R96_LAMP_STBY_3_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_1" Node="OH_R96_LAMP_STBY_3_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_2" Node="OH_R96_LAMP_STBY_3_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_3" Node="OH_R96_LAMP_STBY_3_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_4" Node="OH_R96_LAMP_STBY_3_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_5" Node="OH_R96_LAMP_STBY_3_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_3_6" Node="OH_R96_LAMP_STBY_3_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 100 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_0" Node="OH_R96_LAMP_STBY_4_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_1" Node="OH_R96_LAMP_STBY_4_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_2" Node="OH_R96_LAMP_STBY_4_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_3" Node="OH_R96_LAMP_STBY_4_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_4" Node="OH_R96_LAMP_STBY_4_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_5" Node="OH_R96_LAMP_STBY_4_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_4_6" Node="OH_R96_LAMP_STBY_4_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 10 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_0" Node="OH_R96_LAMP_STBY_5_0">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 1005 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_1" Node="OH_R96_LAMP_STBY_5_1">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 927 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_2" Node="OH_R96_LAMP_STBY_5_2">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 1019 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_3" Node="OH_R96_LAMP_STBY_5_3">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 877 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_4" Node="OH_R96_LAMP_STBY_5_4">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 325 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_5" Node="OH_R96_LAMP_STBY_5_5">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 881 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                        <Component ID="A339_OH_R96_LAMP_STBY_5_6" Node="OH_R96_LAMP_STBY_5_6">
+                            <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_STBY, Number) 118000 &gt;= and 1 (L:A32NX_A339_RMP3_STBY, Number) 1 / int 10 % &lt;&lt; 892 &amp; 0 != and</EMISSIVE_CODE>
+                                <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                            </UseTemplate>
+                        </Component>
+                    </Component>
                     <Component ID="Data_Loading_Selector">
                         <Update Frequency="20">
                             (L:A32NX_DLS_ON, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and
