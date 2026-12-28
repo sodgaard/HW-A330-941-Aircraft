@@ -137,8 +137,8 @@ export const A330Services: React.FC = () => {
   const [cargoSelected] = useSimVar('L:A32NX_A339_CARGO_SERVICE_SELECTED', 'number', 100);
   const [doorMask] = useSimVar('L:A32NX_A339_DOOR_NOT_LOCKED_MASK', 'number', 100);
   const [invalidMask] = useSimVar('L:A32NX_A339_DOOR_INVALID_MASK', 'number', 100);
-  const [forwardPosition] = useSimVar('L:A32NX_FWD_DOOR_CARGO_POSITION', 'number', 100);
-  const [aftPosition] = useSimVar('L:A32NX_AFT_DOOR_CARGO_POSITION', 'number', 100);
+  const [forwardUpLocked] = useSimVar('L:A32NX_FWD_DOOR_CARGO_UPLOCKED', 'bool', 100);
+  const [aftUpLocked] = useSimVar('L:A32NX_AFT_DOOR_CARGO_UPLOCKED', 'bool', 100);
   const [gpuAvail] = useSimVar('L:A32NX_EXT_PWR_AVAIL:1', 'bool', 200);
   const [gpuBAvail, setGpuBAvail] = useSimVar('L:A32NX_EXT_PWR_AVAIL:2', 'bool', 200);
   const gpuBState = !groundServicesAvailable
@@ -804,7 +804,7 @@ export const A330Services: React.FC = () => {
         const requested = paired || !!(cargoSelected & bit);
         const unlocked = !!(doorMask & (bit << 8));
         const invalid = !!(invalidMask & (bit << 8));
-        const open = i === 2 || (i === 0 ? forwardPosition : aftPosition) > 0.9;
+        const open = i === 2 || !!(i === 0 ? forwardUpLocked : aftUpLocked);
         const status = invalid ? 'XX' : !unlocked ? 'LOCKED' : open ? 'OPEN' : 'UNLOCKED';
         return (
           <button
