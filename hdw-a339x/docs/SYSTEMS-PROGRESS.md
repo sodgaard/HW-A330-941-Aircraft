@@ -2,7 +2,7 @@
 
 **Work in progress · 28 December 2026** · [Systems 107 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1f95351965e71ed17c9d819a0a4217c8c0bbf52e)
 
-[ATA systems register](#ata-systems-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
+[Normal operations plan](#normal-operations-plan) · [ATA systems register](#ata-systems-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
 
 ## Overhead panel register
 
@@ -48,6 +48,24 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | Major gaps in system behaviour | 3 | 26, 27, 45 |
 | Inherited guidance and thrust control | 1 | 22 |
 
+### Normal operations plan
+
+**Next test** · Systems 107 at EDDF D1. The passenger input, pump guards, pack controls, WHEEL correction and flyPad scale are built. They need a live check. **Largest known implementation gap** · ATA 27 still uses inherited computer and actuator logic. Most other steps below start by testing existing code.
+
+| Order | Work and ownership | What remains | Evidence required to close |
+| --- | --- | --- | --- |
+| 1 | Parked controls · 21, 22, 28, 29, 31, 32, 36 | Verify the guard and second press for each electric pump, PACK FLOW and X BLEED detents, INIT A PAX NBR and the two Systems 105 fixes. | Capture direct clicks, pump pressure and accumulator charge. On WHEEL compare an empty accumulator, blue supply and retained charge. Compare current and planned flyPad markers with their labelled scale. With both engines supplying air, compare AUTO at 0, 150 and 300 passengers and after CLR. Check LO, HI, single pack, APU priority and E/WD against valve feedback and flow. |
+| 2 | Power and start · 24, 49, 70–80 | Repeat normal source changes with the latest loads and start logic. Check the inherited engine speed signal against start indications. | From cold and dark use the batteries, each GPU, APU and engine generators. Verify AC/DC buses, ties, start valves, bleed, ignition, generator pickup and source memos. Return to gate power and shut down. Log any unintended loss of powered equipment. |
+| 3 | Taxi and landing gear · 29, 32 | Prove hydraulic demand while moving. Trace inherited steering and gear behaviour before replacing any logic. | At recorded weight and speed check pushback steering disconnect, tiller and pedal response, normal and parking brakes and autobrake. Compare speed, pressure, gear doors and locks with HYD and WHEEL during a gear cycle and rollout. |
+| 4 | Manual flight controls · 27 | Map the three PRIM and two SEC channels to the real surface and hydraulic assignments. Replace the PRIM 3 proxy and connect actual actuator selection. Audit normal law, trim, high lift and spoilers. | Compare manual inputs, commanded and actual surface travel, hydraulic supply and F/CTL in both directions. Check trim, flap and slat sequence, speedbrakes, ground spoiler deployment and retraction. Keep autopilot and autothrust tuning in **AP+AT finetuning**. |
+| 5 | Turnaround · 21, 28, 52 | Separate the shared cargo door input where the simulator exposes individual states. Check the six-tank and payload logic through a second service cycle. | Compare doors and ventilation, flyPad and GSX uplifts, PAX, fuel, gross weight and CG with aircraft data and ECAM. Reconcile uplift, engine and APU use, transfers and remaining fuel. Track any unavailable door feedback explicitly. |
+| 6 | Remaining routine controls · 23, 26, 30, 31, 33, 34, 35 | Check VHF, ACP, calls and audio, normal fire tests, anti-ice, wipers, lighting, signs, ADIRS, crew oxygen test and recorder. Identify missing controls on the chosen aircraft fit, including reciprocal SEL and applicable radio modes. | Test both crew stations where fitted. Check actual audio, heat, lighting or system state and the relevant indication. Verify day and night, page selection, automatic priority and recall. Record HF, AM and CPDLC LOAD separately if applicable. |
+| 7 | Integrated flight and turnaround · all normal interfaces | Run a representative gate-to-gate flight and a sector long enough to exercise fuel and temperature schedules, then repeat the next departure setup. | Retain a trace from preparation through shutdown. Check pressurisation, pack flow, cabin and cargo temperatures, bleed, fuel transfer, trim, weight, ECAM and absence of spurious cautions at each phase change. Recheck every correction on the same revision. |
+
+**How to close an item** · Record the build, initial conditions, FCOM reference where available, cockpit input, actual system response, crew indication and result. A simulated command can prove downstream behaviour while mouse operation remains open. Track each discrepancy as a code change, calibration question or unverified test. The [ATA evidence table](#ata-evidence-and-interfaces) retains earlier passes.
+
+**Separate work** · Systems covers the MCDU passenger handoff and observes shared flight data. AP+AT finetuning owns guidance and thrust tuning. The airport is a test location shared by multiple projects. Passenger flow calibration, thermal response, CG targets and specific electrical feeds still need reference data. Failure injection, emergency configurations, alternate laws, abnormal starts, discharge, recovery and ATA 45 reset expansion follow the normal pass.
+
 ### What still needs code?
 
 The 52-position survey covers hardware layout. The table below separates simulator evidence from implementation gaps. A test covers only the named function and build. A dash means no specific missing feature is identified here. It does not certify the whole chapter. The [detailed register](#ata-evidence-and-interfaces) lists controls, indications and test references.
@@ -55,7 +73,7 @@ The 52-position survey covers hardware layout. The table below separates simulat
 | ATA | Working and tested in MSFS | Implemented, awaiting verification | Missing or still inherited | Deferred |
 | --- | --- | --- | --- | --- |
 | 21 Air conditioning | Cabin pressure through landing, APU pack response, cargo controls | MCDU passenger demand on engine bleed, high altitude behaviour | Simplified mixing and zone model | Abnormal combinations |
-| 22 Auto flight | Baseline guidance used in flight | INIT A passenger handoff to ATA 21 | A330-specific guidance and thrust remain separate work | Failure cases |
+| 22 Auto flight | Baseline guidance used in flight | INIT A passenger handoff to ATA 21 | AP+AT finetuning handles guidance and thrust separately | Failure cases |
 | 23 Communications | VHF 3 tuning, DATA selection and selected calls | Mouse and headset operation | HF, AM, CPDLC LOAD and reciprocal SEL lights | Failure routing |
 | 24 Electrical | Ground source transfers and battery operation | Updated load routing and source memos | — | RAT-only supply and recovery |
 | 26 Fire protection | Lamp and test controls, selected cargo alerts | Test timing and installation fit | Detector coverage and discharge sequence incomplete | Fault combinations |
