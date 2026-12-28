@@ -2802,6 +2802,19 @@
                     <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                     <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
                 </UseTemplate>
+                <!-- DSC-49-20. The native APU bridge only opens 8 at AVAIL, too late for start.
+                     Keep the ASU emulation separate from crew APU indications. -->
+                <Component ID="A339_APU_FUEL_LP">
+                    <Update Frequency="8">
+                        (L:A32NX_A339_APU_LP_CMD, Bool) (L:A32NX_ASU_TURNED_ON, Bool) or if{
+                            (A:FUELSYSTEM VALVE SWITCH:8, Bool) ! if{ 8 (&gt;K:FUELSYSTEM_VALVE_OPEN) }
+                            (A:FUELSYSTEM PUMP SWITCH:7, Bool) ! if{ 7 (&gt;K:FUELSYSTEM_PUMP_ON) }
+                        } els{
+                            (A:FUELSYSTEM VALVE SWITCH:8, Bool) if{ 8 (&gt;K:FUELSYSTEM_VALVE_CLOSE) }
+                            (A:FUELSYSTEM PUMP SWITCH:7, Bool) if{ 7 (&gt;K:FUELSYSTEM_PUMP_OFF) }
+                        }
+                    </Update>
+                </Component>
                 <!-- CEB DSC-28-10-50. Restore only a crossfeed valve opened automatically. -->
                 <Component ID="A339_FUEL_EMER_XFEED">
                     <Update Frequency="8">
@@ -5951,7 +5964,9 @@
                     <Update Frequency="4">
                         (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or (L:A32NX_MAN_PITOT_HEAT, Bool) or (&gt;L:A32NX_A339_HEAT_DEMAND, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_CAPT, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_CAPT, Number)
+                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)
+                        (L:A32NX_ELEC_AC_LAND_RECOVERY_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) and
+                        (L:A32NX_ELEC_CONTACTOR_2XE_IS_CLOSED, Bool) and or and (&gt;L:A32NX_A339_WHC_CAPT, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_FO, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_FO, Number)
                         (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_STBY, Number)

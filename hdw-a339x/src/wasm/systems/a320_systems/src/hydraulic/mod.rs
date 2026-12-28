@@ -1695,7 +1695,7 @@ impl A320Hydraulic {
             nose_steering: SteeringActuator::new(
                 context,
                 "NOSE_WHEEL",
-                Angle::new::<degree>(75.),
+                Angle::new::<degree>(72.),
                 AngularVelocity::new::<radian_per_second>(0.35),
                 Length::new::<meter>(0.075),
                 Ratio::new::<ratio>(0.18),
@@ -1822,7 +1822,7 @@ impl A320Hydraulic {
             braking_circuit_altn: BrakeCircuit::new(
                 context,
                 "ALTN",
-                HydraulicColor::Yellow,
+                HydraulicColor::Blue,
                 Some(Accumulator::new_brake_accumulator(brake_accumulator_charac)),
                 Volume::new::<gallon>(0.13),
             ),
@@ -2241,7 +2241,7 @@ impl A320Hydraulic {
 
         self.nose_steering.update(
             context,
-            self.yellow_circuit.system_section(),
+            self.green_circuit.system_section(),
             &self.brake_steer_computer,
             &self.pushback_tug,
             &self.bypass_pin,
@@ -2251,6 +2251,7 @@ impl A320Hydraulic {
         self.brake_steer_computer.update(
             context,
             self.green_circuit.system_section(),
+            self.blue_circuit.system_section().is_pressure_switch_pressurised(),
             &self.braking_circuit_altn,
             lgciu1,
             lgciu2,
@@ -2376,6 +2377,9 @@ impl A320Hydraulic {
 
     fn update_green_actuators_volume(&mut self) {
         self.green_circuit
+            .update_system_actuator_volumes(&mut self.nose_steering);
+
+        self.green_circuit
             .update_system_actuator_volumes(&mut self.braking_circuit_norm);
 
         self.green_circuit.update_system_actuator_volumes(
@@ -2421,9 +2425,6 @@ impl A320Hydraulic {
 
     fn update_yellow_actuators_volume(&mut self) {
         self.yellow_circuit
-            .update_system_actuator_volumes(&mut self.braking_circuit_altn);
-
-        self.yellow_circuit
             .update_system_actuator_volumes(self.flap_system.right_motor());
 
         self.yellow_circuit
@@ -2431,9 +2432,6 @@ impl A320Hydraulic {
 
         self.yellow_circuit
             .update_system_actuator_volumes(self.aft_cargo_door.actuator());
-
-        self.yellow_circuit
-            .update_system_actuator_volumes(&mut self.nose_steering);
 
         self.yellow_circuit.update_system_actuator_volumes(
             self.right_elevator
@@ -2464,6 +2462,9 @@ impl A320Hydraulic {
     }
 
     fn update_blue_actuators_volume(&mut self) {
+        self.blue_circuit
+            .update_system_actuator_volumes(&mut self.braking_circuit_altn);
+
         self.blue_circuit
             .update_system_actuator_volumes(self.slat_system.left_motor());
         self.green_circuit
@@ -2635,7 +2636,7 @@ impl A320Hydraulic {
         );
         self.braking_circuit_altn.update(
             context,
-            self.yellow_circuit.system_section(),
+            self.blue_circuit.system_section(),
             self.brake_steer_computer.alternate_controller(),
         );
 
@@ -3794,6 +3795,10 @@ struct A320HydraulicBrakeSteerComputerUnit {
     park_brake_lever_pos_id: VariableIdentifier,
 
     antiskid_brakes_active_id: VariableIdentifier,
+    antiskid_selected: bool,
+    bscu_power: [bool; 2],
+    bscu_power_ids: [VariableIdentifier; 2],
+    antiskid_available_id: VariableIdentifier,
     left_brake_pedal_input_id: VariableIdentifier,
     right_brake_pedal_input_id: VariableIdentifier,
 
@@ -3843,14 +3848,14 @@ impl A320HydraulicBrakeSteerComputerUnit {
 
     const TILLER_INPUT_GAIN: f64 = 75.;
     const TILLER_INPUT_MAP: [f64; 6] = [0., 1., 20., 40., 66., 75.];
-    const TILLER_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 4., 15., 45., 74.];
+    const TILLER_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 4., 15., 45., 72.];
 
     const AUTOPILOT_STEERING_INPUT_GAIN: f64 = 6.;
 
     const SPEED_MAP_FOR_TILLER_ACTION_KNOT: [f64; 5] = [0., 20., 70., 1500.0, 2800.0];
     const STEERING_ANGLE_FOR_TILLER_ACTION_DEGREE: [f64; 5] = [1., 1., 0., 0., 0.];
 
-    const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 74.;
+    const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 72.;
 
     // Minimum pressure hysteresis on green until main switched on ALTN brakes
     // Feedback by Cpt. Chaos — 25/04/2021 #pilot-feedback
@@ -3871,6 +3876,10 @@ impl A320HydraulicBrakeSteerComputerUnit {
         Self {
             park_brake_lever_pos_id: context.get_identifier("PARK_BRAKE_LEVER_POS".to_owned()),
             antiskid_brakes_active_id: context.get_identifier("ANTISKID BRAKES ACTIVE".to_owned()),
+            antiskid_selected: true,
+            bscu_power: [false; 2],
+            bscu_power_ids: [1, 2].map(|i| context.get_identifier(format!("A339_BSCU_{i}_POWERED"))),
+            antiskid_available_id: context.get_identifier("A339_ANTISKID_AVAILABLE".to_owned()),
             left_brake_pedal_input_id: context.get_identifier("LEFT_BRAKE_PEDAL_INPUT".to_owned()),
             right_brake_pedal_input_id: context
                 .get_identifier("RIGHT_BRAKE_PEDAL_INPUT".to_owned()),
@@ -3947,7 +3956,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
     }
 
     fn update_brake_pressure_limitation(&mut self) {
-        let yellow_manual_braking_input = self.left_brake_pilot_input
+        let alternate_manual_braking_input = self.left_brake_pilot_input
             > self.alternate_brake_outputs.left_demand() + Ratio::new::<ratio>(0.2)
             || self.right_brake_pilot_input
                 > self.alternate_brake_outputs.right_demand() + Ratio::new::<ratio>(0.2);
@@ -3958,7 +3967,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
 
         let alternate_brake_pressure_limit = Pressure::new::<psi>(if self.parking_brake_demand {
             // If no pilot action, standard park brake pressure limit
-            if !yellow_manual_braking_input {
+            if !alternate_manual_braking_input {
                 2103.
             } else {
                 // Else manual action limited to a higher max nominal pressure
@@ -3980,6 +3989,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
         &mut self,
         context: &UpdateContext,
         current_pressure: &impl SectionPressure,
+        blue_pressure: bool,
         alternate_circuit: &BrakeCircuit,
         lgciu1: &impl LgciuInterface,
         lgciu2: &impl LgciuInterface,
@@ -3990,13 +4000,19 @@ impl A320HydraulicBrakeSteerComputerUnit {
         left_brake_temperature_sensors: &[TemperatureSensor; 4],
         right_brake_temperature_sensors: &[TemperatureSensor; 4],
     ) {
-        for (brake_temperature, sensor) in self.brake_temperatures.iter_mut().zip(
-            left_brake_temperature_sensors
-                .iter()
-                .chain(right_brake_temperature_sensors),
-        ) {
-            *brake_temperature = sensor.signal();
+        // Match the physical bogies and the wheel numbers on SD WHEEL.
+        for (i, sensor) in [0, 1, 4, 5].into_iter().zip(left_brake_temperature_sensors) {
+            self.brake_temperatures[i] = sensor.signal();
         }
+        for (i, sensor) in [2, 3, 6, 7].into_iter().zip(right_brake_temperature_sensors) {
+            self.brake_temperatures[i] = sensor.signal();
+        }
+
+        // DSC-32-30. With accumulator pressure alone the pedals still work,
+        // but automatic braking and antiskid are unavailable.
+        self.anti_skid_activated = self.antiskid_selected
+            && (self.bscu_power[0] || self.bscu_power[1])
+            && (current_pressure.is_pressure_switch_pressurised() || blue_pressure);
 
         self.brake_fan_running = brake_fan_panel.brake_fan_pb_is_pressed();
 
@@ -4146,6 +4162,15 @@ impl A320HydraulicBrakeSteerComputerUnit {
     }
 }
 impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
+    fn receive_power(&mut self, buses: &impl ElectricalBuses) {
+        // DSC-24-20. Channel 1 returns with LAND RECOVERY on engine-driven
+        // emergency power only. Use DC 2 as a provisional normal channel 2 feed.
+        self.bscu_power = [
+            buses.is_powered(ElectricalBusType::DirectCurrentNamed("DC_SHED_LAND_RECOVERY")),
+            buses.is_powered(ElectricalBusType::DirectCurrent(2)),
+        ];
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.autobrake_controller.accept(visitor);
         visitor.visit(self);
@@ -4154,7 +4179,7 @@ impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
     fn read(&mut self, reader: &mut SimulatorReader) {
         self.parking_brake_demand = reader.read(&self.park_brake_lever_pos_id);
 
-        self.anti_skid_activated = reader.read(&self.antiskid_brakes_active_id);
+        self.antiskid_selected = reader.read(&self.antiskid_brakes_active_id);
         self.left_brake_pilot_input =
             Ratio::new::<percent>(reader.read(&self.left_brake_pedal_input_id));
         self.right_brake_pilot_input =
@@ -4170,6 +4195,10 @@ impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        for (id, powered) in self.bscu_power_ids.iter().zip(self.bscu_power) {
+            writer.write(id, powered);
+        }
+        writer.write(&self.antiskid_available_id, self.anti_skid_activated);
         for (id, temp) in self
             .brake_temperature_ids
             .iter()

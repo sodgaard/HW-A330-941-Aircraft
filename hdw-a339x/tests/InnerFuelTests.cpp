@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0
 #include "InnerFuel.hpp"
 #include "WingControl.hpp"
+#include "TrimControl.hpp"
 #include <cassert>
 #include <cstdio>
 #include <random>
@@ -31,10 +32,55 @@ int main() {
   assert(f.emergencySource(true,true,false,false)==3);
   assert(f.emergencySource(false,true,false,false)==2);
   assert(f.emergencySource(true,false,false,false)==3);
-  assert(!f.useTrim(10,true,true,0,false,300));
-  assert(f.useTrim(1,false,true,26000,false,300));
-  assert(!f.useTrim(1,false,true,26000,false,0));
-  assert(f.useTrim(1,false,true,15000,true,300));
+  auto select = [&](bool ground, double dt, double alt, double flow, double trim,
+                    bool refuel=false, bool fail=false, bool aftFail=false, bool valve=true) {
+    return f.apuFeed(dt,ground,true,alt,flow,refuel,trim,200.,false,fail,aftFail,valve);
+  };
+  assert(select(true,119,0,0,0).source==InnerFuel::Pipe);
+  assert(select(true,1,0,0,0).source==InnerFuel::Collector);
+  assert(select(true,1,0,0,30,true).source==InnerFuel::Pipe);
+  assert(select(true,1,0,0,30,false,true).source==InnerFuel::Pipe);
+  assert(!select(true,1,0,0,30,false,true,true).available);
+  assert(!select(true,1,0,0,30,false,false,false,false).available);
+  assert(select(false,1,25500,0,30).source==InnerFuel::Collector);
+  assert(select(false,1,25501,0,0).source==InnerFuel::Collector);
+  assert(select(false,1,25501,0,30).source==InnerFuel::Trim);
+  assert(select(false,1,24000,3,30).source==InnerFuel::Trim);
+  assert(select(false,1,26000,-3,30).source==InnerFuel::Pipe);
+  assert(!f.apuFeed(1,false,true,25000,0,false,20,0,false,false,false,true).available);
+  assert(f.apuFeed(1,false,true,27000,0,false,20,0,false,false,false,true).available);
+  double trim=300, collector=80;
+  assert(f.apuDraw(select(false,1,26000,-3,300),2,3,trim,collector)==2 && trim==298 && collector==80);
+  assert(f.apuDraw(select(false,1,27000,0,298),3,0,trim,collector)==3 && trim==295 && collector==80);
+  assert(f.apuDraw(select(false,1,21000,0,295),1,0,trim,collector)==1 && trim==295 && collector==79);
+  assert(f.apuUsedKg==6);
+  assert(f.apuFeed(1,true,false,0,0,false,20,0,false,false,false,false).source==InnerFuel::Off);
+  TrimControl tc;
+  TrimControl::Inputs a{};
+  a.dt=1; a.weight=233000; a.cg=38.6; a.kgPerGal=3.; a.altitude=21000; a.clean=true;
+  const auto nominal = tc.step(a);
+  assert(!nominal.caution && std::abs(nominal.limit-39.6)<1e-8);
+  a.cg+=.01;
+  assert(tc.step(a).caution && std::abs(tc.step(a).target-nominal.target+1.5)<1e-8);
+  a.cg=39.61; a.degraded=true;
+  assert(tc.step(a).excess && std::abs(tc.step(a).target-nominal.target+4.5)<1e-8);
+  a.speedbrakesOut=true;
+  assert(!tc.step(a).caution && !tc.step(a).excess);
+  a.speedbrakesOut=false; a.altitude=20000;
+  assert(!tc.step(a).excess);
+  for(int mass=127000; mass<=251000; ++mass)
+    assert(TrimControl::target(mass,false,false,false) <= TrimControl::aftLimit(mass)-1.);
+  a.altitude=27000; a.ac=true; a.cg=26; a.left=a.right=12000; a.leftFeed=a.rightFeed=true; a.weight=195000;
+  assert(tc.step(a).mode==1);
+  a.altitude=25000; a.trim=500;
+  assert(tc.step(a).mode==1);
+  a.inhibitAft=true; assert(!tc.step(a).moved());
+  a.inhibitAft=false; assert(!tc.step(a).moved());
+  a.manual=true; a.emergency=true; a.clean=false;
+  assert(!tc.step(a).moved());
+  a.clean=true;
+  assert(tc.step(a).mode==5 && !tc.step(a).pump);
+  puts("PASS: APU timing, sources, faults, metering, FE warning gates, envelope, transfer interlocks");
   WingControl controller;
   WingControl::Inputs in{};
   in.kgPerGal=3.039076;

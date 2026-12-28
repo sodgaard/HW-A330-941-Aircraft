@@ -53,9 +53,37 @@ struct InnerFuel {
   }
   bool blocked[2]{};
   double apuGroundSeconds{}, apuUsedKg{};
-  bool useTrim(double dt, bool ground, bool apu, double altitude, bool forward, double trim) {
-    apuGroundSeconds = ground && apu ? apuGroundSeconds + dt : 0.;
-    return apu && trim > 0. && (forward || (!ground && altitude > 25500.));
+  // DSC-28-10-100. Pipe is an accounting path, not an extra infinite tank.
+  enum Source { Off=0, Collector=1, Pipe=2, Trim=3 };
+  struct ApuFeed {
+    Source source{};
+    bool running{}, available{};
+    bool aft() const { return source == Pipe || source == Trim; }
+  };
+  ApuFeed apuFeed(double dt, bool ground, bool command, double altitude, double transfer,
+                  bool trimRefuel, double trim, double collector, bool isolated,
+                  bool fwdFailed, bool aftFailed, bool lpOpen) {
+    apuGroundSeconds = ground && command ? apuGroundSeconds + std::max(0.,dt) : 0.;
+    if (!command) return {};
+    const bool pipe = trimRefuel || transfer < 0.;
+    const bool tank = !isolated && trim > 0. && (transfer > 0. || (!ground && altitude > 25500.));
+    const Source source = pipe ? Pipe : tank ? Trim :
+        (ground && apuGroundSeconds < 120.) || fwdFailed ? Pipe : Collector;
+    const bool running = source == Collector || !aftFailed;
+    const bool wet = source == Trim || transfer < 0. || collector > 0. || trimRefuel;
+    return {source, running, running && wet && lpOpen};
+  }
+  // An aft transfer already debited its source. Divert only the arriving amount,
+  // then draw any balance from the collector. No borrowing from an isolated aft pool.
+  double apuDraw(ApuFeed feed, double request, double incoming, double& trim, double& collector) {
+    if (!feed.available || request <= 0.) return 0.;
+    const double limit = feed.source == Trim ? trim :
+        feed.source == Pipe ? std::min(trim, std::max(0.,incoming)) : 0.;
+    const double rear = std::min(request, limit);
+    trim -= rear;
+    const double used = rear + (feed.source == Trim ? 0. : side[0].draw(collector, request-rear, 1, false));
+    apuUsedKg += used;
+    return used;
   }
   // Fuel used stays with the consuming engine even when the source changes.
   Burn burn(const double total[2], const double demand[2], const Supply supply[2], bool cross) {

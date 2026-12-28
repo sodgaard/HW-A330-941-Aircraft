@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSimVar, usePersistentSetting } from '@flybywiresim/fbw-sdk';
+import { NXUnits, useSimVar, usePersistentSetting } from '@flybywiresim/fbw-sdk';
 import { fuelForDisplay, fuelInTanksForDisplay } from '../../Common/FuelFunctions';
 import { Triangle } from '../../Common/Shapes';
 import { PageTitle } from '../../Common/PageTitle';
@@ -32,7 +32,15 @@ export const FuelPage = () => {
   const [manual] = useSimVar('L:A32NX_A339_T_TANK_FWD', 'bool', 250);
   const [excess] = useSimVar('L:A32NX_A339_CG_EXCESS_AFT', 'bool', 500);
   const [cg] = useSimVar('CG PERCENT', 'percent', 500);
-  const [weight] = useSimVar('TOTAL WEIGHT', 'kilograms', 500);
+  // Use the status strip's inputs and quantization in the selected user unit.
+  const [emptyWeight] = useSimVar('EMPTY WEIGHT', 'kg', 500);
+  const [fuelWeight] = useSimVar('FUEL TOTAL QUANTITY WEIGHT', 'kg', 500);
+  const [stations] = useSimVar('PAYLOAD STATION COUNT', 'number', 1000);
+  let payloadWeight = 0;
+  for (let i = 1; i <= stations; ++i) {
+    payloadWeight += SimVar.GetSimVarValue('PAYLOAD STATION WEIGHT:' + i, 'kg');
+  }
+  const weight = Math.round(NXUnits.kgToUser(emptyWeight + fuelWeight + payloadWeight));
   const [valid] = useSimVar('L:A32NX_A339_ZFW_VALID', 'bool', 500);
   // DSC-28-20. The symbol combines trim inlet and isolation. Ground filling is not a tank transfer.
   const [inlet] = useSimVar('L:A32NX_A339_TRIM_INLET_OPEN', 'bool', 100);
@@ -193,7 +201,7 @@ export const FuelPage = () => {
           <text x={420} y={453}>GW</text>
           <text x={420} y={482}>CG</text>
           <text x={548} y={453} textAnchor="end" fill={computed ? 'lime' : 'cyan'}>
-            {computed ? Math.round(weight * (useMetric ? 1 : 2.20462262) / 100) * 100 : '--'}
+            {computed ? Math.floor(weight / 100) * 100 : '--'}
           </text>
           <text x={548} y={482} textAnchor="end" fill={!computed ? 'cyan' : excess ? 'red' : 'lime'}>
             {computed ? Number(cg).toFixed(1) : '--'}
@@ -213,14 +221,25 @@ export const FuelPage = () => {
 };
 
 const Apu = () => {
-  const [valve] = useSimVar('FUELSYSTEM VALVE OPEN:8', 'percent', 250);
-  const [fire] = useSimVar('L:A32NX_FIRE_BUTTON_APU', 'boolean', 500);
-  const color = fire && valve > 0 ? 'Amber' : valve > 0 ? 'Green' : 'White';
+  const [valve] = useSimVar('FUELSYSTEM VALVE OPEN:8', 'percent over 100', 200);
+  const [command] = useSimVar('L:A32NX_A339_APU_LP_CMD', 'bool', 200);
+  const [asu] = useSimVar('L:A32NX_ASU_TURNED_ON', 'bool', 200);
+  const [supply] = useSimVar('L:A32NX_A339_APU_SUPPLY', 'number', 200);
+  const [settled, setSettled] = React.useState(false);
+  React.useEffect(() => {
+    setSettled(false);
+    // Native valve 8 has a three second stroke. Allow one readback interval.
+    const timer = setTimeout(() => setSettled(true), 3250);
+    return () => clearTimeout(timer);
+  }, [command, asu]);
+  const failedOpen = settled && !command && !asu && valve > 0.01;
+  const failedClosed = settled && command && valve < 0.99;
+  const color = failedOpen ? 'Amber' : command && supply > 0 && valve >= 0.99 ? 'Green' : 'White';
   return (
     <g id="APU">
-      <text className={color === 'Amber' ? 'Amber' : 'White'} x="122" y="150" textAnchor="end" alignmentBaseline="central">APU</text>
-      <Triangle x={129} y={150} colour={color} fill={color === 'Amber' ? 1 : 0} orientation={-90} />
-      {valve > 0 && <path id="apuFuelLine" className={color + 'Line'} d="M147,150 l13,0" />}
+      <text className={failedClosed || failedOpen ? 'Amber' : 'White'} x="122" y="150" textAnchor="end" alignmentBaseline="central">APU</text>
+      {!failedClosed && <Triangle x={129} y={150} colour={color} fill={failedOpen ? 1 : 0} orientation={-90} />}
+      {color !== 'White' && <path id="apuFuelLine" className={color + 'Line'} d="M147,150 l13,0" />}
     </g>
   );
 };
@@ -377,9 +396,11 @@ const CrossFeedValveLine = ({ x, y, position }: EngineValveProps) => {
 
 const CrossFeedValve = ({ x, y }: EngineLpValveProps) => {
   const [position] = useSimVar('FUELSYSTEM VALVE OPEN:3', 'percent', 500);
+  const [command] = useSimVar('FUELSYSTEM VALVE SWITCH:3', 'bool', 500);
+  const disagree = command ? position < 100 : position > 0;
 
   return (
-    <g className={`ThickShape ${position > 0 && position < 100 ? 'ValveAmber' : 'ValveGreen'}`}>
+    <g className={`ThickShape ${disagree ? 'ValveAmber' : 'ValveGreen'}`}>
       <circle cx={x} cy={y} r={15} />
 
       <CrossFeedValveLine x={x} y={y} position={position} />

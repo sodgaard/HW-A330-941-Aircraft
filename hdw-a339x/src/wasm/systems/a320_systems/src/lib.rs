@@ -172,7 +172,7 @@ impl Aircraft for A320 {
             // The previous distribution cycle determines generator load.
             !self.electrical.apu_gen_contactor_open(),
             self.pneumatic.apu_bleed_air_valve(),
-            self.fuel.left_inner_tank_has_fuel_remaining(),
+            self.fuel.apu_fuel_available(),
         );
 
         // Transfer only after green hydraulic drive and generator output are established.

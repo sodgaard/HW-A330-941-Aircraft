@@ -1206,9 +1206,9 @@ export class PseudoFWC {
 
   private readonly lgciu2OnGroundDisagreeMem = new NXLogicMemoryNode(true);
 
-  private readonly yellowAccuLoPr = Subject.create(false);
+  private readonly blueAccuLoPr = Subject.create(false);
 
-  private readonly yellowAccuLoPrWarning = Subject.create(false);
+  private readonly blueAccuLoPrWarning = Subject.create(false);
 
   private readonly parkBrakeLowPrWarning = Subject.create(false);
 
@@ -2068,7 +2068,10 @@ export class PseudoFWC {
     this.radioHeight1.setFromSimVar('L:A32NX_RA_1_RADIO_ALTITUDE');
     this.radioHeight2.setFromSimVar('L:A32NX_RA_2_RADIO_ALTITUDE');
 
-    this.extPwrConnected.set(SimVar.GetSimVarValue('L:A32NX_ELEC_CONTACTOR_3XG_IS_CLOSED', 'bool'));
+    this.extPwrConnected.set(
+      !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:1', 'bool') ||
+      !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:2', 'bool'),
+    );
 
     /* ENGINE AND THROTTLE acquisition */
 
@@ -2236,16 +2239,16 @@ export class PseudoFWC {
       parkBrakeFor2Seconds && this.flightPhase678.get() && !this.flightPhase7PulseNode.read(),
     );
 
-    this.yellowAccuLoPr.set(this.sdac00511Word.bitValue(22));
-    this.yellowAccuLoPrWarning.set(
-      this.yellowAccuLoPr.get() &&
-        !(this.sdac00200Word.bitValue(22) && !yellowSysPressurised) &&
+    this.blueAccuLoPr.set(this.sdac00511Word.bitValue(22));
+    this.blueAccuLoPrWarning.set(
+      this.blueAccuLoPr.get() &&
+        !(this.sdac00200Word.bitValue(22) && !blueSysPressurised) &&
         this.dcESSBusPowered.get() &&
         !this.flightPhase9PulseNode.read(),
     );
     this.parkBrakeLowPrWarning.set(
       this.dcESSBusPowered.get() &&
-        !yellowSysPressurised &&
+        !blueSysPressurised &&
         this.sdac00511Word.bitValue(22) &&
         this.sdac00200Word.bitValue(22) &&
         !this.flightPhase9PulseNode.read(),
@@ -5313,6 +5316,7 @@ export class PseudoFWC {
     3498817: this.systemMessage('IR_7', '349881701', 2, EcamSysPage.NONE),
     3498601: this.systemMessage('GPWS_SYS', '349860101', 2, EcamSysPage.NONE),
     3498602: this.systemMessage('GPWS_TERR', '349860201', 2, EcamSysPage.NONE),
+    2899101: this.systemMessage('EXCESS_AFT_CG', '289910101', 3, EcamSysPage.FUEL),
     2498601: this.systemMessage('EMER_GEN', '249860101', 2, EcamSysPage.ELECAC),
     2798401: this.systemMessage('PRIM_1', '279840101', 2, EcamSysPage.FCTL),
     2798402: this.systemMessage('PRIM_2', '279840201', 2, EcamSysPage.FCTL),
@@ -6055,9 +6059,9 @@ export class PseudoFWC {
       side: 'LEFT',
     },
     3243085: {
-      // BRAKES Y ACCU LO PR
+      // BRAKES B ACCU LO PR
       flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.yellowAccuLoPrWarning,
+      simVarIsActive: this.blueAccuLoPrWarning,
       whichCodeToReturn: () => [
         0,
         this.fwcFlightPhase.get() === 9 ? 1 : null,
@@ -6959,11 +6963,20 @@ export class PseudoFWC {
       memoInhibit: () => false,
       side: 'RIGHT',
     },
+    '0000991': {
+      // CEB DSC-24-20. Generator output, independent of the MAN ON command.
+      flightPhaseInhib: [],
+      simVarIsActive: this.emergencyGeneratorOn,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['000099101'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
+    },
     '0000190': {
       // ELEC EXT PWR
       flightPhaseInhib: [],
       simVarIsActive: this.extPwrConnected,
-      whichCodeToReturn: () => [this.engine1Running.get() || this.engine2Running.get() ? 0 : 1],
+      whichCodeToReturn: () => [this.engine1Running.get() && this.engine2Running.get() ? 0 : 1],
       codesToReturn: ['000019002', '000019001'],
       memoInhibit: () => false,
       side: 'RIGHT',
