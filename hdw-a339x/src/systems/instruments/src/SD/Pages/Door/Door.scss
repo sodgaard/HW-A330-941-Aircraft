@@ -86,3 +86,11 @@
     from { opacity: 1; }
     to { opacity: 0.25; }
 }
+
+#DoorIndications {
+    font-size: $font-size-medium;
+    .DoorAmberText { fill: $display-amber; color: $display-amber; }
+    .DoorInvalidText { fill: $display-white; color: $display-white; }
+    .DoorCross { stroke: $display-amber; stroke-width: 2; fill: none; }
+    .DoorLeader { stroke: currentColor; stroke-width: 2; stroke-dasharray: 7 4; fill: none; }
+}

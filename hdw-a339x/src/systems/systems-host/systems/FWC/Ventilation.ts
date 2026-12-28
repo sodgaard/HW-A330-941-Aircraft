@@ -134,7 +134,8 @@ export class Ventilation {
 
       // The centre detent is zero on the LVar, signed travel is +/-10 degrees.
       const selected = 5 + limited(10 + input(k + 'TEMP_SEL'), 20);
-      const doorOpen = door || on(k + 'DOOR_OPEN');
+      const doorMask = input('DOOR_UNLOCKED_MASK') | input('DOOR_NOT_LOCKED_MASK') | input('DOOR_INVALID_MASK');
+      const doorOpen = door || on(k + 'DOOR_OPEN') || !!(doorMask & (bulk ? 1024 : 256));
       const hot = !on('BULK_HOT_OFF');
       const supply = bulk ? hot : !!read('OVHD_COND_HOT_AIR_PB_IS_ON')
         && (hot1 || (hot2 && cross));

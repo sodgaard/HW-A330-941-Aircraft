@@ -49,6 +49,7 @@ import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/P
 import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
+import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
 import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
 
@@ -1520,6 +1521,25 @@ export class PseudoFWC {
       memoInhibit: () => false,
       failure,
       sysPage,
+      side: 'LEFT',
+    };
+  }
+
+  private readonly doorSystem = new DoorSystem();
+
+  private doorMessage(index: number, code: string): EWDFailureItem {
+    const active = Subject.create(false);
+    this.systemWarnings.set('DOOR_' + index, active);
+    return {
+      // Ground servicing is handled by the engine-running gate in DoorMonitoring.
+      // Exact FWC flight-phase inhibits remain provisional.
+      flightPhaseInhib: [4, 5, 7, 8],
+      simVarIsActive: active,
+      whichCodeToReturn: () => this.aircraftOnGround.get() ? [0, 1] : [0],
+      codesToReturn: [code, doorPressWarning],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.DOOR,
       side: 'LEFT',
     };
   }
@@ -3996,8 +4016,10 @@ export class PseudoFWC {
     const equipment = this.cabinEquipment.update(
       deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
     );
+    const monitoredDoors = this.doorSystem.update(deltaTime / 1000, this.engine1Running.get() || this.engine2Running.get());
     this.systemWarnings.forEach((value, key) =>
-      value.set(ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
+      value.set((key.startsWith('DOOR_') && !!(monitoredDoors.alert & (1 << Number(key.slice(5))))) ||
+        ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
         key === 'ADR_' + adrFaults || key === 'IR_' + irFaults || key === 'EMITTING_' + equipment.emitting),
     );
     this.passengerOxyMemo.set(equipment.oxygen);
@@ -4026,14 +4048,8 @@ export class PseudoFWC {
       this.eng1pumpPBisAuto.get() &&
       this.eng2pumpPBisAuto.get();
 
-    const cabinMidLeft = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent');
-    const catering1 = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:1', 'percent');
-    const catering2 = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:2', 'percent');
-    const cabinAftLeft = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:3', 'percent');
-    const cargo = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:4', 'percent');
-
     const speeds = !toSpeedsTooLow && !toV2VRV2Disagree && !fmToSpeedsNotInserted;
-    const doors = !!(cabinMidLeft === 0 && cabinAftLeft === 0 && catering1 === 0 && catering2 === 0 && cargo === 0);
+    const doors = !monitoredDoors.inhibit;
     const surfacesNotTo =
       flapsNotInToPos ||
       slatsNotInToPos ||
@@ -4308,7 +4324,7 @@ export class PseudoFWC {
 
     const failLeft = tempFailureArrayLeft.length > 0;
 
-    const orderedFailureArrayLeft = this.mapOrder(tempFailureArrayLeft);
+    const orderedFailureArrayLeft = this.mapOrder(combineDoorWarnings(tempFailureArrayLeft));
     const orderedFailureArrayRight = this.mapOrder(tempFailureArrayRight);
     this.ewdLeftFailureActive.set(failLeft);
 
@@ -5265,6 +5281,17 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    5298101: this.doorMessage(0, '529810101'),
+    5298102: this.doorMessage(1, '529810201'),
+    5298103: this.doorMessage(2, '529810301'),
+    5298104: this.doorMessage(3, '529810401'),
+    5298105: this.doorMessage(4, '529810501'),
+    5298106: this.doorMessage(5, '529810601'),
+    5298107: this.doorMessage(6, '529810701'),
+    5298108: this.doorMessage(7, '529810801'),
+    5298109: this.doorMessage(8, '529810901'),
+    5298110: this.doorMessage(9, '529811001'),
+    5298111: this.doorMessage(10, '529811101'),
     2399001: this.systemMessage('EMITTING_1', '239900101', 2, EcamSysPage.NONE),
     2399002: this.systemMessage('EMITTING_2', '239900201', 2, EcamSysPage.NONE),
     2399003: this.systemMessage('EMITTING_3', '239900301', 2, EcamSysPage.NONE),
