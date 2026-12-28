@@ -3734,6 +3734,13 @@
                             } els{
                                 0 (&gt;L:A32NX_A339_RMP3_ACTIVE, Number) 0 (&gt;L:A32NX_A339_RMP3_STBY, Number)
                             }
+                            <!-- DSC-23-10-20. Each powered VHF cross-selection lights its own panel and the home panel. -->
+                            (L:A32NX_RMP_L_TOGGLE_SWITCH, Bool) (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and if{ (L:A32NX_RMP_L_SELECTED_MODE, Number) } els{ 0 } sp0
+                            (L:A32NX_RMP_R_TOGGLE_SWITCH, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and if{ (L:A32NX_RMP_R_SELECTED_MODE, Number) } els{ 0 } sp1
+                            (L:A32NX_A339_RMP3_POWER, Number) if{ (L:A32NX_A339_RMP3_MODE, Number) } els{ 0 } sp2
+                            l0 2 == l0 3 == or l1 1 == or l2 1 == or l0 0 &gt; and (&gt;L:A32NX_A339_RMP_L_SEL, Bool)
+                            l1 1 == l1 3 == or l0 2 == or l2 2 == or l1 0 &gt; and (&gt;L:A32NX_A339_RMP_R_SEL, Bool)
+                            l2 1 == l2 2 == or l0 3 == or l1 3 == or l2 0 &gt; and (&gt;L:A32NX_A339_RMP_3_SEL, Bool)
                             0 (&gt;L:A32NX_A339_RMP3_SELECT, Number) 0 (&gt;L:A32NX_A339_RMP3_TRANSFER, Number) 0 (&gt;L:A32NX_A339_RMP3_MHZ, Number) 0 (&gt;L:A32NX_A339_RMP3_KHZ, Number)
                         </Update>
                     <Component ID="A339_SWITCH_OVHD_RMP3" Node="SWITCH_OVHD_RMP3">
@@ -3870,7 +3877,7 @@
                         </Component>
                         <Component ID="A339_OH_R96_LAMP_SEL" Node="OH_R96_LAMP_SEL">
                             <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
-                                <EMISSIVE_CODE>(L:A32NX_A339_RMP3_POWER, Number) (L:A32NX_A339_RMP3_MODE, Number) 3 != (L:A32NX_RMP_L_TOGGLE_SWITCH, Bool) (L:A32NX_RMP_L_SELECTED_MODE, Number) 3 == and or (L:A32NX_RMP_R_TOGGLE_SWITCH, Bool) (L:A32NX_RMP_R_SELECTED_MODE, Number) 3 == and or and (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or</EMISSIVE_CODE>
+                                <EMISSIVE_CODE>(L:A32NX_A339_RMP_3_SEL, Bool) (L:A32NX_OVHD_INTLT_ANN, Number) 0 == (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and or (L:A32NX_OVHD_INTLT_ANN, Number) 2 == if{ 0.05 } els{ 1 } *</EMISSIVE_CODE>
                                 <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                             </UseTemplate>
                         </Component>
