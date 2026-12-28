@@ -2260,6 +2260,12 @@
                     <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
+                    <NODE_ID>OH_DL93_Ink</NODE_ID>
+                    <SIMVAR_INDEX>4</SIMVAR_INDEX>
+                    <POTENTIOMETER>86</POTENTIOMETER>
+                    <EMISSIVE_CODE>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</EMISSIVE_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_LIGHTING_Panel_Emissive_Template">
                     <NODE_ID>OH_DS91_Ink</NODE_ID>
                     <SIMVAR_INDEX>4</SIMVAR_INDEX>
                     <POTENTIOMETER>86</POTENTIOMETER>
@@ -3422,29 +3428,150 @@
 
                 <Component ID="Right_Column">
                     <!-- DATA LOADING SELECTOR -->
+                    <!-- 540VU. CEB DSC-45-30, DLSU option. DC 2, menu, wrap and ground gate are provisional. No file transfer. -->
                     <Component ID="Data_Loading_Selector">
-                        <!-- DATA LOADING SELECTOR SEL CTL -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_DLS_SELCTL</NODE_ID>
-                            <LEFT_SINGLE_CODE></LEFT_SINGLE_CODE>
-                            <TOOLTIPID>Select/Control (Inop.)</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
+                        <Update Frequency="20">
+                            (L:A32NX_DLS_ON, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and
+                            (A:SIM ON GROUND, Bool) and (&gt;L:A32NX_A339_DLS_POWERED, Bool)
+                            (L:A32NX_A339_DLS_POWERED, Bool) if{
+                                (L:A32NX_A339_DLS_NEXT, Bool) (L:A32NX_A339_DLS_PREV, Bool) != if{
+                                    (L:A32NX_A339_DLS_CURSOR, Number) (L:A32NX_A339_DLS_NEXT, Bool) if{ 1 } els{ 11 } + 12 %
+                                    (&gt;L:A32NX_A339_DLS_CURSOR, Number)
+                                } els{
+                                    (L:A32NX_A339_DLS_SEL, Bool) if{
+                                        (L:A32NX_A339_DLS_TARGET, Number) (L:A32NX_A339_DLS_CURSOR, Number) 1 + ==
+                                        if{ 0 } els{ (L:A32NX_A339_DLS_CURSOR, Number) 1 + }
+                                        (&gt;L:A32NX_A339_DLS_TARGET, Number)
+                                    }
+                                }
+                            } els{
+                                0 (&gt;L:A32NX_A339_DLS_CURSOR, Number)
+                                0 (&gt;L:A32NX_A339_DLS_TARGET, Number)
+                            }
+                            0 (&gt;L:A32NX_A339_DLS_NEXT, Bool)
+                            0 (&gt;L:A32NX_A339_DLS_PREV, Bool)
+                            0 (&gt;L:A32NX_A339_DLS_SEL, Bool)
+                        </Update>
+                    <Component ID="A339_SWITCH_OVHD_DLS" Node="SWITCH_OVHD_DLS">
+                        <UseTemplate Name="ASOBO_GT_Switch_Code">
+                            <NODE_ID>SWITCH_OVHD_DLS</NODE_ID>
+                            <ANIM_NAME>SWITCH_OVHD_DLS</ANIM_NAME>
+                            <ANIM_CODE>(L:A32NX_DLS_ON, Bool) 100 *</ANIM_CODE>
+                            <ANIM_LAG>400</ANIM_LAG>
+                            <LEFT_SINGLE_CODE>(L:A32NX_DLS_ON, Bool) ! (&gt;L:A32NX_DLS_ON, Bool)</LEFT_SINGLE_CODE>
+                            <TOOLTIPID>Data loading selector power (simulated)</TOOLTIPID>
                         </UseTemplate>
-                        <!-- DATA LOADING SELECTOR PREV -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_DLS_PREV</NODE_ID>
-                            <LEFT_SINGLE_CODE></LEFT_SINGLE_CODE>
-                            <TOOLTIPID>Previous (Inop.)</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
+                    </Component>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_DLS_NEXT</NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_DLS_NEXT, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Next system (simulated)</TOOLTIPID>
+                        <MOMENTARY/>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_DLS_PREV</NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_DLS_PREV, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Previous system (simulated)</TOOLTIPID>
+                        <MOMENTARY/>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                    </UseTemplate>
+                    <UseTemplate Name="FBW_Anim_Interactions">
+                        <ANIM_TYPE>BUTTON</ANIM_TYPE>
+                        <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
+                        <NODE_ID>PUSH_OVHD_DLS_SELCTL</NODE_ID>
+                        <LEFT_SINGLE_CODE>1 (&gt;L:A32NX_A339_DLS_SEL, Bool)</LEFT_SINGLE_CODE>
+                        <TOOLTIPID>Select or deselect displayed system (simulated)</TOOLTIPID>
+                        <MOMENTARY/>
+                        <NO_SEQ1 />
+                        <NO_SEQ2 />
+                    </UseTemplate>
+                    <Component ID="A339_OH_DL93_LAMP_FMGEC" Node="OH_DL93_LAMP_FMGEC">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 0 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
                         </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_SATCOM" Node="OH_DL93_LAMP_SATCOM">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 1 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_HFDR" Node="OH_DL93_LAMP_HFDR">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 2 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_CBMU" Node="OH_DL93_LAMP_CBMU">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 3 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_TCAS" Node="OH_DL93_LAMP_TCAS">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 4 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_ELMU" Node="OH_DL93_LAMP_ELMU">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 5 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_FDIMU" Node="OH_DL93_LAMP_FDIMU">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 6 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_DMC" Node="OH_DL93_LAMP_DMC">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 7 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_BMC" Node="OH_DL93_LAMP_BMC">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 8 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_CMC" Node="OH_DL93_LAMP_CMC">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 9 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_ATSU" Node="OH_DL93_LAMP_ATSU">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 10 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_EEC" Node="OH_DL93_LAMP_EEC">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 11 == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    <Component ID="A339_OH_DL93_LAMP_SEL" Node="OH_DL93_LAMP_SEL">
+                        <UseTemplate Name="ASOBO_GT_Emissive_Gauge">
+                            <EMISSIVE_CODE>(L:A32NX_A339_DLS_POWERED, Bool) (L:A32NX_A339_DLS_CURSOR, Number) 1 + (L:A32NX_A339_DLS_TARGET, Number) == and</EMISSIVE_CODE>
+                            <EMISSIVE_DRIVES_VISIBILITY>True</EMISSIVE_DRIVES_VISIBILITY>
+                        </UseTemplate>
+                    </Component>
+                    </Component>
+                    <Component ID="A339_Reset_Banks">
                     <!-- 261VU / 262VU software reset switches -->
                     <UseTemplate Name="FBW_Anim_Interactions">
                         <ANIM_TYPE>BUTTON</ANIM_TYPE>
@@ -3963,31 +4090,6 @@
                         <NO_SEQ2 />
                         <TOOLTIPID>262VU EIVMU 2 RESET - PULL / PUSH (switch only)</TOOLTIPID>
                     </UseTemplate>
-                        <!-- DATA LOADING SELECTOR NEXT -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>BUTTON</ANIM_TYPE>
-                            <ANIM_TEMPLATE>FBW_Push_Toggle</ANIM_TEMPLATE>
-                            <NODE_ID>PUSH_OVHD_DLS_NEXT</NODE_ID>
-                            <LEFT_SINGLE_CODE></LEFT_SINGLE_CODE>
-                            <TOOLTIPID>Next (Inop.)</TOOLTIPID>
-                            <MOMENTARY/>
-                            <NO_SEQ1 />
-                            <NO_SEQ2 />
-                        </UseTemplate>
-                        <!-- DATA LOADING SELECTOR ON/OFF -->
-                        <UseTemplate Name="FBW_Anim_Interactions">
-                            <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                            <ANIM_TEMPLATE>A32NX_GT_Switch_Dummy</ANIM_TEMPLATE>
-                            <NODE_ID>SWITCH_OVHD_DLS</NODE_ID>
-                            <TOGGLE_SIMVAR>L:A32NX_DLS_ON</TOGGLE_SIMVAR>
-                            <ANIM_NAME>SWITCH_OVHD_DLS</ANIM_NAME>
-                            <ANIMTIP_0>Turn ON data loading selector (Inop.)</ANIMTIP_0>
-                            <ANIMTIP_1>Turn OFF data loading selector (Inop.)</ANIMTIP_1>
-                            <WWISE_EVENT_1>lswitch</WWISE_EVENT_1>
-                            <WWISE_EVENT_2>lswitch</WWISE_EVENT_2>
-                            <NORMALIZED_TIME_1>0.1</NORMALIZED_TIME_1>
-                            <NORMALIZED_TIME_2>0.5</NORMALIZED_TIME_2>
-                        </UseTemplate>
                     </Component>
 
                     <!-- FLT CTL -->

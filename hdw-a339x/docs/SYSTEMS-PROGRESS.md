@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/b6fc66e1e22b26dceabf41a66bfacb90135c8573)
+**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/61d58c95c136e28b046082f30580040e611d842c)
 
 ## Overhead panel register
 
@@ -8,18 +8,18 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Left · L01–L20](#left-column) | 20 | 13 | 0 | 0 | 3 | 1 | 3 |
 | [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
-| [Right · R01–R19](#right-column) | 19 | 9 | 0 | 1 | 7 | 0 | 2 |
-| **All positions** | 52 | 34 | 0 | 1 | 10 | 1 | 6 |
+| [Right · R01–R19](#right-column) | 19 | 10 | 0 | 0 | 7 | 0 | 2 |
+| **All positions** | 52 | 35 | 0 | 0 | 10 | 1 | 6 |
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [b6fc66e1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/b6fc66e1e22b26dceabf41a66bfacb90135c8573)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [61d58c95](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/61d58c95c136e28b046082f30580040e611d842c)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 1 inherited position still in use (R11 data loading). The render shows 0 markers on the left, 0 in the centre and 1 on the right. [L17 and L18](#door-status-and-emergency-locator) now have revised layouts. Ten replacement positions remain open. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
+**No A32X stickers remain.** The render shows 0 markers on the left, 0 in the centre and 0 on the right. [R11](#data-loading-selector) has a working selector. [L17 and L18](#door-status-and-emergency-locator) now have revised layouts. Ten replacement positions remain open. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
@@ -82,7 +82,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | R08 | Spare below audio | Replace | Reposition the overhead ACP and provide the passenger systems bay, including PAX SYS, SATCOM, COM and IFEC where fitted. | Repartition with R07 and R09. The TAP fit has no intervening spare. |
 | R09 | Audio control · ACP 3 | A339 | Third audio station, pilot transfer, station calls, PA and COM warnings. | [Test record](#door-video-and-audio-control). [Amber COM verified](#door-status-and-emergency-locator) on VHF3 and HF1. Check hardware input and audio output. R07/R08 still need the radio stack and final spacing. |
 | R10 | Aft spare right · CVR test | A339 | TEST and ERASE with headset and boomset fittings below the right reset bank on the reference aircraft. | Both ECAM faults, CVR test, short and long erase, and airborne inhibit tested. Verify headset audio and direct clicks. |
-| R11 | Data loading | A32X | Inherited data loader moved above 262VU with its switch, screen, keys and marker. | Confirm aircraft option and data-loading functions. |
+| R11 | Data loading · 540VU | A339 | DLSU switch, screen, PREV, NEXT, SEL and simulated target selection. Static portable loader socket. | [Test record](#data-loading-selector). Confirm exact fit, list, wiring and ground logic. No data transfer. |
 | R12 | FO reading light · 262VU | Shared | Lamp and rheostat moved to 252VU. | Space reused for the right bank at R13. |
 | R13 | Spare above reading light · 262VU | A339 | Right reset bank. CPC 2, CIDS 2, VENT lanes 1 and 2 and SDF 2 affect pressure, calls, cargo ventilation and smoke detection. | See [tests and limitations](#reset-banks-and-centre-markings). Confirm remaining assignments and computer interfaces. |
 | R14 | Aft right cover · 262VU | Shared | Upper part of the right bank below R11. | Count once under R13. |
@@ -117,6 +117,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 | Area | Implemented on this branch | Verification still needed |
 | --- | --- | --- |
+| [Data loading selector](#data-loading-selector) | 540VU menu and local target selection. | Verify aircraft fit and power supply. Actual loading is outside this simulation. |
 | [Door status and emergency locator](#door-status-and-emergency-locator) | L17 and L18, individual fault indications, pedestal FAULT and simulated ELT. | Hardware timing and aircraft effectivity. |
 | [Door video and audio](#door-video-and-audio-control) | L11 and R09, lower ECAM video selection, ACP3 transfer and COM alerts. | Real camera imagery, headset separation, sound and operator-specific wiring. |
 | [ADIRS](#l10-adirs) | 221VU, fast realignment, IR and ADR isolation, ON BAT, NAV alerts and IRS MONITOR heading input. | In-flight validation and effectivity-specific electrical diagrams. |
@@ -135,6 +136,22 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Data loading selector
+
+The [Cebu Pacific A330 FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), GEN-IFIT and DSC-45-30 pages 2â€“3, identifies the 540VU DLSU for RP-C3900, RP-C3901, RP-C3902 and MSN 1967â€“1970. Its ON/OFF switch, display, PDL socket and PREV, NEXT and SEL keys differ from the earlier selector. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) informs the approximate location above the reset bank. Panel dimensions and socket placement are provisional.
+
+The simulated display scrolls through twelve example targets. The list comes from the earlier fleet description on page 1. The neo entry does not confirm that list or ordering. SEL selects or deselects the displayed target. Scrolling leaves the current selection intact. DC 2, the ground gate, wraparound, SEL indication and clearing the target at power loss are modelling assumptions. The socket is visual only. There are no software uploads, database changes, file operations or added ECAM messages.
+
+**MSFS 2024 1.9.37.0 Â· Frankfurt D1 Â· [61d58c95](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/61d58c95c136e28b046082f30580040e611d842c)**
+
+This test used the model, binary and cockpit XML from the linked revision on the verified Systems 91 package, with the two package inventories regenerated. The cabin systems and avionics hosts were unchanged.
+
+- The screen stayed dark without DC 2. A key request made while unpowered was discarded. Power-up displayed [FMGEC](Dls93-First.jpg). PREV wrapped to [EEC with SEL](Dls93-Selected.jpg). NEXT wrapped back and scrolling to [SATCOM](Dls93-Browse.jpg) left EEC selected.
+- Selecting SATCOM replaced EEC. Pressing SEL again cleared the target. OFF reset the cursor and selection. Turning down [integrated lighting](Dls93-Night.jpg) left the [powered display readable](Dls93-Unlit.jpg).
+- The [pedestal FAULT legend](Dls93-Upright.jpg) now fits in the original viewing angle. R15 and R16 received the same stroke and clearance changes as the other four aft IDs. All six remained visible in four fixed-camera frames. Motion and other viewing angles need further checks.
+
+The switch and key tests used simulator variables at the input to the cockpit XML. Two automated mouse clicks on NEXT did not change the cursor. Manual mouse operation, airborne inhibition, and a live bus interruption with an active target remain unverified.
 
 ### Door status and emergency locator
 
