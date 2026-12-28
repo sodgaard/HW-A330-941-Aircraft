@@ -227,7 +227,9 @@ const AlternateBraking = ({ x, y }: ComponentPositionProps) => {
   const hydraulics = useHydraulics();
   const { powered, selected } = useBrakeControl();
   const [accumulatorPsi] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_ACC_PRESS', 'number', maxStaleness);
-  const accumulatorOnly = !hydraulics.B.available && accumulatorPsi > 0;
+  // Match ALTERNATE_BRAKE_ACCUMULATOR_GAS_PRE_CHARGE. An empty circuit still reports ambient pressure.
+  const prechargePsi = 1000;
+  const accumulatorOnly = !hydraulics.B.available && accumulatorPsi > prechargePsi;
   const alternate = hydraulics.B.available || accumulatorOnly;
 
   return !hydraulics.G.available || !powered || !selected ? (
