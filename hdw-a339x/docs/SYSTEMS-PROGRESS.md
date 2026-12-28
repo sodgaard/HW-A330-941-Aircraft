@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/4ccd0540e8b4cfc11ba7f2b0a58eb8667a631d81)
+**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/db05c979c5aad776207c4dd9671ff652e54e1d8f)
 
 ## Overhead panel register
 
@@ -8,18 +8,18 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Left · L01–L20](#left-column) | 20 | 14 | 0 | 0 | 2 | 1 | 3 |
 | [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
-| [Right · R01–R19](#right-column) | 19 | 11 | 0 | 0 | 6 | 0 | 2 |
-| **All positions** | 52 | 37 | 0 | 0 | 8 | 1 | 6 |
+| [Right · R01–R19](#right-column) | 19 | 12 | 0 | 0 | 5 | 0 | 2 |
+| **All positions** | 52 | 38 | 0 | 0 | 7 | 1 | 6 |
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with the revised left stack and 272VU"></a></p>
 
-**Overhead mockup · [4ccd0540](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/4ccd0540e8b4cfc11ba7f2b0a58eb8667a631d81)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [db05c979](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/db05c979c5aad776207c4dd9671ff652e54e1d8f)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-**No A32X stickers remain.** The render shows 0 markers on the left, 0 in the centre and 0 on the right. [R11](#data-loading-selector) has a working selector. [The left stack](#left-overhead-and-inner-tank-split) now includes inner tank split controls at L08, flight controls at L09 and the ELT at L12. [The passenger systems panel](#passenger-systems-and-audio) occupies R09 and ACP 3 moved to R08. Eight replacement positions remain open. The first field after each ID is the original survey name. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
+**No A32X stickers remain.** The render shows 0 markers on the left, 0 in the centre and 0 on the right. [R11](#data-loading-selector) has a working selector. [The left stack](#left-overhead-and-inner-tank-split) now includes inner tank split controls at L08, flight controls at L09 and the ELT at L12. [The passenger systems panel](#passenger-systems-and-audio) occupies R09 and ACP 3 moved to R08. [RMP 3](#overhead-radio-management) is at R07. Seven aft equipment positions remain open. The first field after each ID is the original survey name. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
@@ -78,7 +78,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | R04 | Cargo smoke · 212VU | A339 | Detector voting, SDF test, guarded AGENT buttons, two shared bottles and automatic isolation. | [Ground test](#right-overhead-and-cargo-protection). Verify discharge curves, warning sequencing and audio. |
 | R05 | Cargo ventilation · 212VU | A339 | FWD and BULK valves, cooling, temperature control, heat and 285VU fan trips. | [Ground test](#right-overhead-and-cargo-protection). Verify wiring, separate door signals and thermal calibration. |
 | R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 currently switches the third spoiler channel. | Power-up, deselection and recovery passed at D1. Outboard aileron and THS takeover remain supervisory only. |
-| R07 | Forward spare right | Replace | Fit radio management panel 3 between R06 and ACP 3 at R08. | Verify tuning, independent displays and interaction with both pedestal radios. |
+| R07 | Forward spare right · now RMP 3 | A339 | Overhead VHF tuning, independent presets, transfer and display power. | [Ground test](#overhead-radio-management). Check HF, CPDLC LOAD, SEL coupling, power and physical input. |
 | R08 | Spare below audio · now ACP 3 | A339 | Third audio station moved from R09. Pilot transfer, station calls, PA and COM warnings. | [Original audio tests](#door-video-and-audio-control) and [relocation](#passenger-systems-and-audio). Check physical input and headset output. |
 | R09 | Audio control · now PAX SYS 272VU | A339 | Passenger systems power, seat and outlet cutoffs, 265VU wireless interlock. | [Ground test](#passenger-systems-and-audio). Verify operator fit, actual feeds and airborne transitions. |
 | R10 | Aft spare right · CVR test | A339 | TEST and ERASE with headset and boomset fittings below the right reset bank on the reference aircraft. | Both ECAM faults, CVR test, short and long erase, and airborne inhibit tested. Verify headset audio and direct clicks. |
@@ -105,7 +105,7 @@ The survey identified empty space on the inherited model. Panel sizes and bounda
 | Retain blanking | L13 | The [TAP A330neo photograph](https://www.wp.maufox.net/a330neo/) shows two blank faces directly aft of the ELT. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) agrees. This is specific to the illustrated fit. |
 | Count with the adjacent assembly | C11, L20 | C11 is occupied by the 265VU installation. The neo drawing shows a continuous rear left boundary, with no second panel behind the rear service plate. |
 | Revised CVR face | R10 | The TAP photograph shows CVR ERASE and TEST beside the two jacks under the right reset bank. The [A330 panel training reference](https://www.scribd.com/document/1024584001/Ata00-Ata80-Cockpit-Panel) identifies the test panel with 262VU and the ground control with 211VU. |
-| Stack revisions | L09, L12, R08 and R09 revised. R07 pending | The photographed order establishes the flight controls, ADIRS, door backup and ELT on the left and the radio, audio and passenger systems on the right. |
+| Stack revisions | L09, L12 and R07–R09 revised | The photographed order establishes the flight controls, ADIRS, door backup and ELT on the left and the radio, audio and passenger systems on the right. |
 | Revised centre face | C13 | 285VU and 252VU are installed. Rear access details remain provisional. |
 | Reset banks fitted and service areas pending | L14, L16, R13, R14 fitted. L18, L19 and R15 pending | The [component index](https://www.scribd.com/document/836411570/A330-Panels-Racks) identifies 261VU and 262VU as reset panels and 285VU as maintenance. The [Cebu FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists S33743 and overhead reset functions. Rear equipment placement outside the TAP crop follows the neo drawing provisionally. Fitting identities and exact operator options still need aircraft-specific evidence. |
 
@@ -117,6 +117,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 | Area | Implemented on this branch | Verification still needed |
 | --- | --- | --- |
+| [Overhead radio management](#overhead-radio-management) | Third station for VHF and a dedicated instrument view. | HF, LOAD, wiring and cross-panel indications. |
 | [Passenger systems and audio](#passenger-systems-and-audio) | Single 272VU switch and relocated ACP 3. | Verify slats, roll inhibition and installation options. |
 | [Left overhead and inner tank split](#left-overhead-and-inner-tank-split) | Guarded demand and modeled valve feedback. FLT CTL and ELT moved. | Actual tank partition, wiring and actuator travel time remain open. |
 | [Data loading selector](#data-loading-selector) | 540VU menu and local target selection. | Verify aircraft fit and power supply. Actual loading is outside this simulation. |
@@ -138,6 +139,26 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Overhead radio management
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), DSC-23-10-20 and DSC-34-10-30-30, distinguishes radio control from navigation backup. RMP 3 uses the active frequency of the selected simulator radio. It maintains its own VHF 1 and 2 presets and uses native standby on COM 3. NAV is inactive by design. The VHF model uses the 8.33 kHz channel sequence. The Overhead Radios camera follows the existing instrument views. The VHF 3 swap uses the simulator’s [COM3_RADIO_SWAP event](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Aircraft_Radio_Navigation_Events.htm).
+
+Offline execution of the XML covered all 160 channel positions in each direction on all three radios, MHz limits, six transfers, power gates and 2,604 digit checks, the lamp test and both DATA transfers.
+
+MSFS 2024 1.9.37.0 at EDDF D1. Both tests used the verified Systems 91 package (827be86c), changing only the cockpit files, camera and the two package indexes. On [7b7f1564](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/7b7f156407ebf6d3eab375cea30477a6a80c4078), VHF 1 and 2 presets operated independently of the pedestal and the overhead tuned VHF 3 with both pedestal switches off. COM 3 reported zero for DATA, leaving a blank active window. The first camera was too wide.
+
+[db05c979](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/db05c979c5aad776207c4dd9671ff652e54e1d8f) adds the DATA indication, a tighter view, a lamp test and clearance between the power switch and ADF.
+
+The follow-up run recorded 2,087 samples. The tests used controlled simulator inputs at the gate.
+
+- [Unpowered](Rmp97-Cold.jpg) and switched-off windows stayed blank. The [lamp test](Rmp97-Lamps.jpg) lit all digit segments and the three VHF indicators.
+- [VHF 1](Rmp97-Frequency.jpg) selected 121.955 standby while the pedestal retained 121.950. [VHF 2](Rmp97-Vhf2.jpg) selected 125.850 while the pedestal retained 124.850. Neither active frequency changed.
+- With both pedestal RMPs switched off, the overhead tuned from [DATA and 124.850 standby](Rmp97-Data.jpg) to 124.855 standby, then swapped to [124.855 active and DATA standby](Rmp97-Voice.jpg). Both pedestal VHF 3 standby values followed each transfer.
+- The [VHF3 VOICE memo](Rmp97-Memo.jpg) was present for 260 of 261 voice samples and [cleared on return to DATA](Rmp97-Cleared.jpg). It was absent for all 720 powered VHF 3 DATA samples. The three radio switches, simulator frequencies and pedestal presets matched their initial values before shutdown.
+- Two automated clicks highlighted VHF 2 but did not change selection. The simulator input selected it correctly. Verify with a physical mouse.
+
+DC 2 is provisional. The model does not yet implement HF, AM, CPDLC LOAD, 25 kHz preference, inter-panel failure routing or the reciprocal SEL lights on the pedestal. The test did not verify physical knob operation, microphone or headset sound.
 
 ### Passenger systems and audio
 
