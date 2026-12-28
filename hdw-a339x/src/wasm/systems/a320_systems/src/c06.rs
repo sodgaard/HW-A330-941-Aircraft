@@ -18,6 +18,11 @@ fn hysteresis(active: bool, value: f64, high: f64, low: f64) -> bool {
     value > high || (active && value >= low)
 }
 
+// DSC-21-10-30. Include valve feedback when both packs are selected but only one is open.
+fn high_flow(apu_supply: bool, this_open: bool, other_allowed: bool, other_open: bool) -> bool {
+    apu_supply || !other_allowed || (this_open && !other_open)
+}
+
 fn demand(
     selector: OverheadFlowSelector,
     passengers: usize,
@@ -149,6 +154,7 @@ impl Pack {
         let ground = context.is_on_ground();
         let cross = pneumatic.engine_crossbleed_is_on();
         let failed = packs.iter().any(|p| p.failed);
+        let valves = [0, 1].map(|i| pneumatic.pack_flow_valve_is_open(packs[i].id));
         let inhibited = [0, 1].map(|i| {
             let state = pneumatic.engine_state(i + 1);
             let ignition = pneumatic.engine_mode_selector() == EngineModeSelector::Ignition
@@ -169,7 +175,7 @@ impl Pack {
         });
         for i in 0..2 {
             let p = &mut packs[i];
-            let open = pneumatic.pack_flow_valve_is_open(p.id);
+            let open = valves[i];
             let mass = pneumatic
                 .pack_flow_valve_air_flow(p.id)
                 .get::<kilogram_per_second>()
@@ -184,7 +190,7 @@ impl Pack {
                 demand(
                     selector,
                     passengers,
-                    !allowed[1 - i] || pneumatic.apu_bleed_is_on(),
+                    high_flow(pneumatic.apu_bleed_is_on(), open, allowed[1 - i], valves[1 - i]),
                     failed,
                     p.bleed,
                 )
@@ -324,6 +330,24 @@ impl ControllerSignal<OutflowValveSignal> for HalfOpen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn single_pack_and_passenger_regulation() {
+        use OverheadFlowSelector::{Hi, Lo, Norm};
+        assert!(!high_flow(false, false, true, false));
+        assert!(!high_flow(false, true, true, true));
+        assert!(high_flow(false, true, true, false));
+        assert!(high_flow(false, true, false, true));
+        assert!(high_flow(true, true, true, true));
+        for (pax, auto) in [(0, 80.), (150, 90.), (300, 100.), (999, 100.)] {
+            assert_eq!(demand(Norm, pax, false, false, 200.), auto);
+            assert_eq!(demand(Lo, pax, false, false, 200.), 80.);
+            assert_eq!(demand(Hi, pax, false, false, 200.), 120.);
+            for selector in [Lo, Norm, Hi] {
+                assert_eq!(demand(selector, pax, true, false, 200.), 125.);
+            }
+        }
+    }
+
     #[test]
     fn ground_start_sequence() {
         let mut s = StartInhibit::default();

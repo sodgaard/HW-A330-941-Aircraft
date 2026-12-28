@@ -1,8 +1,8 @@
 # A339X systems overhaul
 
-**Work in progress · 28 December 2026** · [Systems 105 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/02a1ca77469852496f3acd76976e970c6ce4b7b4)
+**Work in progress · 28 December 2026** · [Systems 107 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1f95351965e71ed17c9d819a0a4217c8c0bbf52e)
 
-[ATA systems register](#ata-systems-register) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
+[ATA systems register](#ata-systems-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
 
 ## Overhead panel register
 
@@ -17,9 +17,9 @@
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
-<p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with 281VU and both reset panels"></a></p>
+<p align="center"><a href="Overhead.jpg?v=1f953519"><img src="Overhead.jpg?v=1f953519" width="370" alt="Headwind A330-941 overhead mockup with 281VU and both reset panels"></a></p>
 
-**Overhead mockup · [a2c24825](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/a2c2482597a7f77c319777544e8b676ff79ea1a1)** · [Open full resolution](Overhead.jpg)
+[R05 comparison](#systems-107-overhead-alignment) · **Overhead mockup · [1f953519](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1f95351965e71ed17c9d819a0a4217c8c0bbf52e)** · [Open full resolution](Overhead.jpg?v=1f953519)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
@@ -31,9 +31,9 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 
 ## ATA systems register
 
-[Overhead positions](#overhead-panel-register) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 bench checks](#systems-102-emergency-power-and-brakes) · [Systems 101 bench checks](#systems-101-fuel-supply) · [Detailed progress](#progress)
+[Overhead positions](#overhead-panel-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 bench checks](#systems-102-emergency-power-and-brakes) · [Systems 101 bench checks](#systems-101-fuel-supply) · [Detailed progress](#progress)
 
-**Status at Systems 105** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
+**Status at Systems 107** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
 
 - **Verified in earlier MSFS builds** · Pressure scheduling across a flight, bleed and electrical transitions, ground hydraulics, refuelling, split tanks, crossfeed, low-inner go-around and the climb and descent trim cycle. See the individual entries for limits and revisions.
 - **Normal controls first** · Check the physical input, resulting system response and display separately. Direct cockpit input remains open where only SimConnect commands were exercised. [Systems 103 and 104](#systems-103-and-104-normal-controls) cover C09 electric pump guards and C06 pack flow, including INIT A and E/WD.
@@ -52,14 +52,14 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 
 | ATA and scope | Cockpit controls | Underlying system | ECAM and warnings | Normal operation in MSFS | Failure and recovery in MSFS |
 | --- | --- | --- | --- | --- | --- |
-| 21 Air conditioning and pressure | C05, C06, R03, R05 | Dual CPCs, two outflow valves, packs, INIT A passenger input, cabin and cargo ventilation | PRESS, COND, PACK FLOW LO/HI and door interlock | [Flight schedule](#c05-flight-schedule-and-cabin-protection) and [C06 selector response](#systems-104-msfs-checks) | Ground isolation and door interlock checked. High altitude open |
-| 22 Auto flight | FCU and MCDU including INIT A 4L | Baseline guidance and thrust control. Active plan supplies passenger entry to ATA 21 | Baseline FMA and alerts | Flight use only | Dedicated failure tests open |
+| 21 Air conditioning and pressure | C05, C06, R03, R05 | Dual CPCs, two outflow valves, packs, INIT A passenger input, cabin and cargo ventilation | PRESS, COND, PACK FLOW LO/HI and door interlock | [Flight schedule](#c05-flight-schedule-and-cabin-protection) and [C06 selector response](#systems-104-msfs-checks). [AUTO demand](#systems-106-pack-controls) checked offline | Ground isolation and door interlock checked. High altitude open |
+| 22 Auto flight | FCU and MCDU including INIT A 4L | Baseline guidance and thrust control. Active plan supplies passenger entry to ATA 21 | Baseline FMA and alerts | Flight use and [INIT A entry checks offline](#systems-106-pack-controls) | Live PAX NBR and dedicated failure tests open |
 | 23 Communications | L02, R07–R09, ACP and RMP 3 | VHF tuning, CIDS and selected call routing | COM alerts and panel indications | Ground radio and station checks | CIDS inputs checked. Audio and HF open |
 | 24 Electrical | C07, L06, 261VU and 262VU | Three batteries, two external sources, ties, emergency generation, fuel and recovery loads | ELEC AC/DC, EMER GEN and EXT PWR memos | Ground source transfers on earlier builds | Ground recovery previously checked. New loads, source memos and RAT-only operation open |
 | 26 Fire protection | C10 and R04 | Engine, APU and cargo protection partly connected | Fire tests and cargo indications | Ground lamp and test controls | Detector and discharge coverage incomplete |
 | 27 Flight controls | L09 and R06 | Three PRIM and two SEC interfaces. Surface and law mapping incomplete | Computer indications and cautions | [Ground timing](#flight-control-panels) before relocation | Computer isolation on ground. In-flight laws open |
 | 28 Fuel | C08, L08 and flyPad | Six tanks, split sections, transfers, servicing, emergency pumps, APU sources and CG monitoring | FUEL, pump faults, transfer, low level, APU valve, GW and aft CG warning | [Ground servicing](#c08-ground-refuelling) and [low-inner go-around and FL270 cycle](#systems-100-fuel-integration) | [Pressure and valves](#c08-pressure-and-valve-feedback), crossfeed both ways, main pump faults and standby recovery. [Systems 104 normal supply and flyPad checks](#systems-104-msfs-checks). Emergency supply, nominal CG curve and chart retest open |
-| 29 Hydraulics | C09 | Four engine pumps, three electric pumps, green RAT, green steering, blue alternate and parking brakes | HYD and WHEEL | [Three pumps and blue recharge](#systems-104-msfs-checks) | Engine and pump loss checked. Consumer isolation and in-flight validation open |
+| 29 Hydraulics | C09 | Four engine pumps, three electric pumps, green RAT, green steering, blue alternate and parking brakes | HYD and WHEEL | [Three pumps and blue recharge](#systems-104-msfs-checks). [Guard logic](#systems-106-pack-controls) checked offline | Engine and pump loss checked. Consumer isolation and in-flight validation open |
 | 30 Ice and rain | C04, L01 and R01 | Wipers, metered repellent, probe and anti-ice controls | Heat and anti-ice indications | Ground checks on both wipers and selected heaters | Inhibition checked. Airborne and DC isolation open |
 | 31 Indicating and recording | SD keys, L04 and R10 | Page selection, warnings, CVR and DFDR | Selected synoptics and alerts | Recorder windows, [FUEL and WHEEL checks](#systems-104-msfs-checks) | Door warning combination checked. Global prioritisation and recall open |
 | 32 Landing gear and brakes | Pedals, tiller, parking brake, antiskid and autobrake | Green normal, blue alternate and parking, accumulator and two BSCU power inputs. Gear partly inherited | [WHEEL and blue accumulator warning](#systems-102-emergency-power-and-brakes) | Ground pressure and WHEEL checks in 104 | Retest WHEEL with an empty accumulator. Pedal braking, stopping distance, accumulator endurance and alternate gear extension open |
@@ -108,14 +108,14 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | C03 | Interior lights and signs · 215VU | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat with captain recovery feed | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A339 | OVBD extract display, two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS. CPC reset inputs now affect controller availability. | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. [Extract override](Vent-Press.jpg) verified on the ground. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
-| C06 | Air conditioning · AIR · 225VU | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR, BLEED, [PAX NBR and LO/HI memos](#systems-103-and-104-normal-controls) | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. [Crossbleed, LO/HI/AUTO and both selectors](#systems-104-msfs-checks) checked. Verify direct inputs, INIT A, engine bleed demand and heaters. |
+| C06 | Air conditioning · AIR · 225VU | A339 | [Re-centred knobs](#systems-107-overhead-alignment), BMC isolation, pack control, two HOT AIR valves, RAM AIR, BLEED, [PAX NBR and LO/HI memos](#systems-103-and-104-normal-controls) | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. [Crossbleed, LO/HI/AUTO and both selectors](#systems-104-msfs-checks) checked. Verify direct inputs, INIT A, engine bleed demand and heaters. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties, ELEC AC/DC, source memos and emergency pump loads | Four matching edge screws and dimming checked in MSFS. Ground transitions tested, including GPU A to APU to engine generators. Check emergency states and service loads, including automatic X FEED and pump 2 replacement. |
 | C08 | Fuel · 245VU | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring. Crossfeed charges the supplying tank and retains each engine’s own consumption. | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. [Systems 100 checks](#systems-100-fuel-integration). [APU supply, trim, GW and CG flight](#systems-104-msfs-checks). Check emergency pumps and confirm the nominal CG curve. |
-| C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD. Green supplies steering and normal braking. Blue supplies alternate and parking braking. [Three independent spring-loaded ON buttons](#systems-103-and-104-normal-controls). | Ground engine and pump loss checks. [Day and night colours checked](#reset-banks-and-centre-markings). [Blue recharge and WHEEL](#systems-104-msfs-checks) checked. Verify mouse input, steering, pedal braking and airborne logic. |
+| C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD. Green supplies steering and normal braking. Blue supplies alternate and parking braking. [Revised guards and three spring-loaded ON buttons](#systems-106-pack-controls). | Ground engine and pump loss checks. [Day and night colours checked](#reset-banks-and-centre-markings). [Blue recharge and WHEEL](#systems-104-msfs-checks) checked. Verify mouse input, steering, pedal braking and airborne logic. |
 | C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
 | C11 | Forward spare centre · survey boundary | Shared | Already part of the C12 pedestal lamp assembly, 265VU. | Count once under C12. No separate plate. |
 | C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
-| C13 | Aft centre cover · 285VU / 252VU | A339 | Ground power for both FADECs, oxygen timer, interphone override, three leak valves, APU fire shutdown reset, fan reset, towing warning and two dimmers. | 27 ground checks repeated at D1. [Forward cargo fan reset](#right-overhead-and-cargo-protection) verified after cooling. Check direct mouse operation, guard clearance, wiring and in-flight inhibits. |
+| C13 | Aft centre cover · 285VU / 252VU | A339 | Ground power for both FADECs, oxygen timer, interphone override, three leak valves, APU fire shutdown reset, fan reset, towing warning and [two dimmers](#systems-107-overhead-alignment). | 27 ground checks repeated at D1. [Forward cargo fan reset](#right-overhead-and-cargo-protection) verified after cooling. Check direct mouse operation, guard clearance, wiring and in-flight inhibits. |
 
 ### Right column
 
@@ -125,7 +125,7 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | R02 | Manual engine start · 212VU | A339 | Animated interlocked guards, moving ON legends, starter air, ignition, fuel, wet and dry motoring, retry and relight. | Wet crank, failed manual, locked rotor, hot restart and two quick relights tested. See the [corrective check](#man-start-and-avail). Verify hardware clicks and the EEC envelope. |
 | R03 | Ventilation · 212VU | A339 | Cabin fan feedback, extract modes, ditching priority and AVNCS smoke. | [Ground test](#right-overhead-and-cargo-protection). Check physical input and airflow in flight. |
 | R04 | Cargo smoke · 212VU | A339 | Detector voting, SDF test, guarded AGENT buttons, two shared bottles and automatic isolation. | [Ground test](#right-overhead-and-cargo-protection). Verify discharge curves, warning sequencing and audio. |
-| R05 | Cargo ventilation · 212VU | A339 | FWD and BULK valves, cooling, temperature control, heat and 285VU fan trips. | [Ground test](#right-overhead-and-cargo-protection). Verify wiring, separate door signals and thermal calibration. |
+| R05 | Cargo ventilation · 212VU | A339 | FWD and BULK valves, [centred cooling and temperature knobs](#systems-107-overhead-alignment), heat and 285VU fan trips. | [Ground test](#right-overhead-and-cargo-protection). Check flange clearance in MSFS. Verify wiring, separate door signals and thermal calibration. |
 | R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 currently switches the third spoiler channel. | Power-up, deselection and recovery passed at D1. Outboard aileron and THS takeover remain supervisory only. |
 | R07 | Forward spare right · now RMP 3 | A339 | Overhead VHF tuning, independent presets, transfer and display power. | [Ground test](#overhead-radio-management). Check HF, CPDLC LOAD, SEL coupling, power and physical input. |
 | R08 | Spare below audio · now ACP 3 | A339 | Third audio station moved from R09. Pilot transfer, station calls, PA and COM warnings. | [Original audio tests](#door-video-and-audio-control) and [relocation](#passenger-systems-and-audio). Check physical input and headset output. |
@@ -189,6 +189,31 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Systems 107 overhead alignment
+
+[Model 1f953519](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1f95351965e71ed17c9d819a0a4217c8c0bbf52e) centres the three R05 cargo knobs and four C06 AIR knobs on their rotation axes. The earlier placement used the grip outline, leaving the R05 pivots approximately 0.8–1.1 mm off centre in the front view. The cargo knobs now follow the slope of the right panel. Their animation tracks are separate from the centre knobs.
+
+| R05 before | R05 with covered shaft openings |
+| --- | --- |
+| ![Earlier cargo panel](R05-Before.png) | ![Centred cargo selectors](R05-After.png) |
+
+**Model checks** · Each circular R05 opening is 8 mm across, a modelling assumption. The flange covers it and the scale sits outside. The reading light dimmers also have smaller concealed backing discs. All seven AIR and cargo knobs cleared the face in the keyframe checks. The circularity survey covered full rims and their backing layers across the three columns. It excluded rectangular apertures, keyways and the outer texture boundaries of 12 lighting surfaces. The 116 existing edge seats fitted semicircles within 0.01 mm in the local planes. These checks cover model geometry only. Simulator appearance and interaction still need verification.
+
+### Systems 106 pack controls
+
+[Aircraft 349a5f23](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/349a5f23882b96c1508f24e007a3993e5c1dc519) includes both Systems 105 display corrections. The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) describes the crew controls in DSC-21-10-30, DSC-21-10-50, DSC-22_20-50-10-28 and DSC-29-20.
+
+| Input | Expected response and model assumptions |
+| --- | --- |
+| C09 green, blue and yellow ON | First click on a closed cover or through its opening lifts the cover. A separate press sends a momentary request. The controller owns the run latch and lamp. The modeled full travel and 250 ms pulse are implementation choices. |
+| INIT A 4L | Enter 0–999. An empty scratchpad recalls an existing number. Only the active plan supplies the controller. CLR uses the loaded passenger count in this model. An explicit zero remains valid. Editing this field does not board or remove anyone. |
+| C06 on two engine bleeds | LO commands 80% and HI 120%. AUTO uses the entered count. The provisional schedule increases from 80% at zero passengers to 100% at 300 and remains there above 300. The FCOM does not give the exact curve. |
+| One pack or APU bleed | Normal demand rises to 125% regardless of selector. Valve feedback accounts for a single open pack even with both selected. Temperature and bleed protection can reduce demand. BLEED indicates measured flow, which can differ from demand. |
+
+**Offline checks** · 32 INIT A, active plan and memo cases, all three cover and spring return paths, both three-position selectors and three focused Rust tests. The full-cabin case produced 204 forward and 232 aft without overflowing a signed byte.
+
+**Build** · The isolated 349a5f23 package passed 38 project tests, generated host checks against published and clean main, and 256 WHEEL display cases. Live checks are scheduled with the updated model.
 
 ### Systems 104 MSFS checks
 
@@ -311,7 +336,7 @@ Across 6,603 samples including the final test hold, both engines continued runni
 
 ### Door monitoring and aft panels
 
-**Systems 98** · [Aircraft a2c24825](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/a2c2482597a7f77c319777544e8b676ff79ea1a1) · [Overhead](Overhead.jpg)
+**Systems 98** · [Aircraft a2c24825](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/a2c2482597a7f77c319777544e8b676ff79ea1a1) · [Overhead](Overhead.jpg?v=1f953519)
 
 The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) lists DOOR SW OVRD as fitted in GEN-IFIT 00016973. DSC-52-10-80 and DSC-52-20 describe door monitoring, the two indications and the pressure interlock. DSC-52-30-20 covers the separate cockpit door controller. DSC-24-10-20-40 locates the actual circuit breakers in the electronics bay.
 
@@ -454,7 +479,7 @@ The Frankfurt D1 retest on [357964d9](https://github.com/sodgaard/HW-A330-941-Ai
 
 ### GPWS, emergency electrical and evacuation
 
-**Systems 87** · [Aircraft 40511dd1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/40511dd14c12648bd6ea46c5869c6fe2a9103099) · [Overhead](Overhead.jpg)
+**Systems 87** · [Aircraft 40511dd1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/40511dd14c12648bd6ea46c5869c6fe2a9103099) · [Overhead](Overhead.jpg?v=1f953519)
 
 [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) sections DSC-34-20-40-40, DSC-24-10-30-30, DSC-24-20 and DSC-23-40-10 provide the behaviour. The [TAP MSN 1819 photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) provides the panel layout. The [A330 AFM EMER-24](https://portail-navigabilite.online/espace_inspecteurs/uploads/afm__a330__revision_date_10-may-2022.pdf#page=219) supports modelling the remaining emergency pump as L PUMP 2. Aircraft-specific wiring still needs confirmation.
 
@@ -478,7 +503,7 @@ The Frankfurt D1 retest on [357964d9](https://github.com/sodgaard/HW-A330-941-Ai
 
 ### Flight control panels
 
-**Systems 85** · [Aircraft 32f414cd](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/32f414cddb4fe2878b94fcad310d24dab11afafe) · [Overhead](Overhead.jpg)
+**Systems 85** · [Aircraft 32f414cd](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/32f414cddb4fe2878b94fcad310d24dab11afafe) · [Overhead](Overhead.jpg?v=1f953519)
 
 The [TAP A330neo overhead](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) establishes the switch order. The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) describes the crew controls and indications in DSC-27-20-30, computer assignments in DSC-27-10-20 and turbulence damping in DSC-27-20-10-60. Five guarded computer switches and one unguarded TURB DAMP control replace the inherited two ELAC, three SEC and two FAC switches.
 
@@ -494,7 +519,7 @@ The [TAP A330neo overhead](https://www.wp.maufox.net/wp-content/uploads/2018/07/
 
 ### Right overhead and cargo protection
 
-**Systems 82 and 83** · [Aircraft 6cc767c0](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6cc767c014e93e1487953bdb815eeae1f50331ae) · [Visual corrections be4acabe](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86) · [Overhead render](https://github.com/sodgaard/HW-A330-941-Aircraft/blob/0dfb314a085987401fb4f69467c9f46cd5c721a0/hdw-a339x/docs/Overhead.jpg)
+**Systems 82 and 83** · [Aircraft 6cc767c0](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6cc767c014e93e1487953bdb815eeae1f50331ae) · [Visual corrections be4acabe](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/be4acabecc8123c47e7ac250ce1049be93ff3f86) · [Overhead render](https://github.com/sodgaard/HW-A330-941-Aircraft/blob/0dfb314a085987401fb4f69467c9f46cd5c721a0/hdw-a339x/docs/Overhead.jpg?v=1f953519)
 
 The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) covers the ventilation and cargo installations in DSC-21-10, 21-30 and 21-40 and smoke protection in DSC-26-30 and 26-50. The forward cooling and heating option follows RP-C3900–3902 and MSN 1967–1970. The [TAP A330neo photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) supplies the layout reference. The R numbers identify survey positions within the right assembly.
 
@@ -527,7 +552,7 @@ Direct mouse operation, audio, airborne behaviour and aircraft-specific electric
 
 ### Reset banks and centre markings
 
-**Systems 80 functional tests** · [Aircraft e433eb9b](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/e433eb9b48b9b4d127a0989a9e2fdb8e88b78851) · **Systems 81 lighting retest** · [Aircraft 25244f58](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/25244f58a0d94b7d7ce778eb8d0261ef51970207) · [Overhead render](Overhead.jpg)
+**Systems 80 functional tests** · [Aircraft e433eb9b](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/e433eb9b48b9b4d127a0989a9e2fdb8e88b78851) · **Systems 81 lighting retest** · [Aircraft 25244f58](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/25244f58a0d94b7d7ce778eb8d0261ef51970207) · [Overhead render](Overhead.jpg?v=1f953519)
 
 The two side panels have 47 independent pull/push switches and 13 blank inserts. **Four reset inputs affected systems in Systems 80.** AEVC, two VENT lanes and two SDF inputs brought the count to nine. The [two PSCU inputs](#door-monitoring-and-aft-panels) bring it to eleven. Each CPC input makes one automatic pressure channel unavailable while held. The other can take over. Resetting both leaves the manual path independent. The two CIDS inputs affect the simulated cabin call directors. The MECH horn stays independent. The other 36 switches store their individual position and carry INOP labels on their caps. No simulated breaker or electrical bus is opened. Channel inhibition approximates reset behaviour. Computer reboot timing, internal state reinitialisation and the complete CIDS network remain open.
 
@@ -556,7 +581,7 @@ In the Systems 81 retest at Frankfurt D1, the [daylight view](Lighting-Day.jpg) 
 
 ### C13 maintenance and reading lights
 
-[Aircraft 632072a2](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/632072a2df611b7bb7365d5390941a446a431072) · [Systems 78 overhead render](https://github.com/sodgaard/HW-A330-941-Aircraft/blob/4a9b483b0ed2c4940f97a9f76211b14a0d2fc75e/hdw-a339x/docs/Overhead.jpg)
+[Aircraft 632072a2](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/632072a2df611b7bb7365d5390941a446a431072) · [Systems 78 overhead render](https://github.com/sodgaard/HW-A330-941-Aircraft/blob/4a9b483b0ed2c4940f97a9f76211b14a0d2fc75e/hdw-a339x/docs/Overhead.jpg?v=1f953519)
 
 **Configuration** · The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) defines the operating logic. The [neo drawing](https://www.flightvectors.com/resources/A330-NEO-Cockpit-Poster-50.jpg) sets the equipment order. A [removed A330 285VU](https://www.aviation-gadgets.com/photo/airbus-a330-multi-functional-control-panel-285vu/) helps identify the controls. That example includes options. Cebu GEN-IFIT lists cockpit refuelling as absent, so the REFUEL position stays blank and the existing flyPad and GSX workflow is unchanged. The model omits the extra CMC 1 switch absent from the neo drawing. The dimensions are estimates within the existing 620 mm mockup.
 
@@ -597,7 +622,7 @@ The second run recorded all 27 conditions again in 3,490 samples, including both
 
 ### Calls, oxygen and recorders
 
-[Aircraft 6a46addf](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6a46addf06e6b0d0dec2c4ad99daba444cf30f24) · [Overhead render](Overhead.jpg)
+[Aircraft 6a46addf](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6a46addf06e6b0d0dec2c4ad99daba444cf30f24) · [Overhead render](Overhead.jpg?v=1f953519)
 
 The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) provides the operating logic. DSC-23-10-40, DSC-23-20-20/30 and DSC-31-60 cover the call and recorder functions. DSC-35-20 and DSC-35-30 distinguish the two crew oxygen systems fitted on RP-C3900/3901/3902 from the passenger generators. DSC-70-80 and DSC-70-90 cover engine starting.
 
@@ -629,7 +654,7 @@ Two discrepancies remained on 6a46addf. The [pressed switches](Cabin-GuardDepth.
 
 [Latest MAN START and AVAIL checks](#man-start-and-avail). The results below document the earlier builds.
 
-[Aircraft d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c) · [Overhead](Overhead.jpg)
+[Aircraft d47dba0c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d47dba0c81b12d4ee27b7d441b84f56606c8c87c) · [Overhead](Overhead.jpg?v=1f953519)
 
 The two guarded switches on the right overhead use the [TAP A330neo flight deck](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) as a visual reference. R02 is the survey identifier on the shared 212VU face. The dimensions are a photo-based approximation.
 
@@ -646,7 +671,7 @@ The [Cebu Pacific FCOM, effective 16 June 2022](https://www.scribd.com/document/
 
 **MSFS 2024 results**
 
-[First test, 5dff9f87](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5dff9f87f65d4d538af73d2e02b5c601682c5cc4) · [Signal traces](R02-Start.svg) · [Overhead](R02-Overhead.jpg) · [Manual no light-up](R02-Manual.jpg) · [Retry on ENG 2](R02-Retry.jpg) · [Rotor lock and AVAIL](R02-Locked.jpg) · [ENG 1 manual](R02-Dual.jpg) · [ENG 2 airborne](R02-Air.jpg)
+[First test, 5dff9f87](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5dff9f87f65d4d538af73d2e02b5c601682c5cc4) · [Signal traces](R02-Start.svg) · [Overhead](R02-Overhead.jpg?v=1f953519) · [Manual no light-up](R02-Manual.jpg) · [Retry on ENG 2](R02-Retry.jpg) · [Rotor lock and AVAIL](R02-Locked.jpg) · [ENG 1 manual](R02-Dual.jpg) · [ENG 2 airborne](R02-Air.jpg)
 
 MSFS 2024 1.9.37.0, EDDF D1 at 1×. The Ready for Pushback preset provided power, bleed and pumps from cold and dark. It was cancelled during alignment before any engine start. The test drove the cockpit input variables and MASTER and selector events through SimConnect. Failure inputs were cleared before the airborne checks. The recorded values are sampled, with a maximum interval of 0.43 s.
 
@@ -704,7 +729,7 @@ The installed model retains all 21 yellow markers. Both overhead camera views we
 
 ### Centre overhead and startup
 
-[Aircraft c7e07d20](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04) · [Full overhead render](Overhead.jpg)
+[Aircraft c7e07d20](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c7e07d202ada0bd1ef337832b3bba9c1bf258d04) · [Full overhead render](Overhead.jpg?v=1f953519)
 
 **255VU**. The [TAP A330neo photograph](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) shows three aligned fire controls, a single engine TEST below the APU section, a separate APU TEST on its left and the APU agent on its right. The revised panel retains the existing isolation and agent logic. The common test commands both engine warning circuits together. The separate APU test still operates its own circuit.
 
@@ -871,7 +896,7 @@ The pack controllers move the pneumatic flow valves and measure mass flow. They 
 
 The first run also exposed hidden button caps, missing HOT AIR 2 initialization and approximately 80% delivered flow against a 125% APU demand. The next revision limits visible cap travel to the available recess, initializes HOT AIR 2 alongside HOT AIR 1 in six flight presets, adds green backlighting control and increases pack discharge capacity.
 
-**MSFS 2024 1.9.37.0 retest** · Aircraft [64221f00](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/64221f00831cd4672bbeaabd98a4e0d35c28abcf) at Frankfurt D1. All eight [button faces](C06-Overhead.jpg) were visible under power. Both HOT AIR selectors initialized ON in the updated D1 flight. At [APU supply with crossbleed AUTO](C06-APU.jpg), the pack flow gauges rose past HI and the outlet pressures indicated 33 and 32 psi. [Manual isolation](C06-Isolated.jpg) closed the right pack valve, displayed amber. Each pack also closed separately on its own pushbutton.
+**MSFS 2024 1.9.37.0 retest** · Aircraft [64221f00](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/64221f00831cd4672bbeaabd98a4e0d35c28abcf) at Frankfurt D1. All eight [button faces](C06-Overhead.jpg?v=1f953519) were visible under power. Both HOT AIR selectors initialized ON in the updated D1 flight. At [APU supply with crossbleed AUTO](C06-APU.jpg), the pack flow gauges rose past HI and the outlet pressures indicated 33 and 32 psi. [Manual isolation](C06-Isolated.jpg) closed the right pack valve, displayed amber. Each pack also closed separately on its own pushbutton.
 
 | Ground configuration | Left flow | Right flow | Left outlet | Right outlet |
 | --- | ---: | ---: | ---: | ---: |
