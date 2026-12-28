@@ -2818,6 +2818,20 @@
                         (L:A32NX_A339_CTR_R_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:4, Bool) != if{
                             (L:A32NX_A339_CTR_R_RUN, Bool) if{ 4 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 4 (&gt;K:FUELSYSTEM_PUMP_OFF) }
                         }
+                        <!-- CEB DSC-28-10-50. Open X FEED on entry to emergency generation.
+                             On recovery restore only a valve opened here. -->
+                        (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) or !
+                        (L:A32NX_ELEC_CONTACTOR_2XE_IS_CLOSED, Bool) and if{
+                            (A:FUELSYSTEM VALVE SWITCH:3, Bool) ! if{
+                                1 (&gt;O:AutoCrossfeed)
+                                3 (&gt;K:FUELSYSTEM_VALVE_OPEN)
+                            }
+                        } els{
+                            (O:AutoCrossfeed) if{
+                                3 (&gt;K:FUELSYSTEM_VALVE_CLOSE)
+                                0 (&gt;O:AutoCrossfeed)
+                            }
+                        }
                         (L:A32NX_A339_L_STBY_RUN, Bool) (A:FUELSYSTEM PUMP SWITCH:8, Bool) != if{
                             (L:A32NX_A339_L_STBY_RUN, Bool) if{ 8 (&gt;K:FUELSYSTEM_PUMP_ON) } els{ 8 (&gt;K:FUELSYSTEM_PUMP_OFF) }
                         }

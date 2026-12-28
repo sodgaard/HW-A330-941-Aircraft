@@ -15,6 +15,7 @@ struct WingControl {
     double inner{}, outer{};
     bool selected[2]{}, standbyOff{}, ctrSelected{};
     Pump main[2]{}, standby{}, ctr{};
+    bool frontDry{}, aftDry{};
     bool inletShut{}, inletOpen{}, outerShut{}, outerInletOpen{}, dry{};
   };
   struct Inputs {
@@ -30,6 +31,8 @@ struct WingControl {
   struct Delivery {
     Status main[2]{}, standby{}, ctr{};
     bool inlet{}, outerValve{}, low{}, feed{}, ctrPressure{};
+    int mainCount{};
+    bool standbyFeed{};
     double fromCenter{}, toOuter{}, gravity{};
   };
   struct Result {
@@ -82,14 +85,15 @@ struct WingControl {
       d.low = m.low >= 60.;
       bool standbyDemand = false;
       for (int j = 0; j < 2; ++j) {
-        const bool ok = w.main[j].good() && w.inner > 0;
+        const bool ok = w.main[j].good() && w.inner > 0 && !w.frontDry;
         d.main[j] = status(m.delay[j], in.dt, w.selected[j], true, ok);
-        d.feed |= w.selected[j] && ok;
+        if (w.selected[j] && ok) ++d.mainCount;
         standbyDemand |= !w.selected[j] || d.main[j].fault;
       }
-      const bool backup = w.standby.good() && w.inner > 0;
+      const bool backup = w.standby.good() && w.inner > 0 && !w.aftDry;
       d.standby = status(m.delay[2], in.dt, !w.standbyOff, standbyDemand, backup);
-      d.feed |= d.standby.run && backup;
+      d.standbyFeed = d.standby.run && backup;
+      d.feed = d.mainCount > 0 || d.standbyFeed;
       const bool pressure = m.pressure(w.ctr, w.ctrSelected && in.center > 0, in.dt);
       d.ctrPressure = pressure;
       d.ctr = status(m.delay[3], in.dt, w.ctrSelected, in.ctrManual || in.center > 0, pressure, warn);
