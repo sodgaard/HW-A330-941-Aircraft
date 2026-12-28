@@ -329,9 +329,46 @@ function findSamplersForNode(gltf, nodeIndex) {
     return samplers;
 }
 
+// Retain the hinge and rest orientation of a rigid, single-axis clip.
+// Generate an angle-linear rotation track for hydraulic position feedback.
+function setRotationTravel(buffer, gltf, nodeIndex, degrees) {
+    const channels = gltf.animations.flatMap((anim) => anim.channels
+        .filter((c) => c.target.node === nodeIndex && c.target.path === 'rotation')
+        .map((c) => anim.samplers[c.sampler]));
+    if (channels.length !== 1) throw new Error('Expected one hinge rotation track');
+    const { output, interpolation = 'LINEAR' } = channels[0];
+    const acc = gltf.accessors[output];
+    const view = gltf.bufferViews[acc.bufferView];
+    const refs = gltf.animations.flatMap((a) => a.samplers).filter((s) => s.output === output);
+    if (refs.length !== 1 || interpolation !== 'LINEAR' || acc.type !== 'VEC4' ||
+        acc.componentType !== 5126 || acc.count !== 101 || acc.min || acc.max || view.buffer !== 0) {
+        throw new Error('Unexpected or shared rotation accessor');
+    }
+    const start = (view.byteOffset || 0) + (acc.byteOffset || 0);
+    const offset = (i, j) => start + i * (view.byteStride || 16) + j * 4;
+    const read = (i) => [0, 1, 2, 3].map((j) => buffer.readFloatLE(offset(i, j)));
+    const from = read(0);
+    const to = read(acc.count - 1);
+    const theta = Math.acos(from.reduce((sum, n, j) => sum + n * to[j], 0));
+    if (!(Math.abs(theta * 360 / Math.PI - 35) < 0.1)) throw new Error('Unexpected spoiler hinge range');
+    for (let i = 1; i < acc.count; i++) {
+        const angle = degrees * Math.PI / 360 * i / (acc.count - 1);
+        const a = Math.sin(theta - angle) / Math.sin(theta);
+        const b = Math.sin(angle) / Math.sin(theta);
+        const q = from.map((n, j) => a * n + b * to[j]);
+        const norm = Math.hypot(...q);
+        q.forEach((v, j) => buffer.writeFloatLE(v / norm, offset(i, j)));
+    }
+}
+
 function applyOutputSamplerModifications(buffer, gltfPath, modifications) {
     const gltf = JSON.parse(fs.readFileSync(gltfPath, 'utf8'));
     for (const mod of modifications) {
+        if (mod.rotationTravelDegrees) {
+            const nodeIndex = gltf.nodes.findIndex((n) => n.name === mod.node);
+            if (nodeIndex >= 0) setRotationTravel(buffer, gltf, nodeIndex, mod.rotationTravelDegrees);
+            continue;
+        }
         if (!mod.node || !mod.outputSamplers) {
             continue;
         }
