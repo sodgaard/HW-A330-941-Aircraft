@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0
 import { describe, it, expect } from 'vitest';
-import { DoorMonitoring, allDoors, combineDoorWarnings } from './DoorMonitoring';
+import { CargoService, cargoUnlocked, DoorMonitoring, allDoors, combineDoorWarnings } from './DoorMonitoring';
 
 function scenario() {
   const box = new DoorMonitoring();
@@ -134,5 +134,36 @@ describe('Door messages after CLR and recall', () => {
   it('leaves airborne titles and the cleared list untouched', () => {
     expect(combineDoorWarnings([cabin, cargo])).toEqual([cabin, cargo]);
     expect(combineDoorWarnings([])).toEqual([]);
+  });
+});
+
+describe('A339 cargo servicing', () => {
+  it('operates every combination independently and consumes held inputs only once', () => {
+    const c = new CargoService();
+    for (const [button, selected] of [[1, 1], [2, 3], [1, 2], [4, 6], [1, 7], [2, 5], [1, 4], [4, 0]]) {
+      expect(c.update(button, true, false)).toBe(selected);
+      expect(c.update(button, true, false)).toBe(selected);
+      expect(c.update(0, true, false)).toBe(selected);
+    }
+  });
+
+  it('hands both loaders to GSX without opening or closing the manual door', () => {
+    const c = new CargoService();
+    expect(c.update(1, true, false)).toBe(1);
+    expect(c.update(0, true, true)).toBe(0);
+    expect(c.update(2, true, true)).toBe(0);
+    c.update(0, true, true);
+    expect(c.update(4, true, true)).toBe(4);
+    expect(c.update(0, true, false)).toBe(4);
+    expect(c.update(0, false, false)).toBe(0);
+    expect(c.update(1, false, false)).toBe(0);
+    expect(c.update(1, true, false)).toBe(0);
+  });
+
+  it('waits for physical closure and downlock after removing a request', () => {
+    expect(cargoUnlocked(true, 0, true)).toBe(true);
+    expect(cargoUnlocked(false, 0.4, true)).toBe(true);
+    expect(cargoUnlocked(false, 0, false)).toBe(true);
+    expect(cargoUnlocked(false, 0, true)).toBe(false);
   });
 });

@@ -89,7 +89,6 @@ export class Ventilation {
   // report a disagreement merely because its overhead pushbutton is still on.
   private cargo(dt: number, dc: boolean, ac: boolean[], ditch: boolean, packs: boolean[], smoke: boolean[]) {
     const reset = on('COND_FANS_RESET');
-    const door = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:4', 'percent') > 0;
     const controller = dc && channels.some(n => !on('RESET_VENT_LANE_' + n));
     const both = packs.every(Boolean);
     const coldFail = on('COOL_FAIL') || on('COLD_JAM');
@@ -135,7 +134,7 @@ export class Ventilation {
       // The centre detent is zero on the LVar, signed travel is +/-10 degrees.
       const selected = 5 + limited(10 + input(k + 'TEMP_SEL'), 20);
       const doorMask = input('DOOR_UNLOCKED_MASK') | input('DOOR_NOT_LOCKED_MASK') | input('DOOR_INVALID_MASK');
-      const doorOpen = door || on(k + 'DOOR_OPEN') || !!(doorMask & (bulk ? 1024 : 256));
+      const doorOpen = on(k + 'DOOR_OPEN') || !!(doorMask & (bulk ? 1024 : 256));
       const hot = !on('BULK_HOT_OFF');
       const supply = bulk ? hot : !!read('OVHD_COND_HOT_AIR_PB_IS_ON')
         && (hot1 || (hot2 && cross));

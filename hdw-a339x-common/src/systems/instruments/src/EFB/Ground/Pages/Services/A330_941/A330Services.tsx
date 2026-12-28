@@ -133,6 +133,12 @@ export const A330Services: React.FC = () => {
   const [aftLeftDoorOpen] = useSimVar('A:INTERACTIVE POINT OPEN:2', 'Percent over 100', 100);
   const [midRightDoorOpen] = useSimVar('A:INTERACTIVE POINT OPEN:3', 'Percent over 100', 100);
   const [cargoDoorOpen] = useSimVar('A:INTERACTIVE POINT OPEN:4', 'Percent over 100', 100);
+  const [cargoAvailable] = useSimVar('L:A32NX_A339_CARGO_SERVICE_AVAILABLE', 'bool', 200);
+  const [cargoSelected] = useSimVar('L:A32NX_A339_CARGO_SERVICE_SELECTED', 'number', 100);
+  const [doorMask] = useSimVar('L:A32NX_A339_DOOR_NOT_LOCKED_MASK', 'number', 100);
+  const [invalidMask] = useSimVar('L:A32NX_A339_DOOR_INVALID_MASK', 'number', 100);
+  const [forwardPosition] = useSimVar('L:A32NX_FWD_DOOR_CARGO_POSITION', 'number', 100);
+  const [aftPosition] = useSimVar('L:A32NX_AFT_DOOR_CARGO_POSITION', 'number', 100);
   const [gpuAvail] = useSimVar('L:A32NX_EXT_PWR_AVAIL:1', 'bool', 200);
   const [gpuBAvail, setGpuBAvail] = useSimVar('L:A32NX_EXT_PWR_AVAIL:2', 'bool', 200);
   const gpuBState = !groundServicesAvailable
@@ -736,7 +742,7 @@ export const A330Services: React.FC = () => {
       <ServiceButtonWrapper xl={900} y={600} className="">
         {/* CARGO DOOR */}
         <GroundServiceButton
-          name={t('Ground.Services.DoorCargo')}
+          name={t('Ground.Services.DoorCargo') + ' (FWD + AFT)'}
           state={cargo1DoorButtonState}
           onClick={() => handleButtonClick(ServiceButton.CargoDoor)}
         >
@@ -790,19 +796,32 @@ export const A330Services: React.FC = () => {
           CABIN
         </div>
       )}
-      {cargoDoorOpen >= 1.0 && (
-        <div>
-          <div className={serviceIndicationCss} style={{ position: 'absolute', left: 700, right: 0, top: 160 }}>
-            FWD CARGO
-          </div>
-          <div className={serviceIndicationCss} style={{ position: 'absolute', left: 700, right: 0, top: 530 }}>
-            AFT CARGO
-          </div>
-          <div className={serviceIndicationCss} style={{ position: 'absolute', left: 700, right: 0, top: 585 }}>
-            BULK
-          </div>
-        </div>
-      )}
+      {/* The native cargo service operates both loaders. Separate controls
+          represent the ground crew at each door. Status comes from the PSCU. */}
+      {['FWD', 'AFT', 'BULK'].map((name, i) => {
+        const bit = 1 << i;
+        const paired = i < 2 && cargoDoorOpen > 0;
+        const requested = paired || !!(cargoSelected & bit);
+        const unlocked = !!(doorMask & (bit << 8));
+        const invalid = !!(invalidMask & (bit << 8));
+        const open = i === 2 || (i === 0 ? forwardPosition : aftPosition) > 0.9;
+        const status = invalid ? 'XX' : !unlocked ? 'LOCKED' : open ? 'OPEN' : 'UNLOCKED';
+        return (
+          <button
+            key={name}
+            type="button"
+            disabled={!groundServicesAvailable || !cargoAvailable || paired}
+            aria-pressed={requested}
+            className={'absolute flex justify-between rounded-md border px-2 py-1 text-sm font-bold disabled:opacity-70 '
+              + (invalid || unlocked ? 'text-utility-amber' : 'text-theme-text')
+              + (requested ? ' bg-theme-accent text-theme-body' : ' bg-theme-body')}
+            style={{ left: 700, width: 184, top: [163, 515, 565][i] }}
+            onClick={() => SimVar.SetSimVarValue('L:A32NX_A339_CARGO_SERVICE_BUTTON', 'number', bit)}
+          >
+            <span>{name}</span><span>{status}</span>
+          </button>
+        );
+      })}
       {(!!gpuAvail || !!gpuBAvail) && (
         <div className={serviceIndicationCss} style={{ position: 'absolute', left: 700, whiteSpace: 'nowrap', top: 60 }}>
           GPU {gpuAvail ? 'A' : ''}{gpuAvail && gpuBAvail ? ' + ' : ''}{gpuBAvail ? 'B' : ''}
