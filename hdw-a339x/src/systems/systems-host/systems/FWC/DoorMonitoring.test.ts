@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0
 import { describe, it, expect } from 'vitest';
-import { DoorMonitoring, allDoors } from './DoorMonitoring';
+import { DoorMonitoring, allDoors, combineDoorWarnings } from './DoorMonitoring';
 
 function scenario() {
   const box = new DoorMonitoring();
@@ -110,5 +110,29 @@ describe('281VU and door monitoring', () => {
     inputs.resets = 0;
     for (let i = 0; i < 59; i++) expect(tick(1).channels).toBe(0);
     expect(tick(1).channels).toBe(3);
+  });
+});
+
+describe('Door messages after CLR and recall', () => {
+  const cabin = '529810301';
+  const cargo = '529810901';
+  const pressure = '529800001';
+
+  it('keeps both titles but shows the common pressure consequence once', () => {
+    const input = [cabin, pressure, cargo, pressure];
+    expect(combineDoorWarnings(input)).toEqual([cabin, pressure, cargo]);
+    expect(input).toHaveLength(4);
+  });
+
+  it('retains the consequence for the remaining alert without touching unrelated repeats', () => {
+    const other = '221072001';
+    expect(combineDoorWarnings([cargo, pressure])).toEqual([cargo, pressure]);
+    expect(combineDoorWarnings([other, cabin, pressure, other, cargo, pressure]))
+      .toEqual([other, cabin, pressure, other, cargo]);
+  });
+
+  it('leaves airborne titles and the cleared list untouched', () => {
+    expect(combineDoorWarnings([cabin, cargo])).toEqual([cabin, cargo]);
+    expect(combineDoorWarnings([])).toEqual([]);
   });
 });

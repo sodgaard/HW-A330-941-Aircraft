@@ -2,6 +2,15 @@
 // A330-941, CEB DSC-52-10-80 and DSC-52-20. Bit order shared with DOOR/OXY:
 // 1L, 1R, 2L, 2R, 3L, 3R, 4L, 4R, forward cargo, aft cargo, bulk.
 export const allDoors = 0x7ff;
+export const doorPressWarning = '529800001';
+
+// Each visible door alert requests the same ground consequence. Combine it
+// after CLR/recall processing so the next door can keep the line displayed.
+export function combineDoorWarnings(codes: string[]): string[] {
+  const first = codes.indexOf(doorPressWarning);
+  if (first < 0 || first === codes.lastIndexOf(doorPressWarning)) return codes;
+  return codes.filter((code, index) => code !== doorPressWarning || index === first);
+}
 
 interface Sample {
   feeds: number;

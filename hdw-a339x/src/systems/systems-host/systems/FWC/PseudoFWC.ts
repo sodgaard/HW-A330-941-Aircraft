@@ -49,7 +49,7 @@ import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/P
 import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
-import { DoorSystem } from './DoorMonitoring';
+import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
 import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
 
@@ -1536,7 +1536,7 @@ export class PseudoFWC {
       flightPhaseInhib: [4, 5, 7, 8],
       simVarIsActive: active,
       whichCodeToReturn: () => this.aircraftOnGround.get() ? [0, 1] : [0],
-      codesToReturn: [code, '529800001'],
+      codesToReturn: [code, doorPressWarning],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.DOOR,
@@ -4324,7 +4324,7 @@ export class PseudoFWC {
 
     const failLeft = tempFailureArrayLeft.length > 0;
 
-    const orderedFailureArrayLeft = this.mapOrder(tempFailureArrayLeft);
+    const orderedFailureArrayLeft = this.mapOrder(combineDoorWarnings(tempFailureArrayLeft));
     const orderedFailureArrayRight = this.mapOrder(tempFailureArrayRight);
     this.ewdLeftFailureActive.set(failLeft);
 
