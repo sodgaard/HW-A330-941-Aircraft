@@ -493,8 +493,8 @@ impl A320AileronFactory {
     fn new_a320_aileron_aero_model() -> AerodynamicModel {
         let body = Self::a320_aileron_body(true);
 
-        // Aerodynamic object has a little rotation from horizontal direction so that at X°
-        // of wing AOA the aileron gets some X°+Y° AOA as the overwing pressure sucks the aileron up
+        // Aerodynamic object has a little rotation from horizontal direction so that at XÂ°
+        // of wing AOA the aileron gets some XÂ°+YÂ° AOA as the overwing pressure sucks the aileron up
         AerodynamicModel::new(
             &body,
             Some(Vector3::new(0., 1., 0.)),
@@ -595,17 +595,18 @@ impl A320SpoilerFactory {
         let spoiler_3 = Self::new_a320_spoiler_element(context, id, 3);
         let spoiler_4 = Self::new_a320_spoiler_element(context, id, 4);
         let spoiler_5 = Self::new_a320_spoiler_element(context, id, 5);
+        let spoiler_6 = Self::new_a320_spoiler_element(context, id, 6);
 
         match id {
             ActuatorSide::Left => SpoilerGroup::new(
                 context,
                 "LEFT",
-                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5],
+                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5, spoiler_6],
             ),
             ActuatorSide::Right => SpoilerGroup::new(
                 context,
                 "RIGHT",
-                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5],
+                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5, spoiler_6],
             ),
         }
     }
@@ -628,9 +629,9 @@ impl A320SpoilerFactory {
     fn new_a320_spoiler_aero_model() -> AerodynamicModel {
         let body = Self::a320_spoiler_body();
 
-        // Lift vector and normal are rotated 10° to acount for air supposedly following
-        // wing profile that is 10° from horizontal
-        // It means that with headwind and spoiler retracted (-10°), spoiler generates no lift
+        // Lift vector and normal are rotated 10Â° to acount for air supposedly following
+        // wing profile that is 10Â° from horizontal
+        // It means that with headwind and spoiler retracted (-10Â°), spoiler generates no lift
         AerodynamicModel::new(
             &body,
             Some(Vector3::new(0., 1., 0.)),
@@ -2442,12 +2443,12 @@ impl A320Hydraulic {
             .update_system_actuator_volumes(self.rudder.actuator(RudderActuatorPosition::Yellow));
 
         self.yellow_circuit
-            .update_system_actuator_volumes(self.left_spoilers.actuator(1));
+            .update_system_actuator_volumes(self.left_spoilers.actuator(5));
         self.yellow_circuit
             .update_system_actuator_volumes(self.left_spoilers.actuator(3));
 
         self.yellow_circuit
-            .update_system_actuator_volumes(self.right_spoilers.actuator(1));
+            .update_system_actuator_volumes(self.right_spoilers.actuator(5));
         self.yellow_circuit
             .update_system_actuator_volumes(self.right_spoilers.actuator(3));
 
@@ -2490,8 +2491,12 @@ impl A320Hydraulic {
             .update_system_actuator_volumes(self.rudder.actuator(RudderActuatorPosition::Blue));
 
         self.blue_circuit
+            .update_system_actuator_volumes(self.left_spoilers.actuator(1));
+        self.blue_circuit
             .update_system_actuator_volumes(self.left_spoilers.actuator(2));
 
+        self.blue_circuit
+            .update_system_actuator_volumes(self.right_spoilers.actuator(1));
         self.blue_circuit
             .update_system_actuator_volumes(self.right_spoilers.actuator(2));
 
@@ -3858,12 +3863,12 @@ impl A320HydraulicBrakeSteerComputerUnit {
     const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 72.;
 
     // Minimum pressure hysteresis on green until main switched on ALTN brakes
-    // Feedback by Cpt. Chaos — 25/04/2021 #pilot-feedback
+    // Feedback by Cpt. Chaos â€” 25/04/2021 #pilot-feedback
     const MIN_PRESSURE_BRAKE_ALTN_HYST_LO: f64 = 1305.;
     const MIN_PRESSURE_BRAKE_ALTN_HYST_HI: f64 = 2176.;
 
     // Min pressure when parking brake enabled. Lower normal braking is allowed to use pilot input as emergency braking
-    // Feedback by avteknisyan — 25/04/2021 #pilot-feedback
+    // Feedback by avteknisyan â€” 25/04/2021 #pilot-feedback
     const MIN_PRESSURE_PARK_BRAKE_EMERGENCY: f64 = 507.;
 
     const AUTOBRAKE_GEAR_RETRACTION_DURATION_S: f64 = 3.;
@@ -5782,11 +5787,11 @@ impl SimulationElement for SpoilerElement {
 }
 
 struct SpoilerGroup {
-    spoilers: [SpoilerElement; 5],
-    hydraulic_controllers: [SpoilerController; 5],
+    spoilers: [SpoilerElement; 6],
+    hydraulic_controllers: [SpoilerController; 6],
 }
 impl SpoilerGroup {
-    fn new(context: &mut InitContext, spoiler_side: &str, spoilers: [SpoilerElement; 5]) -> Self {
+    fn new(context: &mut InitContext, spoiler_side: &str, spoilers: [SpoilerElement; 6]) -> Self {
         Self {
             spoilers,
             hydraulic_controllers: [
@@ -5795,6 +5800,7 @@ impl SpoilerGroup {
                 SpoilerController::new(context, spoiler_side, 3),
                 SpoilerController::new(context, spoiler_side, 4),
                 SpoilerController::new(context, spoiler_side, 5),
+                SpoilerController::new(context, spoiler_side, 6),
             ],
         }
     }
@@ -5806,31 +5812,15 @@ impl SpoilerGroup {
         blue_section: &impl SectionPressure,
         yellow_section: &impl SectionPressure,
     ) {
-        self.spoilers[0].update(
-            context,
-            &self.hydraulic_controllers[0],
-            green_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[1].update(
-            context,
-            &self.hydraulic_controllers[1],
-            yellow_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[2].update(
-            context,
-            &self.hydraulic_controllers[2],
-            blue_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[3].update(
-            context,
-            &self.hydraulic_controllers[3],
-            yellow_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[4].update(
-            context,
-            &self.hydraulic_controllers[4],
-            green_section.pressure_downstream_leak_valve(),
-        );
+        // A330 ATA 27, inboard to outboard. Feeds and return volumes
+        // must agree for each jack even when two share a command source.
+        let green = green_section.pressure_downstream_leak_valve();
+        let blue = blue_section.pressure_downstream_leak_valve();
+        let yellow = yellow_section.pressure_downstream_leak_valve();
+        let feeds = [green, blue, blue, yellow, green, yellow];
+        for (i, spoiler) in self.spoilers.iter_mut().enumerate() {
+            spoiler.update(context, &self.hydraulic_controllers[i], feeds[i]);
+        }
     }
 
     fn actuator(&mut self, spoiler_id: usize) -> &mut impl Actuator {
@@ -7092,8 +7082,9 @@ mod tests {
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_2_RIGHT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_3_RIGHT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_4_RIGHT_DEFLECTION"))
-                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_RIGHT_DEFLECTION")))
-                    / 5.
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_RIGHT_DEFLECTION"))
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_6_RIGHT_DEFLECTION")))
+                    / 6.
             }
 
             fn get_mean_left_spoilers_position(&mut self) -> Ratio {
@@ -7101,8 +7092,9 @@ mod tests {
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_2_LEFT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_3_LEFT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_4_LEFT_DEFLECTION"))
-                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_LEFT_DEFLECTION")))
-                    / 5.
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_LEFT_DEFLECTION"))
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_6_LEFT_DEFLECTION")))
+                    / 6.
             }
 
             fn get_right_elevator_position(&mut self) -> Ratio {
@@ -7737,6 +7729,7 @@ mod tests {
                 self.write_by_name("LEFT_SPOILER_3_COMMANDED_POSITION", 50.);
                 self.write_by_name("LEFT_SPOILER_4_COMMANDED_POSITION", 50.);
                 self.write_by_name("LEFT_SPOILER_5_COMMANDED_POSITION", 50.);
+                self.write_by_name("LEFT_SPOILER_6_COMMANDED_POSITION", 50.);
                 self
             }
 
@@ -7746,6 +7739,7 @@ mod tests {
                 self.write_by_name("LEFT_SPOILER_3_COMMANDED_POSITION", 0.);
                 self.write_by_name("LEFT_SPOILER_4_COMMANDED_POSITION", 0.);
                 self.write_by_name("LEFT_SPOILER_5_COMMANDED_POSITION", 0.);
+                self.write_by_name("LEFT_SPOILER_6_COMMANDED_POSITION", 0.);
                 self
             }
 
@@ -7755,6 +7749,7 @@ mod tests {
                 self.write_by_name("RIGHT_SPOILER_3_COMMANDED_POSITION", 50.);
                 self.write_by_name("RIGHT_SPOILER_4_COMMANDED_POSITION", 50.);
                 self.write_by_name("RIGHT_SPOILER_5_COMMANDED_POSITION", 50.);
+                self.write_by_name("RIGHT_SPOILER_6_COMMANDED_POSITION", 50.);
                 self
             }
 
@@ -7764,6 +7759,7 @@ mod tests {
                 self.write_by_name("RIGHT_SPOILER_3_COMMANDED_POSITION", 0.);
                 self.write_by_name("RIGHT_SPOILER_4_COMMANDED_POSITION", 0.);
                 self.write_by_name("RIGHT_SPOILER_5_COMMANDED_POSITION", 0.);
+                self.write_by_name("RIGHT_SPOILER_6_COMMANDED_POSITION", 0.);
                 self
             }
 
@@ -9923,7 +9919,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedal > 61° over max range of 79.4° thus 77%
+        // Should disable with one pedal > 61Â° over max range of 79.4Â° thus 77%
         fn autobrakes_max_disengage_at_77_on_one_pedal_input() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
@@ -10006,7 +10002,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedals > 42° over max range of 79.4° thus 52%
+        // Should disable with one pedals > 42Â° over max range of 79.4Â° thus 52%
         fn autobrakes_med_disengage_at_52_on_one_pedal_input() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()

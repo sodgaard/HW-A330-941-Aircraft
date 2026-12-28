@@ -626,11 +626,13 @@ void SecComputer::step()
                             (SecComputer_U.in.discrete_inputs.pitch_not_avail_elac_1 &&
         SecComputer_U.in.discrete_inputs.pitch_not_avail_elac_2));
       if (SecComputer_U.in.discrete_inputs.is_unit_2) {
-        spoilerPair1SupplyAvail = rtb_y_a;
-        rtb_AND1_h = false;
-      } else {
+        // Pair 5 green, pair 6 yellow.
         spoilerPair1SupplyAvail = rtb_y_a;
         rtb_AND1_h = rtb_y_g;
+      } else {
+        // Pair 1 green, pair 2 blue.
+        spoilerPair1SupplyAvail = rtb_y_a;
+        rtb_AND1_h = rtb_y_ji;
       }
     }
 
@@ -881,32 +883,21 @@ void SecComputer::step()
     }
 
     rollCommand = std::fmax(std::fmin(pair1SpdBrkCommand, 35.0), -35.0);
-    if (SecComputer_U.in.discrete_inputs.is_unit_1) {
-      if (rtb_y_a) {
-        pair1RollCommand = rollCommand;
-      } else {
-        pair1RollCommand = 0.0;
-      }
-
-      rtb_Switch3 = rollCommand;
-      pair1SpdBrkCommand = rtb_Switch5;
-      rtb_zeta_deg = rtb_Switch5;
-    } else if (SecComputer_U.in.discrete_inputs.is_unit_2) {
-      pair1RollCommand = rollCommand;
-      rtb_Switch3 = 0.0;
-      pair1SpdBrkCommand = 0.0;
-      rtb_zeta_deg = 0.0;
-    } else {
-      pair1RollCommand = 0.0;
-      if (rtb_y_g) {
-        rtb_Switch3 = rollCommand;
-      } else {
-        rtb_Switch3 = 0.0;
-      }
-
-      pair1SpdBrkCommand = 0.0;
-      rtb_zeta_deg = rtb_Switch5 / 2.0;
-    }
+    // CEB DSC-27-10-20 pp 7-8. Existing computational pairs are
+    // 3/4, 5/6 and 1/2. Retain the native roll law and ground overrides.
+    const bool inboardPair = SecComputer_U.in.discrete_inputs.is_unit_3;
+    pair1RollCommand = inboardPair ? 0.0 : rollCommand;
+    rtb_Switch3 = rollCommand;
+    const auto& sfcc = SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_system_status_word;
+    uint32_T conf2, conf3, confFull;
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel2_bit_n, &conf2);
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel3_bit_l, &conf3);
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel4_bit_n, &confFull);
+    // Reduced travel in CONF 2/3/FULL. Two thirds is a provisional calibration.
+    const double limitScale = (conf2 || conf3 || confFull) ? 2.0 / 3.0 : 1.0;
+    const double demand = std::fmax(-1.0, std::fmin(rtb_Switch5 / 40.0, 0.0)) * limitScale;
+    pair1SpdBrkCommand = demand * (inboardPair ? 25.0 : 30.0);
+    rtb_zeta_deg = demand * 30.0;
 
     if (rollCommand >= 0.0) {
       rollCommand = pair1SpdBrkCommand - pair1RollCommand;

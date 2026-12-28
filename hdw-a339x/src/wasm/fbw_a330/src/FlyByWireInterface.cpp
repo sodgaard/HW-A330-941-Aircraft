@@ -682,7 +682,7 @@ void FlyByWireInterface::setupLocalVariables() {
     idAilFaultRight[i] = std::make_unique<LocalVariable>("A32NX_RIGHT_AIL_SERVO_" + idString + "_FAILED");
   }
 
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < spoilersPerWing; i++) {
     std::string idString = std::to_string(i + 1);
     idLeftSpoilerCommandedPosition[i] = std::make_unique<LocalVariable>("A32NX_LEFT_SPOILER_" + idString + "_COMMANDED_POSITION");
     idRightSpoilerCommandedPosition[i] = std::make_unique<LocalVariable>("A32NX_RIGHT_SPOILER_" + idString + "_COMMANDED_POSITION");
@@ -1588,13 +1588,8 @@ bool FlyByWireInterface::updateSec(double sampleTime, int secIndex) {
 
   secs[secIndex].modelInputs.in.discrete_inputs.l_spoiler_1_servo_failed = idSplrFaultLeft[splrIndex]->get();
   secs[secIndex].modelInputs.in.discrete_inputs.r_spoiler_1_servo_failed = idSplrFaultRight[splrIndex]->get();
-  if (secIndex != 1) {
-    secs[secIndex].modelInputs.in.discrete_inputs.l_spoiler_2_servo_failed = idSplrFaultLeft[splrIndex + 1]->get();
-    secs[secIndex].modelInputs.in.discrete_inputs.r_spoiler_2_servo_failed = idSplrFaultRight[splrIndex + 1]->get();
-  } else {
-    secs[secIndex].modelInputs.in.discrete_inputs.l_spoiler_2_servo_failed = false;
-    secs[secIndex].modelInputs.in.discrete_inputs.r_spoiler_2_servo_failed = false;
-  }
+  secs[secIndex].modelInputs.in.discrete_inputs.l_spoiler_2_servo_failed = idSplrFaultLeft[splrIndex + 1]->get();
+  secs[secIndex].modelInputs.in.discrete_inputs.r_spoiler_2_servo_failed = idSplrFaultRight[splrIndex + 1]->get();
 
   secs[secIndex].modelInputs.in.discrete_inputs.capt_priority_takeover_pressed = idCaptPriorityButtonPressed->get();
   secs[secIndex].modelInputs.in.discrete_inputs.fo_priority_takeover_pressed = idFoPriorityButtonPressed->get();
@@ -2574,6 +2569,8 @@ bool FlyByWireInterface::updateServoSolenoidStatus() {
   idRightSpoilerCommandedPosition[3]->set(-secsAnalogOutputs[0].right_spoiler_2_pos_order_deg);
   idLeftSpoilerCommandedPosition[4]->set(-secsAnalogOutputs[1].left_spoiler_1_pos_order_deg);
   idRightSpoilerCommandedPosition[4]->set(-secsAnalogOutputs[1].right_spoiler_1_pos_order_deg);
+  idLeftSpoilerCommandedPosition[5]->set(-secsAnalogOutputs[1].left_spoiler_2_pos_order_deg);
+  idRightSpoilerCommandedPosition[5]->set(-secsAnalogOutputs[1].right_spoiler_2_pos_order_deg);
 
   idLeftElevatorSolenoidEnergized[0]->set(elacsDiscreteOutputs[1].left_elevator_damping_mode ||
                                           secsDiscreteOutputs[1].left_elevator_damping_mode);
@@ -2608,13 +2605,15 @@ bool FlyByWireInterface::updateServoSolenoidStatus() {
   idRudderTravelLimitActiveModeCommanded[1]->set(facsDiscreteOutputs[1].rudder_travel_lim_engaged);
   idRudderTravelLimCommandedPosition[1]->set(facsAnalogOutputs[1].rudder_travel_limit_order_deg);
 
-  double totalSpoilersLeftDeflection = idLeftSpoilerPosition[0]->get() + idLeftSpoilerPosition[1]->get() + idLeftSpoilerPosition[2]->get() +
-                                       idLeftSpoilerPosition[3]->get() + idLeftSpoilerPosition[4]->get();
-  double totalSpoilersRightDeflection = idRightSpoilerPosition[0]->get() + idRightSpoilerPosition[1]->get() +
-                                        idRightSpoilerPosition[2]->get() + idRightSpoilerPosition[3]->get() +
-                                        idRightSpoilerPosition[4]->get();
-  totalSpoilersLeftDeflection /= 5;
-  totalSpoilersRightDeflection /= 5;
+  // Use measured actuator positions, with the same averaging as the Rust roll path.
+  double totalSpoilersLeftDeflection = 0;
+  double totalSpoilersRightDeflection = 0;
+  for (int i = 0; i < spoilersPerWing; ++i) {
+    totalSpoilersLeftDeflection += idLeftSpoilerPosition[i]->get();
+    totalSpoilersRightDeflection += idRightSpoilerPosition[i]->get();
+  }
+  totalSpoilersLeftDeflection /= spoilersPerWing;
+  totalSpoilersRightDeflection /= spoilersPerWing;
   double totalSpoilerDeflection = (totalSpoilersLeftDeflection + totalSpoilersRightDeflection) / 2;
   double totalAssymmetricSpoilerDeflection = fabs(totalSpoilersLeftDeflection - totalSpoilersRightDeflection) / 2;
 
