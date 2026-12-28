@@ -1,25 +1,25 @@
 # A339X systems overhaul
 
-**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5e1cbedb1fd7c4f9d4c9f5a3e47683e0144b3792)
+**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/b6fc66e1e22b26dceabf41a66bfacb90135c8573)
 
 ## Overhead panel register
 
 | Column | Positions | A339 | Mixed | A32X | Replace | Void | Shared |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Left · L01–L20](#left-column) | 20 | 11 | 0 | 2 | 3 | 1 | 3 |
+| [Left · L01–L20](#left-column) | 20 | 13 | 0 | 0 | 3 | 1 | 3 |
 | [Centre · C01–C13](#centre-column) | 13 | 12 | 0 | 0 | 0 | 0 | 1 |
 | [Right · R01–R19](#right-column) | 19 | 9 | 0 | 1 | 7 | 0 | 2 |
-| **All positions** | 52 | 32 | 0 | 3 | 10 | 1 | 6 |
+| **All positions** | 52 | 34 | 0 | 1 | 10 | 1 | 6 |
 
 **Centre column** · All twelve distinct centre positions have revised layouts, including [C05 CAB PRESS](#c05-flight-schedule-and-cabin-protection), [C06 AIR](#c06-air-and-ecam-bleed), [255VU and 265VU](#centre-overhead-and-startup) and [C13 maintenance and reading lights](#c13-maintenance-and-reading-lights). C11 shares the C12 pedestal lamp assembly. The aft access cover is provisional. The [261VU and 262VU reset banks](#reset-banks-and-centre-markings) occupy L14 and R13. Four former gaps now share those assemblies. [Progress by system](#progress) · [Simulator evidence](#simulator-evidence)
 
 <p align="center"><a href="Overhead.jpg"><img src="Overhead.jpg" width="370" alt="Headwind A330-941 overhead mockup with yellow A32X markers on unreworked panels"></a></p>
 
-**Overhead mockup · [5e1cbedb](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5e1cbedb1fd7c4f9d4c9f5a3e47683e0144b3792)** · [Open full resolution](Overhead.jpg)
+**Overhead mockup · [b6fc66e1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/b6fc66e1e22b26dceabf41a66bfacb90135c8573)** · [Open full resolution](Overhead.jpg)
 
 **Corner markings** · Shared positions use one mark on the physical assembly. The small blue numbers use the 235VU material. The existing fire and cabin labels remain in their original ink. A VU number identifies a physical assembly, which can span several survey rows. The [A330 component location index](https://www.scribd.com/document/836411570/A330-Panels-Racks) lists 211VU and 212VU for the side panels, 215VU for lights, APU and signs, 221VU for ADIRS, 225VU for AIR, 235VU for ELEC and 245VU for HYD and FUEL. The inherited faces and survey boundaries do not map one-to-one to that index. L, C and R numbers are project references pending confirmation of the aircraft fit. They do not designate Airbus parts or mark a conversion as complete.
 
-Yellow **A32X** stickers mark the 3 inherited positions awaiting rework. The render shows 2 markers on the left, 0 in the centre and 1 on the right. [L11 and R09](#door-video-and-audio-control) move the PA function onto the audio panels. L17, L18 and R11 retain inherited layouts. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
+Yellow **A32X** stickers mark the 1 inherited position still in use (R11 data loading). The render shows 0 markers on the left, 0 in the centre and 1 on the right. [L17 and L18](#door-status-and-emergency-locator) now have revised layouts. Ten replacement positions remain open. [L10 ADIRS](#l10-adirs) retains the photographed 1–3–2 order. [GPWS, emergency electrical and evacuation](#gpws-emergency-electrical-and-evacuation) replace the inherited L05–L07 faces. [Ventilation, cargo conditioning and smoke protection](#right-overhead-and-cargo-protection) replace the former R03, R05 and R04 layouts. The right service fittings are provisional.
 
 The 52 survey IDs stay with the original Headwind positions, even when equipment moves. **A339** counts revised faces. **A32X** counts inherited ones. **Mixed** denotes a partial conversion. **Replace** assigns an inherited gap to specific missing or relocated equipment. **Void** is an intentional blank in the reference fit. **Shared** has no separate panel of its own. A layout count says nothing about systems completion or test coverage.
 
@@ -45,8 +45,8 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | L14 | Left twin fittings · 261VU | A339 | Left reset bank. CPC 1, CIDS 1, AEVC and SDF 1 affect pressure, calls, extraction and smoke detection. | See [tests and limitations](#reset-banks-and-centre-markings). Confirm remaining assignments and computer interfaces. |
 | L15 | Captain reading light · 261VU | Shared | Lamp and rheostat moved to 252VU. | Space reused for the left bank at L14. |
 | L16 | Aft spare above reading light · 261VU | Shared | Upper part of the left bank. | Count once under L14. |
-| L17 | Cockpit door communications | A32X | Inherited | Check door communications against backup and video controls. |
-| L18 | Emergency locator | A32X | Inherited | Verify ELT guard, ON and TEST. |
+| L17 | Cockpit door communications · CKPT DOOR CONT | A339 | Three latch indications, two pressure sensor indications and a common pedestal FAULT. | [Test record](#door-status-and-emergency-locator). Middle latch, both sensors and backup tested. Verify actual location, supply and geometry. |
+| L18 | Emergency locator | A339 | Guarded ON, ARMED, TEST/RESET and ON TEST lamp. Simulated independent battery. | [Test record](#door-status-and-emergency-locator). Ground checks passed with simulated impact and battery loss. Check guard travel and test timing. |
 | L19 | Rear spare left | Replace | Reserve the rear left location for the aft service and indication plate. | Use with L17–L18 after ELT relocation. Verify exact option legends. |
 | L20 | Rear closure left | Shared | Rear perimeter of the L19 installation. | No independent control panel or systems task. Retain the perimeter. |
 
@@ -80,7 +80,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 currently switches the third spoiler channel. | Power-up, deselection and recovery passed at D1. Outboard aileron and THS takeover remain supervisory only. |
 | R07 | Forward spare right | Replace | Install overhead radio management panel 3 immediately aft of the flight controls. | R06 and R09 define the stack. Preserve the two pedestal radios. |
 | R08 | Spare below audio | Replace | Reposition the overhead ACP and provide the passenger systems bay, including PAX SYS, SATCOM, COM and IFEC where fitted. | Repartition with R07 and R09. The TAP fit has no intervening spare. |
-| R09 | Audio control · ACP 3 | A339 | Third audio station, pilot transfer, station calls, PA and COM warnings. | [Test record](#door-video-and-audio-control). Check hardware input and audio output. R07/R08 still need the radio stack and final spacing. |
+| R09 | Audio control · ACP 3 | A339 | Third audio station, pilot transfer, station calls, PA and COM warnings. | [Test record](#door-video-and-audio-control). [Amber COM verified](#door-status-and-emergency-locator) on VHF3 and HF1. Check hardware input and audio output. R07/R08 still need the radio stack and final spacing. |
 | R10 | Aft spare right · CVR test | A339 | TEST and ERASE with headset and boomset fittings below the right reset bank on the reference aircraft. | Both ECAM faults, CVR test, short and long erase, and airborne inhibit tested. Verify headset audio and direct clicks. |
 | R11 | Data loading | A32X | Inherited data loader moved above 262VU with its switch, screen, keys and marker. | Confirm aircraft option and data-loading functions. |
 | R12 | FO reading light · 262VU | Shared | Lamp and rheostat moved to 252VU. | Space reused for the right bank at R13. |
@@ -117,6 +117,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 | Area | Implemented on this branch | Verification still needed |
 | --- | --- | --- |
+| [Door status and emergency locator](#door-status-and-emergency-locator) | L17 and L18, individual fault indications, pedestal FAULT and simulated ELT. | Hardware timing and aircraft effectivity. |
 | [Door video and audio](#door-video-and-audio-control) | L11 and R09, lower ECAM video selection, ACP3 transfer and COM alerts. | Real camera imagery, headset separation, sound and operator-specific wiring. |
 | [ADIRS](#l10-adirs) | 221VU, fast realignment, IR and ADR isolation, ON BAT, NAV alerts and IRS MONITOR heading input. | In-flight validation and effectivity-specific electrical diagrams. |
 | [L05–L07](#gpws-emergency-electrical-and-evacuation) | GPWS inputs, emergency generation, landing recovery, evacuation and Korry lighting. | Check the complete airborne sequence and cabin audio. |
@@ -135,6 +136,24 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ## Simulator evidence
 
+### Door status and emergency locator
+
+The [Cebu Pacific A330 FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) identifies five door status lights in DSC-52-30-20 and a three-position ELT switch in DSC-23-40-30. L17 is the normal door controller indication panel. Each latch or pressure-sensor fault lights the affected position and the pedestal FAULT legend. A controller failure alone does not falsely identify a particular latch. The DC ESS supply, panel dimensions and exact operator fit remain provisional. No physical lock, decompression or access procedure is simulated by these fault lamps.
+
+L18 has a guarded ON selection, ARMED and momentary TEST/RESET. The simulated beacon has a separate battery state, a latched impact input and a shared ON TEST lamp. No emergency signal leaves the simulator. The one-second self-test is a visual approximation. The [simulator crash flag](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/miscellaneous-variables/) and a local simulation input stand in for the impact sensor. Neither is calibrated to an aircraft impact threshold. No new ECAM alert was inferred from these local indications.
+
+**MSFS 2024 1.9.37.0 · EDDF D1 · [827be86c](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/827be86c39caf5ea9453925326ae67e83aaf7888)**
+
+All 13 ground checks passed with controlled simulator inputs. The [middle latch](Door91-Latch.jpg) and [two pressure sensors](Door91-Sensors.jpg) lit the corresponding lamps. A normal controller failure produced the common fault with no spurious channel lights. Selecting backup isolated the fault. The normal controller recovered after clearing it. The [ELT](Door91-ELT.jpg) worked with aircraft power off, held its simulated impact state until reset and stopped indicating when its own battery was unavailable. [Night view](Door91-Night.jpg). Physical mouse operation and actual crash detection remain untested.
+
+The E/WD now displays an underlined amber COM heading. With steady simulator time, [VHF3](Door91-VHF3.jpg) triggered at 30.09 seconds and [HF1](Door91-HF1.jpg) at 60.04 seconds. Both cautions cleared on release.
+
+**Cockpit lettering · [b6fc66e1](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/b6fc66e1e22b26dceabf41a66bfacb90135c8573)**
+
+L19, L20, R17 and R18 have wider strokes and more clearance from the panel face. L13, R15, R16 and R19 retain their original geometry for comparison. The pedestal FAULT legend has been rotated 180°.
+
+The model-only retest used the two updated cockpit assets and their layout inventory on the verified Systems 91 package. The other 851 files matched byte for byte. All four revised IDs remained visible in four [aft camera](Type92-Aft.jpg) samples at the same zoom. R15 and R16 still varied. The amber [pedestal FAULT](Type92-Upright.jpg) was upright and [cleared](Type92-Cleared.jpg) after the injected fault was removed. The switch obscured the last letter from this angle. Check spacing and stability again with the next panel. Four stills cannot establish flicker-free motion.
+
 ### Door video and audio control
 
 The [Cebu Pacific A330 FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) covers the three audio stations, switching and push-to-talk in DSC-23-10-40/50, passenger address in DSC-23-20-40 and door surveillance in DSC-52-30-30. [TAP MSN 1819](https://www.wp.maufox.net/wp-content/uploads/2018/07/IMG_4460-16a.jpg) provided the layout. The [neo configuration guide](https://www.scribd.com/document/865379988/L-G-S-Neo) identifies backup locking equipment as an option. Its presence on Cebu aircraft is unconfirmed.
@@ -145,7 +164,7 @@ R09 has nine selectable transmission channels, momentary PA, sixteen reception a
 
 MSFS 2024 1.9.37.0, EDDF D1, [5e1cbedb](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/5e1cbedb1fd7c4f9d4c9f5a3e47683e0144b3792). From cold and dark, power restored ACP3 and video. Guarded simulator inputs exercised the backup selector, a controller failure, [camera 1](Comm90-Camera1.jpg), [split view](Comm90-Split.jpg), [dual camera failure](Comm90-Unavailable.jpg), supply loss and [manual ECAM priority](Comm90-Page.jpg). A repeated entry request after 9.33 s retained the split view and one after 33.98 s recalled camera 1. Injected advisory and display failures interrupted video.
 
-COM3 reported 65% volume. Both pilot transfers and restoration, PA, interphone, [call lights](Comm90-Calls.jpg), reset, [lamp test](Comm90-LampTest.jpg), dimming and an ACP3 fault were exercised. HF1 triggered at 60.21 s. VHF3 first triggered at 28.97 s during a day-to-night change and at 30.06 s in a steady repeat. Both cleared on release. The first run exposed a missing COM heading and white warning text. Recheck formatting, timer sensitivity to simulator time changes, physical switch operation and airborne behaviour.
+COM3 reported 65% volume. Both pilot transfers and restoration, PA, interphone, [call lights](Comm90-Calls.jpg), reset, [lamp test](Comm90-LampTest.jpg), dimming and an ACP3 fault were exercised. HF1 triggered at 60.21 s. VHF3 first triggered at 28.97 s during a day-to-night change and at 30.06 s in a steady repeat. Both cleared on release. The first run exposed a missing COM heading and white warning text. The [next test](#door-status-and-emergency-locator) confirmed the corrected format. Recheck timer sensitivity to simulator time changes, physical switch operation and airborne behaviour.
 
 ### L10 ADIRS
 
