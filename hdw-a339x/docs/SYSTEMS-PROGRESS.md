@@ -1,8 +1,8 @@
 # A339X systems overhaul
 
-**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ec6b1b49573feedd800342004f339ff82a4c9bf2)
+**Work in progress · 28 December 2026** · [Latest documented aircraft revision](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10b3e0bc648764f3160ecd6cc792b7996088d3f6)
 
-[ATA systems register](#ata-systems-register) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
+[ATA systems register](#ata-systems-register) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
 
 ## Overhead panel register
 
@@ -31,20 +31,30 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 
 ## ATA systems register
 
-[Overhead positions](#overhead-panel-register) · [Systems 102 bench checks](#systems-102-emergency-power-and-brakes) · [Systems 101 bench checks](#systems-101-fuel-supply) · [Detailed progress](#progress)
+[Overhead positions](#overhead-panel-register) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 bench checks](#systems-102-emergency-power-and-brakes) · [Systems 101 bench checks](#systems-101-fuel-supply) · [Detailed progress](#progress)
 
-**Status at Systems 102** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
+**Status at Systems 104** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
 
 - **Verified in earlier MSFS builds** · Pressure scheduling across a flight, bleed and electrical transitions, ground hydraulics, refuelling, split tanks, crossfeed, low-inner go-around and the climb and descent trim cycle. See the individual entries for limits and revisions.
-- **Implemented and tested offline** · Systems 101 changes emergency and APU fuel supply, CG monitoring and FUEL page weight rounding. Systems 102 connects emergency supplies and hydraulic sources to steering, braking and WHEEL. Both await their own MSFS checks.
-- **Next MSFS checks** · Compare flyPad, ECAM and tank accounting. Exercise the APU source changes and the emergency pump sequence. Isolate green, blue and yellow pressure and compare BSCU power, brake pressure, window heat and ECAM during emergency test and landing recovery.
+- **Normal controls first** · Check the physical input, resulting system response and display separately. Direct cockpit input remains open where only SimConnect commands were exercised. [Systems 103 and 104](#systems-103-and-104-normal-controls) cover C09 electric pump guards and C06 pack flow, including INIT A and E/WD.
+- **Later checks** · Emergency supply, abnormal combinations, fault injection, recovery and the reset banks remain in scope for a later pass.
+
+[ATA chapter numbers](https://ataebiz.org/standards/) identify aircraft systems. Each row tracks a chapter or related chapters, with 70–80 combined for the power plant. One overhead panel can affect several chapters. The figures below describe the evidence available for selected functions, not a percentage of the real aircraft reproduced.
+
+| Evidence or development stage | Rows | ATA chapters |
+| --- | ---: | --- |
+| Selected functions exercised in flight | 5 | 21, 28, 31, 36, 70–80 |
+| Mainly ground checks | 9 | 23, 24, 29, 30, 33, 34, 35, 49, 52 |
+| Major gaps in system behaviour | 3 | 26, 27, 45 |
+| New braking logic tested offline | 1 | 32 |
+| Inherited guidance and thrust control | 1 | 22 |
 
 Each row separates the cockpit interface from the simulated behaviour and its indications. The last two columns describe the scope of recorded MSFS checks. **Open** means this branch has no documented check for that item. **Inherited** identifies a retained baseline function. A ground check or a single flight case covers only the named behaviour. Bench tests are recorded separately.
 
 | ATA and scope | Cockpit controls | Underlying system | ECAM and warnings | Normal operation in MSFS | Failure and recovery in MSFS |
 | --- | --- | --- | --- | --- | --- |
-| 21 Air conditioning and pressure | C05, C06, R03, R05 | Dual CPCs, two outflow valves, packs, cabin and cargo ventilation | PRESS, COND, pack and door interlock | [Flight schedule](#c05-flight-schedule-and-cabin-protection) and ground settings | Ground isolation and door interlock checked. High altitude open |
-| 22 Auto flight | FCU and MCDU partly inherited | Baseline guidance and thrust control | Baseline FMA and alerts | Flight use only | Dedicated failure tests open |
+| 21 Air conditioning and pressure | C05, C06, R03, R05 | Dual CPCs, two outflow valves, packs, INIT A passenger input, cabin and cargo ventilation | PRESS, COND, PACK FLOW LO/HI and door interlock | [Flight schedule](#c05-flight-schedule-and-cabin-protection) and ground settings | Ground isolation and door interlock checked. High altitude open |
+| 22 Auto flight | FCU and MCDU including INIT A 4L | Baseline guidance and thrust control. Active plan supplies passenger entry to ATA 21 | Baseline FMA and alerts | Flight use only | Dedicated failure tests open |
 | 23 Communications | L02, R07–R09, ACP and RMP 3 | VHF tuning, CIDS and selected call routing | COM alerts and panel indications | Ground radio and station checks | CIDS inputs checked. Audio and HF open |
 | 24 Electrical | C07, L06, 261VU and 262VU | Three batteries, two external sources, ties, emergency generation, fuel and recovery loads | ELEC AC/DC, EMER GEN and EXT PWR memos | Ground source transfers on earlier builds | Ground recovery previously checked. New loads, source memos and RAT-only operation open |
 | 26 Fire protection | C10 and R04 | Engine, APU and cargo protection partly connected | Fire tests and cargo indications | Ground lamp and test controls | Detector and discharge coverage incomplete |
@@ -61,7 +71,7 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | 45 Maintenance | C13, R11, 261VU and 262VU | Local data selection and 11 of 47 reset interfaces | Individual computer feedback | Ground selection checks | Selected paired resets checked. 36 switches INOP |
 | 49 APU | C02, C07 and C10 | Battery, controller, flap, start thresholds, cooldown and forward/aft fuel selection | APU and FUEL | Ground start, bleed and shutdown on earlier builds | Electrical isolation exercised. Fuel source transfer, failed forward pump and exact wiring open |
 | 52 Doors | L11, L17 and L18 | Proximity signals, PSCU redundancy and controller | DOOR/OXY and E/WD | [Ground door cycle](#door-monitoring-and-aft-panels) | Override, cancellation, paired faults and reset checked. Airborne inhibits open |
-| 70–80 Power plant | R02 and pedestal | Starter air, ignition, fuel path and relight | ENG, AVAIL and start alerts | Ground engine starts | Selected failed starts and relights. Windmill schedule open |
+| 70–80 Power plant | R02 and pedestal | Starter air, ignition, fuel path and relight | ENG, AVAIL and start alerts | Ground engine starts | Selected failed starts and [airborne relights](#r02-manual-start-and-relight). Windmill schedule open |
 
 ## Overhead positions by column
 
@@ -99,10 +109,10 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | C03 | Interior lights and signs · 215VU | A339 | Dome, integral lighting and signs | Dimming and emergency outputs checked. Verify FO control, mouse operation and cabin lamps. |
 | C04 | Ice protection and probe heat | A339 | Ice protection and probe/window heat with captain recovery feed | Ground tests covered wing, ENG 2 and heat. Check ENG 1, airborne mode and feeds. |
 | C05 | Cabin pressure | A339 | OVBD extract display, two outflow valves, split control, CPC changeover, flight schedule, three safety valves, negative relief and ECAM CAB PRESS. CPC reset inputs now affect controller availability. | MSFS takeoff, climb, cruise, single-pack response, descent, landing, both 80 s transfers and local pressure check. Native high-altitude and replay coverage. [Extract override](Vent-Press.jpg) verified on the ground. Confirm -941 wiring, external scheduling, relief calibration, takeoff transients and long-haul operation in MSFS |
-| C06 | Air conditioning · AIR · 225VU | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR and BLEED | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
+| C06 | Air conditioning · AIR · 225VU | A339 | BMC isolation, pack control, two HOT AIR valves, RAM AIR, BLEED, [PAX NBR and LO/HI memos](#systems-103-and-104-normal-controls) | D1 ground checks covered engine starts, source transfer, leaks and lighting at 0/50/100%. The isolated duct decayed to zero on BLEED. Both packs closed during the two preset starts and recovered. Calibrate timing and temperatures and check flight, heaters and remaining faults. |
 | C07 | Electrical · 235VU | A339 | 235VU, three batteries, EXT A/B, three ties, ELEC AC/DC, source memos and emergency pump loads | Four matching edge screws and dimming checked in MSFS. Ground transitions tested, including GPU A to APU to engine generators. Check emergency states and service loads, including automatic X FEED and pump 2 replacement. |
 | C08 | Fuel · 245VU | A339 | Six tanks, CG transfers, standby feed, ECAM FUEL, independent trim valve feedback, refuelling interlocks and centre transfer monitoring. Crossfeed charges the supplying tank and retains each engine’s own consumption. | [Ground refuelling](#c08-ground-refuelling) and [ECAM indications](#ecam-fuel-during-refuelling) checked. [Stop and restart](#interrupted-refuelling-with-centre-pumps-off-and-on) checked with both centre pumps OFF and ON. [Pressure and valve tests](#c08-pressure-and-valve-feedback) documented. [Systems 100 checks](#systems-100-fuel-integration). [New APU, GW, CG and pump logic](#systems-101-fuel-supply) awaits MSFS checks. Confirm the nominal CG curve. |
-| C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD. Green supplies steering and normal braking. Blue supplies alternate and parking braking. Group colours restored. | Ground engine and pump loss checks. [Day and night colours checked](#reset-banks-and-centre-markings). Verify guards, airborne logic and [new consumer routing](#systems-102-emergency-power-and-brakes). |
+| C09 | Hydraulics · 245VU | A339 | Four engine pumps, three electric pumps, green RAT and ECAM HYD. Green supplies steering and normal braking. Blue supplies alternate and parking braking. [Three independent spring-loaded ON buttons](#systems-103-and-104-normal-controls). | Ground engine and pump loss checks. [Day and night colours checked](#reset-banks-and-centre-markings). Verify guards, airborne logic and [new consumer routing](#systems-102-emergency-power-and-brakes). |
 | C10 | Fire protection · 255VU | A339 | Three fire controls, common engine TEST, independent APU TEST and five agent buttons | Shared engine and separate APU TEST inputs recorded during startup. Check each guard, fire isolation, squib supplies and agent discharge. |
 | C11 | Forward spare centre · survey boundary | Shared | Already part of the C12 pedestal lamp assembly, 265VU. | Count once under C12. No separate plate. |
 | C12 | Pedestal light and indications · 265VU | A339 | Retained lighting channel, forward lavatory OCCPD input and cabin connectivity inhibit | Injected occupancy and inhibit inputs tested and reset. Verify power feeds, switch operation, cabin input and any operator-specific disconnect delay. |
@@ -181,6 +191,19 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ## Simulator evidence
 
+### Systems 103 and 104 normal controls
+
+The [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) distinguishes the pilot selection from the controller demand and the resulting airflow. The simulator tests below use the same distinction.
+
+| Control | Implementation | Evidence and limits |
+| --- | --- | --- |
+| [C09 electric pump ON](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/6ab06ad13a0033cfe5aea635c029aa376007fc1f) | DSC-29-20. Each cover has its own animation and interlock. Opening it does not operate the pump. The spring-loaded ON press returns independently of cursor movement. The hydraulic controller retains the operating command and drives the lamp. | All three XML paths exercised offline with closed and open covers, repeated presses and release. A 250 ms pulse and the cover travel are modeling choices. |
+| [C06 pack flow](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10b3e0bc648764f3160ecd6cc792b7996088d3f6) | DSC-22_20-50-10-28 and DSC-21-10-30. INIT A line 4L accepts PAX NBR from 0 to 999. Only the active plan supplies the pack controller. CLR falls back to loaded headcount. Neither operation alters passenger mass, CG or cabin heat load. | DSC-21-10-50. LO and HI select 80% and 120%. Single pack or APU bleed normally commands 125%. Green E/WD memos follow LO or HI selection. AUTO clears them. BLEED shows measured flow. The precise passenger-to-flow curve and the fallback are provisional. |
+
+**Offline checks** · 30 input, active plan and memo cases. Both builds include the earlier fuel and brake changes. The WHEEL checks exercise display logic separately from the simulator. The template inventory found references for 32 animated overhead knob meshes and 25 switch meshes. These are model nodes. A binding alone does not establish correct mouse interaction.
+
+**Awaiting MSFS** · On 10b3e0bc, compare APU fuel selection, trim transfer, flyPad and ECAM in normal flight. At the gate check C09 manual operation, hydraulic and brake pressure, C06 knob positions, pack demand and measured airflow. Each of the two builds passed 38 project tests. The final package also passed the 256 WHEEL display cases. Both generated hosts matched the clean and published controls after the reviewed changes.
+
 ### Systems 102 emergency power and brakes
 
 [Aircraft ec6b1b49](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ec6b1b49573feedd800342004f339ff82a4c9bf2) includes Systems 101. Reference sections in the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022) include DSC-24-20, DSC-32-20 and DSC-32-30.
@@ -202,7 +225,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 - **CG and GW** · DSC-28-10-90 and DSC-22_40-50. Aft monitoring uses the flight envelope in the flyPad WV900 configuration above 20,000 ft, clean with speedbrakes retracted. FUEL EXCESS AFT CG requests a red warning and the FUEL page. The FUEL page follows the status strip’s whole-unit rounding then truncation to hundreds.
 - **Bench checks** · 38 project tests, 14 simulated electrical and alert transitions, two 100,000-case balance sweeps, 147,456 trim capacity and inhibition cases and an envelope check at every whole kilogram from 127 to 251 t. An independent moment calculation using the six tank positions, the initial aircraft CG and the model’s 23.19 ft chord predicted the earlier 100C flight to within 0.007 percentage points over 6,603 samples.
 
-**MSFS pending** · Check forward and aft APU feed, isolation and failure fallback, gross weight and CG on flyPad and ECAM, trim transfers with APU demand, emergency crossfeed, L2 to R2 replacement, landing recovery and RAT-only shedding. The flight plots below are for Systems 100.
+**At the end of Systems 101** · Check forward and aft APU feed, isolation and failure fallback, gross weight and CG on flyPad and ECAM, trim transfers with APU demand, emergency crossfeed, L2 to R2 replacement, landing recovery and RAT-only shedding. The flight plots below are for Systems 100.
 
 **Calibration limits.** The model uses simulator CG as a proxy for the independent FE estimate. The nominal FCMC target still uses an [older A330 training reference](https://cockpitseeker.com/wp-content/uploads/goodies/ac/A330/330FCOM1.pdf#page=523), bounded at the onset of the modeled aft caution. The exact -941 target chart on DSC-28-10-90 p. 2 remains unverified. The six tanks have no separate pipe volume. For pipe draw without incoming transfer the left collector backs the line. The native APU line is metered where possible with a configured-rate fallback for the aft feed. Ground servicing retains control of tank quantities. Pump rates, physical split geometry and emergency electrical loads remain approximations.
 
