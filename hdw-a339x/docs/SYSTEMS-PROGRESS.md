@@ -48,6 +48,37 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 | Major gaps in system behaviour | 3 | 26, 27, 45 |
 | Inherited guidance and thrust control | 1 | 22 |
 
+### What still needs code?
+
+The 52-position survey covers hardware layout. The table below separates simulator evidence from implementation gaps. A test covers only the named function and build. A dash means no specific missing feature is identified here. It does not certify the whole chapter. The [detailed register](#ata-evidence-and-interfaces) lists controls, indications and test references.
+
+| ATA | Working and tested in MSFS | Implemented, awaiting verification | Missing or still inherited | Deferred |
+| --- | --- | --- | --- | --- |
+| 21 Air conditioning | Cabin pressure through landing, APU pack response, cargo controls | MCDU passenger demand on engine bleed, high altitude behaviour | Simplified mixing and zone model | Abnormal combinations |
+| 22 Auto flight | Baseline guidance used in flight | INIT A passenger handoff to ATA 21 | A330-specific guidance and thrust remain separate work | Failure cases |
+| 23 Communications | VHF 3 tuning, DATA selection and selected calls | Mouse and headset operation | HF, AM, CPDLC LOAD and reciprocal SEL lights | Failure routing |
+| 24 Electrical | Ground source transfers and battery operation | Updated load routing and source memos | — | RAT-only supply and recovery |
+| 26 Fire protection | Lamp and test controls, selected cargo alerts | Test timing and installation fit | Detector coverage and discharge sequence incomplete | Fault combinations |
+| 27 Flight controls | Computer switch response and F/CTL indications on the ground | Direct inputs after relocation | PRIM 3 still uses a proxy. Actuator routing and laws remain inherited | Reconfiguration after faults |
+| 28 Fuel | Refuelling, transfers, crossfeed, go-around and trim cycle | Revised flyPad chart, full-route monitoring | — | Emergency supply |
+| 29 Hydraulics | Three electric pumps and blue accumulator charging | Guarded mouse presses, consumer response in motion | — | Multiple losses and recovery |
+| 30 Ice and rain | Both wipers, repellent metering and selected heaters | Airborne behaviour | One feedback channel per wing | Bus isolation |
+| 31 Indications | FUEL, WHEEL and recorder timing in selected cases | Updated WHEEL indication, page priority and recall | Some warning procedures still lack action lines | Concurrent faults |
+| 32 Brakes and gear | Blue parking pressure and accumulator retention | Steering, braking in motion and stopping distance | Parts of gear operation remain inherited | Loss of pressure and alternate extension |
+| 33 Lighting | Daylight, night and dimming | New control clearances under lighting | — | Alternate supplies |
+| 34 Navigation | Ground ADIRS alignment and heading entry | Airborne source switching | — | Multiple sensor losses |
+| 35 Oxygen | Crew pressure, passenger release and indications | Crew demand behaviour | — | Additional regulator faults |
+| 36 Pneumatics | Crossbleed, pack supply and duct decay | Sustained engine bleed and single-pack response | Leak inputs represent a confirmed warning without detector loops | Failure combinations |
+| 45 Maintenance | Data selector and selected reset pairs | Selector installation and supply | 36 reset switches INOP. Data transfer outside current scope | Reset bank expansion |
+| 49 APU | Starting, cooldown, shutdown and fuel source changes | Aircraft-specific supply paths | — | Forward pump loss |
+| 52 Doors | Door cycle, override, cancellation and indications | Airborne inhibits | Shared native cargo door signal | Further controller faults |
+| 70–80 Engines | Ground starts, selected start interruptions and airborne relights | Wider windmill envelope | Inherited core-speed mapping | Additional abnormal starts |
+
+**Calibration and reference data** · Passenger-to-flow scheduling, the trim CG target, thermal response and several electrical feeds use provisional values. They work in the model. Their exact agreement with a specific A330-941 installation needs better reference data.
+
+### ATA evidence and interfaces
+
+
 Each row separates the cockpit interface from the simulated behaviour and its indications. The last two columns describe the scope of recorded MSFS checks. **Open** means this branch has no documented check for that item. **Inherited** identifies a retained baseline function. A ground check or a single flight case covers only the named behaviour. Bench tests are recorded separately.
 
 | ATA and scope | Cockpit controls | Underlying system | ECAM and warnings | Normal operation in MSFS | Failure and recovery in MSFS |
