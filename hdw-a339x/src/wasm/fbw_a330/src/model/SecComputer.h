@@ -46,7 +46,8 @@ class SecComputer final
     boolean_T Delay1_DSTATE;
     boolean_T Delay1_DSTATE_i;
     boolean_T Delay_DSTATE_n;
-    boolean_T Delay2_DSTATE;
+    boolean_T landingQualified;
+    real_T mainsFreeSeconds;
     uint8_T is_active_c30_SecComputer;
     uint8_T is_c30_SecComputer;
     uint8_T is_active_c8_SecComputer;

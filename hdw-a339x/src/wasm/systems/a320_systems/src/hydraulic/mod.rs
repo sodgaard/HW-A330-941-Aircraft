@@ -29,7 +29,7 @@ use systems::{
             BrakeAccumulatorCharacteristics, BrakeCircuit, BrakeCircuitController,
         },
         bypass_pin::BypassPin,
-        cargo_doors::{CargoDoor, HydraulicDoorController},
+        cargo_doors::{CargoDoor, DoorControlState, HydraulicDoorController},
         electrical_generator::{GeneratorControlUnit, HydraulicGeneratorMotor},
         flap_slat::{
             FlapSlatAssembly, SecondarySurface, SecondarySurfaceSide, SecondarySurfaceType,
@@ -493,8 +493,8 @@ impl A320AileronFactory {
     fn new_a320_aileron_aero_model() -> AerodynamicModel {
         let body = Self::a320_aileron_body(true);
 
-        // Aerodynamic object has a little rotation from horizontal direction so that at XÂ°
-        // of wing AOA the aileron gets some XÂ°+YÂ° AOA as the overwing pressure sucks the aileron up
+        // Aerodynamic object has a little rotation from horizontal direction so that at X°
+        // of wing AOA the aileron gets some X°+Y° AOA as the overwing pressure sucks the aileron up
         AerodynamicModel::new(
             &body,
             Some(Vector3::new(0., 1., 0.)),
@@ -629,9 +629,9 @@ impl A320SpoilerFactory {
     fn new_a320_spoiler_aero_model() -> AerodynamicModel {
         let body = Self::a320_spoiler_body();
 
-        // Lift vector and normal are rotated 10Â° to acount for air supposedly following
-        // wing profile that is 10Â° from horizontal
-        // It means that with headwind and spoiler retracted (-10Â°), spoiler generates no lift
+        // Lift vector and normal are rotated 10° to acount for air supposedly following
+        // wing profile that is 10° from horizontal
+        // It means that with headwind and spoiler retracted (-10°), spoiler generates no lift
         AerodynamicModel::new(
             &body,
             Some(Vector3::new(0., 1., 0.)),
@@ -1580,6 +1580,7 @@ pub(super) struct A320Hydraulic {
     emergency_gen: HydraulicGeneratorMotor,
 
     forward_cargo_door: CargoDoor,
+    cargo_uplock_ids: [VariableIdentifier; 2],
     forward_cargo_door_controller: HydraulicDoorController,
     aft_cargo_door: CargoDoor,
     aft_cargo_door_controller: HydraulicDoorController,
@@ -1870,6 +1871,10 @@ impl A320Hydraulic {
                 context,
                 Self::FORWARD_CARGO_DOOR_ID,
             ),
+            cargo_uplock_ids: [
+                context.get_identifier("FWD_DOOR_CARGO_UPLOCKED".to_owned()),
+                context.get_identifier("AFT_DOOR_CARGO_UPLOCKED".to_owned()),
+            ],
             forward_cargo_door_controller: HydraulicDoorController::new(
                 context,
                 Self::FORWARD_CARGO_DOOR_ID,
@@ -2850,6 +2855,14 @@ impl SimulationElement for A320Hydraulic {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        // The actuator settles back after the door reaches its mechanical uplock.
+        for (id, controller) in self.cargo_uplock_ids.iter().zip([
+            &self.forward_cargo_door_controller,
+            &self.aft_cargo_door_controller,
+        ]) {
+            writer.write(id, controller.control_state() == DoorControlState::UpLocked);
+        }
+
         // 285VU indicates the effective valve command after HSMU interlocks.
         for (id, controller) in self.leak_closed_ids.iter().zip([
             &self.green_circuit_controller,
@@ -3863,12 +3876,12 @@ impl A320HydraulicBrakeSteerComputerUnit {
     const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 72.;
 
     // Minimum pressure hysteresis on green until main switched on ALTN brakes
-    // Feedback by Cpt. Chaos â€” 25/04/2021 #pilot-feedback
+    // Feedback by Cpt. Chaos — 25/04/2021 #pilot-feedback
     const MIN_PRESSURE_BRAKE_ALTN_HYST_LO: f64 = 1305.;
     const MIN_PRESSURE_BRAKE_ALTN_HYST_HI: f64 = 2176.;
 
     // Min pressure when parking brake enabled. Lower normal braking is allowed to use pilot input as emergency braking
-    // Feedback by avteknisyan â€” 25/04/2021 #pilot-feedback
+    // Feedback by avteknisyan — 25/04/2021 #pilot-feedback
     const MIN_PRESSURE_PARK_BRAKE_EMERGENCY: f64 = 507.;
 
     const AUTOBRAKE_GEAR_RETRACTION_DURATION_S: f64 = 3.;
@@ -9919,7 +9932,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedal > 61Â° over max range of 79.4Â° thus 77%
+        // Should disable with one pedal > 61° over max range of 79.4° thus 77%
         fn autobrakes_max_disengage_at_77_on_one_pedal_input() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
@@ -10002,7 +10015,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedals > 42Â° over max range of 79.4Â° thus 52%
+        // Should disable with one pedals > 42° over max range of 79.4° thus 52%
         fn autobrakes_med_disengage_at_52_on_one_pedal_input() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()

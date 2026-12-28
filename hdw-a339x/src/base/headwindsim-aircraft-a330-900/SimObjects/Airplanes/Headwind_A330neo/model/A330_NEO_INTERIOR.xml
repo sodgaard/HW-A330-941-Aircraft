@@ -3691,6 +3691,7 @@
                          Native COM 3 uses zero for DATA. Independent offside presets. COM3 owns its native standby. A pedestal switch is not a power interlock.
                          No NAV backup, HF simulation or CPDLC LOAD on this station. -->
                     <Component ID="A339_RMP3">
+                        <!-- DSC-23-10-20. Each powered VHF cross-selection lights its own panel and the home panel. -->
                         <Update Frequency="20">
                             (L:A32NX_A339_RMP3_ON, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_RMP3_POWER, Number)
                             (L:A32NX_A339_RMP3_POWER, Number) if{
@@ -3734,7 +3735,6 @@
                             } els{
                                 0 (&gt;L:A32NX_A339_RMP3_ACTIVE, Number) 0 (&gt;L:A32NX_A339_RMP3_STBY, Number)
                             }
-                            <!-- DSC-23-10-20. Each powered VHF cross-selection lights its own panel and the home panel. -->
                             (L:A32NX_RMP_L_TOGGLE_SWITCH, Bool) (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED, Bool) and if{ (L:A32NX_RMP_L_SELECTED_MODE, Number) } els{ 0 } sp0
                             (L:A32NX_RMP_R_TOGGLE_SWITCH, Bool) (L:A32NX_ELEC_DC_2_BUS_IS_POWERED, Bool) and if{ (L:A32NX_RMP_R_SELECTED_MODE, Number) } els{ 0 } sp1
                             (L:A32NX_A339_RMP3_POWER, Number) if{ (L:A32NX_A339_RMP3_MODE, Number) } els{ 0 } sp2
