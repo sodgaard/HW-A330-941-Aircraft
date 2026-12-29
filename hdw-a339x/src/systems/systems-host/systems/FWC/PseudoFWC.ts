@@ -49,6 +49,7 @@ import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/P
 import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
+import { apEngagedForWarnings } from './AutopilotIndication';
 import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
 import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
@@ -2367,9 +2368,13 @@ export class PseudoFWC {
     this.aircraftOnGround.set(this.onGroundConf.write(this.onGroundImmediate, deltaTime));
 
     // AP OFF Voluntary
-    const anyApEngaged: boolean =
-      SimVar.GetSimVarValue('L:A32NX_FMGC_1_AP_ENGAGED', SimVarValueType.Bool) ||
-      SimVar.GetSimVarValue('L:A32NX_FMGC_2_AP_ENGAGED', SimVarValueType.Bool);
+    const anyApEngaged = apEngagedForWarnings(
+      this.onGroundImmediate,
+      SimVar.GetSimVarValue('L:A32NX_FMGC_1_AP_ENGAGED', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_1_HEALTHY', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_2_AP_ENGAGED', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_2_HEALTHY', SimVarValueType.Bool),
+    );
     this.apOffVoluntaryPulse1.write(anyApEngaged, deltaTime);
     this.apOffVoluntaryConfirm.write(!anyApEngaged, deltaTime);
 
