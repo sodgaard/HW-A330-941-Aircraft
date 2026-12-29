@@ -23,4 +23,18 @@ describe('A330 flap overspeed warning', () => {
     expect(flapOverspeedVfe(5, false, true, 185)).toBe(180);
     expect(flapOverspeedVfe(0, false, false, 300)).toBe(0);
   });
+
+  it('protects the slats through lock release until the SFCC confirms retraction', () => {
+    // Lever zero, SFCC CONF 1 during lock, then CONF 0 during travel and at clean.
+    expect(flapOverspeedVfe(1, false, false, 244, true)).toBe(240);
+    expect(flapOverspeedVfe(0, false, false, 243.99, true)).toBe(0);
+    expect(flapOverspeedVfe(0, false, false, 244, true)).toBe(240);
+    expect(flapOverspeedVfe(0, false, false, 244, false)).toBe(0);
+  });
+
+  it('does not relax the lower limits when slats are extended', () => {
+    expect(flapOverspeedVfe(2, false, false, 219, true)).toBe(215);
+    expect(flapOverspeedVfe(3, true, true, 209, true)).toBe(205);
+    expect(flapOverspeedVfe(5, false, false, 184, true)).toBe(180);
+  });
 });
