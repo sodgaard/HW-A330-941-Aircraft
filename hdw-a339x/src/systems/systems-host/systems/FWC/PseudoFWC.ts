@@ -2174,12 +2174,16 @@ export class PseudoFWC {
     this.acquireSdac();
 
     const sfccStatus = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_1_SLAT_FLAP_SYSTEM_STATUS_WORD');
+    // Bit 12 of the SFCC actual position word confirms fully retracted slats.
+    const slatPosition = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_1_SLAT_FLAP_ACTUAL_POSITION_WORD');
+    const slatsOut = slatPosition.isNormalOperation() && !slatPosition.bitValue(12);
     this.overspeedFlapLimit.set(
       flapOverspeedVfe(
         SimVar.GetSimVarValue('L:A32NX_FLAPS_CONF_INDEX', 'number'),
         sfccStatus.bitValueOr(19, false),
         sfccStatus.bitValueOr(22, false),
         this.adr1Cas.get().valueOr(0),
+        slatsOut,
       ),
     );
 
