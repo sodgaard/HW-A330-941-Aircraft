@@ -6538,7 +6538,7 @@
                                 <LEFT_SINGLE_CODE>(L:A32NX_CALLS_EMER_ON_LOCK, Bool) if{ (L:A32NX_CALLS_EMER_ON, Bool) ! (&gt;L:A32NX_CALLS_EMER_ON, Bool) }</LEFT_SINGLE_CODE>
                                 <DOWN_CODE>(L:A32NX_CALLS_EMER_ON, Bool)</DOWN_CODE>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                                <SEQ1_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ1_CODE>
+                                <SEQ1_CODE>(L:A32NX_A339_EMER_ON_LIGHT, Bool)</SEQ1_CODE>
                                 <SEQ2_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ2_CODE>
                                 <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                                 <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
