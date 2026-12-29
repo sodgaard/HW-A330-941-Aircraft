@@ -1,0 +1,88 @@
+# A330-941 overhead control review
+
+**Systems 117 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+
+The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
+
+## What the yellow labels mean
+
+| Mark on the model | Meaning | Where it appears |
+| --- | --- | --- |
+| WIP | A working input or indication has a known substitute or missing system effect. | L09 TURB DAMP and R06 PRIM 3 |
+| INOP | No connected system action for that control, or an explicitly passive assembly. | 36 of 47 reset switches across L14 and R13, plus the passive plate at R16 |
+| No label | Check the register for the evidence. A pending test, provisional calibration, optional feature or intentional blank alone does not justify a sticker. | All other locations |
+
+**Review only** below identifies additional candidates. The current model adds just the two flight-control labels. The most useful next checks are the C06 heaters and R07 radio keys. Before adding more labels, distinguish an absent function on the chosen aircraft fit from a function missing in the simulator.
+
+## Left column
+
+| Position | Control or equipment | Finding and disposition |
+| --- | --- | --- |
+| L01 | Captain wiper and rain repellent | Keep clear. Independent wipe and metered spray are modelled. A visible change in rain behaviour remains unverified. |
+| L02 | Cabin stations, ALL, EMER and MECH | Keep clear. Call routing and horn/sound events exist. Check audible output and direct clicks. |
+| L03 | Crew supply and passenger masks | Keep clear. Pressure, release and memo logic exist. Mask-door indication is a lamp. Check mask demand. |
+| L04 | Recorder GND CTL | Keep clear. Run windows operate. TEST and ERASE are at R10. |
+| L05 | GPWS TERR, SYS, G/S and FLAP MODE | Review only for TERR. Inhibition works. The predictive terrain implementation is incomplete. Check the aircraft fit and ND interface separately. |
+| L06 | Emergency generator, MAN ON and LAND RECOVERY | Keep the current markings. Source logic exists. Abnormal load coverage belongs to the later emergency review. |
+| L07 | EVAC command, horn and authority | Keep clear. Cockpit horn and command logic exist. Check cabin sound separately. |
+| L08 | Left and right inner tank split | Keep clear. Valve travel and isolation affect feed. Check physical guards. |
+| L09 | TURB DAMP, PRIM 1 and SEC 1 | **WIP on TURB DAMP.** Availability, enable logic and the memo work. No damping force is applied. PRIM 1 uses ELAC 1 and SEC 1 retains its input. Review inherited authority together with R06. |
+| L10 | IR selectors, IR and ADR pushbuttons | Keep clear. Alignment and source selection work. External ground-warning presentation is incomplete. Check airborne switching. |
+| L11 | Door backup, lock selector and video | Review only for video. Camera selection and ECAM priority work with simulated views. |
+| L12 | ELT and test/reset | Keep clear. Local test, latch and indications work. External transmission is intentionally excluded. |
+| L13 | Blanking plates | Intentional blank. |
+| L14 | 261VU | Retain individual INOP markings. CPC 1, CIDS 1, AEVC, SDF 1 and PSCU 1 have effects. |
+| L15 | Former captain reading light | Incorporated into L14. Reading controls are at 252VU. |
+| L16 | Upper bank area | Incorporated into L14. |
+| L17 | Cockpit door controller | Keep clear. Latch and pressure indications respond. These lamps require no pushbutton label. |
+| L18 | 281VU door switch override | Keep clear. Guarded override logic feeds door monitoring and interlocks. |
+| L19 | Rear plate | Incorporated into L17. |
+| L20 | Rear perimeter | Incorporated into L17. |
+
+## Centre column
+
+| Position | Control or equipment | Finding and disposition |
+| --- | --- | --- |
+| C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. Recheck lighting in service. |
+| C02 | APU MASTER and START | Keep clear. Battery, intake flap, fuel and start/stop sequencing are connected. |
+| C03 | Lighting, dimmers, lamp test and signs | Keep clear. Check sign effects and night operation. A template name alone does not establish that a switch is inert. |
+| C04 | Wing and engine anti-ice, probe/window heat | Keep clear. Verify airborne loads and feedback. Wing feedback is aggregated. |
+| C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
+| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | **Review only for CAPT and F/O HEATER.** XML records the three switch positions. No thermal consumer was found for either output. INOP candidates if confirmed. Preserve pack and temperature functions. |
+| C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. Repeat source transfers with the current loads. |
+| C08 | 245VU fuel | Keep clear. Pump, crossfeed, mode and transfer controls affect the six-tank model. Confirm CG calibration separately. |
+| C09 | Hydraulic pumps and RAT | Keep clear. Pressure and accumulator responses were demonstrated. Verify guarded mouse inputs. |
+| C10 | Engine and APU fire controls | Keep current markings. Normal tests have indications. Detector and discharge completion belongs to the later failure pass. |
+| C11 | Pedestal lamp area | Incorporated into C12. |
+| C12 | Pedestal lighting, lavatory indicator and portable equipment | Keep clear. Occupancy is an indication. The wireless inhibit feeds passenger logic. Actual cabin equipment is outside this simulation. |
+| C13 | Maintenance controls and reading lights | Keep clear. Ground power, timer, service interphone, valves, resets, towing warning and dimmers have simulated paths. Confirm direct interaction. |
+
+## Right column
+
+| Position | Control or equipment | Finding and disposition |
+| --- | --- | --- |
+| R01 | F/O wiper and rain repellent | Same disposition as L01. |
+| R02 | Manual engine starts | Keep clear. Starter air, ignition and fuel logic are connected. Verify physical guard and button operation. |
+| R03 | Extraction, fans and avionics smoke | Keep clear. Extraction and fan feedback exist. AVNCS smoke is an indication. |
+| R04 | Cargo smoke test, agents and bottle indications | Keep clear. Test and cargo logic exist. DISCH is an indication. Failure and discharge calibration are separate. |
+| R05 | Cargo isolation, cooling, hot air and temperature | Keep clear. Inputs and interlocks are connected. Check thermal response in cold conditions. |
+| R06 | PRIM 2, SEC 2 and PRIM 3 | **WIP on PRIM 3.** It operates the inherited SEC 3 channel. Preferred authority does not switch the physical actuator routing. PRIM 2 uses ELAC 2 and SEC 2 retains its input. |
+| R07 | RMP 3 | **Review only for HF 1, HF 2, AM and LOAD.** No tuning or loading action is implemented for these keys. Confirm applicability before individual INOP labels. VHF, DATA and transfer work. Standby navigation is inactive by design on RMP 3. |
+| R08 | ACP 3 | Review only for HF and SAT audio. Selection and routing signals exist. End-to-end voice is incomplete. VHF uses the simulator audio mix. |
+| R09 | Passenger systems | Keep clear. Power and interlock states exist. Seat equipment and entertainment are model outputs. |
+| R10 | CVR test, erase and headset fittings | Keep clear. The control and test tone paths exist. Sockets are visual fittings. No microphone recording is intended. |
+| R11 | 540VU data loader | Review only for the loader. Power, browsing and target selection work. The socket is static and no data transfer occurs. |
+| R12 | Former F/O reading light | Incorporated into R13. Reading controls are at 252VU. |
+| R13 | 262VU | Retain individual INOP markings. CPC 2, CIDS 2, VENT lanes 1 and 2, SDF 2 and PSCU 2 have effects. |
+| R14 | Upper bank area | Incorporated into R13. |
+| R15 | Spacer | Intentional blank. |
+| R16 | Twin fittings | Retain the single plate-level INOP label. The plate is passive. |
+| R17 | Common plate | Incorporated into R16. Hydraulic maintenance moved to 285VU. |
+| R18 | Common plate | Incorporated into R16. Oxygen timer and service interphone moved to 285VU. |
+| R19 | Common plate | Incorporated into R16. Headset fittings are at R10. |
+
+## Verification boundary
+
+The review used the [Systems 117 model](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) and the existing [MSFS test history](SYSTEMS-PROGRESS.md#simulator-evidence). A geometry scan also checked candidate control and lamp nodes against the XML. Templated IDs and annunciators were assessed separately. A literal name match is insufficient to establish functionality. No new simulator flight or exhaustive mouse test was performed for this review.
+
+The two labels use the existing non-emissive ochre and dark materials. The original model buffers, control nodes and animations were checked against Systems 116. The daylight render passed the clearance check. Check readability in MSFS under daylight and dimmed lighting on the next normal test.
