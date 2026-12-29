@@ -11,6 +11,8 @@ mod payload;
 mod pneumatic;
 mod power_consumption;
 mod rain;
+mod ice_heat;
+mod ice_logic;
 mod surveillance;
 
 use self::{
@@ -69,6 +71,7 @@ pub struct A320 {
     airframe: A320Airframe,
     fuel: A320Fuel,
     rain: [rain::RainRepellent; 2],
+    ice_heat: ice_heat::IceHeat,
     engine_1: TrentEngine,
     engine_2: TrentEngine,
     engine_fire_overhead: EngineFireOverheadPanel<2>,
@@ -111,6 +114,7 @@ impl A320 {
             payload: A320Payload::new(context),
             airframe: A320Airframe::new(context),
             fuel: A320Fuel::new(context),
+            ice_heat: ice_heat::IceHeat::new(context),
             rain: [
                 rain::RainRepellent::new(context, true),
                 rain::RainRepellent::new(context, false),
@@ -203,6 +207,7 @@ impl Aircraft for A320 {
     }
 
     fn update_after_power_distribution(&mut self, context: &UpdateContext) {
+        self.ice_heat.update(context);
         // Use the simulated oil-pressure switches for the ground inhibit (ATA 30-45).
         let permitted = !context.is_on_ground()
             || !self.engine_1.oil_pressure_is_low()
@@ -316,6 +321,7 @@ impl SimulationElement for A320 {
         for valve in &mut self.rain {
             valve.accept(visitor);
         }
+        self.ice_heat.accept(visitor);
         self.engine_1.accept(visitor);
         self.engine_2.accept(visitor);
         self.engine_fire_overhead.accept(visitor);

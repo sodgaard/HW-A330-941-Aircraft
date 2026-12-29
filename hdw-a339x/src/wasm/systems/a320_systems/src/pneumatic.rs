@@ -38,6 +38,7 @@ use systems::{
     valve_signal_implementation,
 };
 
+mod nacelle;
 mod wing_anti_ice;
 use wing_anti_ice::*;
 
@@ -1129,6 +1130,7 @@ impl SimulationElement for BleedMonitoringComputerChannel {
 }
 
 struct EngineBleedAirSystem {
+    nacelle: nacelle::Nacelle,
     intermediate_pressure_id: VariableIdentifier,
     high_pressure_id: VariableIdentifier,
     starter_inlet_id: VariableIdentifier,
@@ -1185,6 +1187,7 @@ impl EngineBleedAirSystem {
     fn new(context: &mut InitContext, number: usize, powered_by: ElectricalBusType) -> Self {
         Self {
             number,
+            nacelle: nacelle::Nacelle::new(context, number, powered_by),
             intermediate_pressure_id: context
                 .get_identifier(format!("PNEU_ENG_{}_IP_PRESSURE", number)),
             high_pressure_id: context.get_identifier(format!("PNEU_ENG_{}_HP_PRESSURE", number)),
@@ -1348,6 +1351,8 @@ impl EngineBleedAirSystem {
             &mut self.high_pressure_compression_chamber,
             &mut self.transfer_pressure_pipe,
         );
+        // A separate tap, available even with the aircraft ENG BLEED pushbutton OFF.
+        self.nacelle.update(context, &mut self.high_pressure_compression_chamber);
         self.fan_air_valve.update_move_fluid(
             context,
             &mut self.fan_compression_chamber,
@@ -1487,6 +1492,7 @@ impl EngineBleedAirSystem {
 impl SimulationElement for EngineBleedAirSystem {
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.high_pressure_valve.accept(visitor);
+        self.nacelle.accept(visitor);
         self.pressure_regulating_valve.accept(visitor);
         self.fan_air_valve.accept(visitor);
 
