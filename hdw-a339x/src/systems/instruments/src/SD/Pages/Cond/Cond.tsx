@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0
 // CEB DSC-21-10-50 / 21-40-30. The current cabin plant has three temperature zones.
 import React from 'react';
-import { usePersistentSetting, useSimVar } from '@flybywiresim/fbw-sdk';
+import { usePersistentSetting, useSimVar } from '@flybywiresim/fbw-sdk-react';
 import { PageTitle } from '../../Common/PageTitle';
 import { EcamPage } from '../../Common/EcamPage';
 import '../../Common/CommonStyles.scss';

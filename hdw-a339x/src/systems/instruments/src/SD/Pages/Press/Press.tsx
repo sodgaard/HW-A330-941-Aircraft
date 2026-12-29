@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 // Headwind A330-941 CAB PRESS. CEB DSC-21-20, SD indications.
 import React, { useEffect, useState } from 'react';
-import { useArinc429Var, useSimVar } from '@flybywiresim/fbw-sdk';
+import { useArinc429Var, useSimVar } from '@flybywiresim/fbw-sdk-react';
 import { PageTitle } from '../../Common/PageTitle';
 import { EcamPage } from '../../Common/EcamPage';
 import '../../Common/CommonStyles.scss';

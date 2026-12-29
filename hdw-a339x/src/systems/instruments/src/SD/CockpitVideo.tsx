@@ -1,7 +1,7 @@
 // CEB DSC-52-30-30. These are schematic views of the simulated entry area.
 // There is no live camera source. Do not represent a generated occupant.
 import React from 'react';
-import { useSimVar } from '@flybywiresim/fbw-sdk';
+import { useSimVar } from '@flybywiresim/fbw-sdk-react';
 
 const Caption = ({ x, y, label }: { x: number; y: number; label: string }) => (
   <text x={x} y={y} fill="white" textAnchor="middle" fontFamily="monospace" fontSize={17}>{label}</text>

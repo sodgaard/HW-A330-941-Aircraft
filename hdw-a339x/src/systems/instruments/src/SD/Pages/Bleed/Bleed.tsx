@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 // A330-941 BLEED, CEB DSC-36-20 and DSC-21-10. Indicate feedback, not just commands.
 import React from 'react';
-import { useSimVar } from '@flybywiresim/fbw-sdk';
+import { useSimVar } from '@flybywiresim/fbw-sdk-react';
 import { PageTitle } from '../../Common/PageTitle';
 import { EcamPage } from '../../Common/EcamPage';
 import '../../Common/CommonStyles.scss';
