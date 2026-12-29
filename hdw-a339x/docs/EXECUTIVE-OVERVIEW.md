@@ -51,6 +51,10 @@ Before submission I will isolate existing changes that influence surface command
 
 ## Remaining normal operations work
 
+[Systems 121](SYSTEMS-PROGRESS.md#systems-121-cabin-signs) corrects the AUTO sign logic and ECAM inputs. Offline replay passed. The cabin lamps, memos and chime still need a live check.
+
+Before a Systems PR, I also need to reconcile the editable V1 Blender source with the revised overhead and verify a fresh export against the controls, backlighting and Korry lights.
+
 1. Verify direct cockpit inputs and guards, resolve confirmed control gaps and repeat power transfers, starts and shutdown.
 2. Check taxi steering, braking, hydraulic demand, gear and ground spoiler indications during rollout.
 3. Reconcile GSX and flyPad turnaround quantities, passenger count, weight and CG. Check radio audio, signs, ice protection and routine tests.

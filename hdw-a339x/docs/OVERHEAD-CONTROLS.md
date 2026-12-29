@@ -1,6 +1,6 @@
 # A330-941 overhead control review
 
-**Systems 120 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+**Systems 121 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
 
 The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
 
@@ -45,7 +45,7 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 | --- | --- | --- |
 | C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. [Systems 120](SYSTEMS-PROGRESS.md#systems-120-cockpit-inputs). All three native selections and the indexed circuits responded. Corrected lever travel checked in MSFS. Check physical mouse operation, exterior effects and the airborne logo interlock. |
 | C02 | APU MASTER and START | Keep clear. Battery, intake flap, fuel and start/stop sequencing are connected. |
-| C03 | Lighting, dimmers, lamp test and signs | Keep clear. Check sign effects and night operation. A template name alone does not establish that a switch is inert. |
+| C03 | Lighting, dimmers, lamp test and signs | Keep clear. [AUTO signs](SYSTEMS-PROGRESS.md#systems-121-cabin-signs) passed offline replay. Check cabin lamps, memo changes, chime and night operation in MSFS. |
 | C04 | Wing and engine anti-ice, probe/window heat | Keep clear. Verify airborne loads and feedback. Wing feedback is aggregated. |
 | C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
 | C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. All nine settings passed via SimConnect. [Systems 120](SYSTEMS-PROGRESS.md#systems-120-cockpit-inputs). Independent native inputs and corrected lever travel checked in MSFS. Both runs passed all nine powered combinations. Verify physical mouse input and the provisional supply assignments. |
