@@ -1,11 +1,11 @@
-name: release
+name: Release - FS2024
 on:
   push:
     tags:
-      - 'v*'
-      - '!v*-alpha*'
-      - '!v*-beta*'
-      - '!v*-rc*'
+      - 'v2024*'
+      - '!v2024*-alpha*'
+      - '!v2024*-beta*'
+      - '!v2024*-rc*'
 
 jobs:
   create_github_release:
@@ -42,7 +42,7 @@ jobs:
       AIRCRAFT_VARIANT: a330-941
     steps:
       - name: Maximize build space
-        uses: AdityaGarg8/remove-unwanted-software@v4.1
+        uses: AdityaGarg8/remove-unwanted-software@v5.1
         with:
           remove-android: 'true'
           remove-dotnet: 'true'
@@ -90,7 +90,7 @@ jobs:
         env:
           CLOUDFLARE_CDN_ZONE_ID: ${{ secrets.CLOUDFLARE_CDN_ZONE_ID }}
           CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
-          CDN_BUCKET_DESTINATION: addons/a339x/release
+          CDN_BUCKET_DESTINATION: addons/msfs2024/a339x/release
         run: |
             mkdir -p ~/.config/rclone
             cat > ~/.config/rclone/rclone.conf <<EOF
