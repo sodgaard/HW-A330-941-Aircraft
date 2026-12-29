@@ -22,5 +22,6 @@
     <Include RelativeFile="../generated/A339X_Interior_ATSAW.xml"/>
     <Include RelativeFile="../generated/A32NX_Windshield.xml"/>
     <Include RelativeFile="./Overhead/A339X_Lights.xml"/>
+    <Include RelativeFile="./Overhead/A339X_CrewHeaters.xml"/>
     <Include RelativeFile="./Pedestal/A339X_ECP.xml"/>
 </ModelBehaviors>

@@ -1,0 +1,37 @@
+<!-- SPDX-License-Identifier: GPL-3.0 -->
+<ModelBehaviors>
+    <!-- Each side has its own preset. The heater model and saved flights use OFF=0, LO=1, HI=2. -->
+    <Template Name="A339X_Crew_Heater_Switch">
+        <Parameters Type="Default">
+            <INPUT_EVENT_ID_SOURCE>A339X_OVH_AIR</INPUT_EVENT_ID_SOURCE>
+            <STATE_VAR_NAME>A32NX_COND_HEATER_#SIDE#</STATE_VAR_NAME>
+            <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+            <ANIM_LAG>1000</ANIM_LAG>
+            <ANIM_LENGTH>3</ANIM_LENGTH>
+            <WWISE_EVENT>lswitch</WWISE_EVENT>
+            <TOOLTIP_TITLE>#SIDE# HEATER</TOOLTIP_TITLE>
+            <TT_DESCRIPTION_ID>#SIDE# side window air heater</TT_DESCRIPTION_ID>
+        </Parameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_Interaction_Base_Template">
+                <USE_INPUT_EVENT_ID>#INPUT_EVENT_ID_SOURCE#</USE_INPUT_EVENT_ID>
+                <IE_NAME>HEATER_#SIDE#_SW</IE_NAME>
+                <INTERACTION_TYPE>Switch</INTERACTION_TYPE>
+                <NUM_STATES>3</NUM_STATES>
+                <STR_STATE_0>OFF</STR_STATE_0>
+                <STR_STATE_1>LO</STR_STATE_1>
+                <STR_STATE_2>HI</STR_STATE_2>
+                <TT_VALUE_0>@TT_Package.GT_STATE_OFF</TT_VALUE_0>
+                <TT_VALUE_1>LO</TT_VALUE_1>
+                <TT_VALUE_2>HI</TT_VALUE_2>
+                <SET_STATE_0>0 (&gt;L:#STATE_VAR_NAME#, Number)</SET_STATE_0>
+                <SET_STATE_1>1 (&gt;L:#STATE_VAR_NAME#, Number)</SET_STATE_1>
+                <SET_STATE_2>2 (&gt;L:#STATE_VAR_NAME#, Number)</SET_STATE_2>
+                <LOCAL_VAR_TO_WATCH_0>#STATE_VAR_NAME#</LOCAL_VAR_TO_WATCH_0>
+                <GET_STATE_EXTERNAL>(L:#STATE_VAR_NAME#, Number) sp0</GET_STATE_EXTERNAL>
+                <ENUM_VAL_TO_POS_EXTERNAL>l0</ENUM_VAL_TO_POS_EXTERNAL>
+                <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>
