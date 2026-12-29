@@ -1919,11 +1919,12 @@
                 </Component>
 
                 <!-- DSC-33-40-10: ECAM and the sign chime follow the actual signs, including AUTO with slats or flaps out. -->
+                <!-- Match SFCC actual position bits 12 and 19. Fully retracted feedback can remain slightly above zero. -->
                 <Component ID="A339_CabinSigns">
                     <Update Frequency="10">
                         (A:GEAR LEFT POSITION, Percent) 99 &gt; (A:GEAR RIGHT POSITION, Percent) 99 &gt; or
-                        (L:A32NX_LEFT_SLATS_POSITION_PERCENT, Percent) 0 &gt; or (L:A32NX_RIGHT_SLATS_POSITION_PERCENT, Percent) 0 &gt; or
-                        (A:TRAILING EDGE FLAPS LEFT PERCENT, Percent) 0 &gt; or (A:TRAILING EDGE FLAPS RIGHT PERCENT, Percent) 0 &gt; or (&gt;O:Auto)
+                        (L:A32NX_SLATS_FPPU_ANGLE, Number) -5 &gt; (L:A32NX_SLATS_FPPU_ANGLE, Number) 6.2 &lt; and ! or
+                        (L:A32NX_FLAPS_FPPU_ANGLE, Number) -5 &gt; (L:A32NX_FLAPS_FPPU_ANGLE, Number) 2.5 &lt; and ! or (&gt;O:Auto)
                         (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 0 ==
                         (L:XMLVAR_SWITCH_OVHD_INTLT_SEATBELT_Position) 1 == (O:Auto) and or
                         (L:A32NX_PRESS_EXCESS_CAB_ALT, Bool) or (&gt;L:A32NX_A339_SEAT_BELTS, Bool)
