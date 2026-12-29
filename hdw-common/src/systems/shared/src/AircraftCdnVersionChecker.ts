@@ -3,7 +3,8 @@
 
 /* eslint-disable no-console */
 /* eslint-disable no-underscore-dangle */
-import { PopUpDialog } from '@flybywiresim/fbw-sdk';
+import { PopupControlEvents, PopupUuid } from '@flybywiresim/fbw-sdk';
+import { EventBus } from '@microsoft/msfs-sdk';
 
 /**
  * Contains the ${aircraft}_build_info.json file's information in a structured way.
@@ -28,15 +29,6 @@ export interface BuildInfo {
 interface CdnBuild {
   version: string;
   uploaded: Date;
-}
-
-/**
- * How builds from a CDN folder are presented to the user.
- */
-interface CdnEdition {
-  name: string;
-  /** How many days newer the build on the CDN must be before the user is notified. */
-  graceDays: number;
 }
 
 /**
@@ -71,13 +63,13 @@ export enum FbwBuildEdition {
 export class AircraftCdnVersionChecker {
   private static readonly CDN_URL = 'https://cdn.headwindsim.net';
 
-  /** The CDN folders of the aircraft. Development and experimental get new builds too often to notify about each one. */
-  private static readonly CDN_EDITIONS: Record<string, CdnEdition | undefined> = {
-    release: { name: 'Stable', graceDays: 0 },
-    staging: { name: 'Staging', graceDays: 0 },
-    preview: { name: 'Preview', graceDays: 0 },
-    development: { name: 'Development', graceDays: 3 },
-    experimental: { name: 'Experimental', graceDays: 3 },
+  /** The names of the CDN folders of the aircraft as they are shown to the user. */
+  private static readonly CDN_EDITIONS: Record<string, string | undefined> = {
+    release: 'Stable',
+    staging: 'Staging',
+    preview: 'Preview',
+    development: 'Development',
+    experimental: 'Experimental',
   };
 
   private static versionChecked = false;
@@ -95,9 +87,7 @@ export class AircraftCdnVersionChecker {
    *
    * @returns true if the aircraft version has been checked, false if no check has been commenced.
    */
-  public static async checkVersion(aircraft: string): Promise<boolean> {
-    console.log(`Checking aircraft version for A/C project: ${aircraft}`);
-
+  public static async checkVersion(aircraft: string, bus: EventBus): Promise<boolean> {
     // reset previous check data
     this.versionChecked = false;
     this.setOutdatedVersionFlag(false);
@@ -109,11 +99,8 @@ export class AircraftCdnVersionChecker {
         return false;
       }
 
-      if (this.checkOutdated(buildInfo, await this.getCdnBuild(buildInfo.cdnPath))) {
+      if (this.checkOutdated(buildInfo, await this.getCdnBuild(buildInfo.cdnPath), bus)) {
         this.setOutdatedVersionFlag(true);
-        console.log(`Aircraft ${aircraft} - version outdated`);
-      } else {
-        console.log(`Aircraft ${aircraft} - version ok`);
       }
       this.versionChecked = true;
     } catch (error) {
@@ -254,62 +241,48 @@ export class AircraftCdnVersionChecker {
    *
    * @param buildInfo
    * @param cdnBuild
+   * @param bus
    * @returns true if the build is outdated, false otherwise.
    * @private
    */
-  private static checkOutdated(buildInfo: BuildInfo, cdnBuild: CdnBuild): boolean {
+  private static checkOutdated(buildInfo: BuildInfo, cdnBuild: CdnBuild, bus: EventBus): boolean {
     const folder = buildInfo.cdnPath.split('/').pop() ?? '';
-    const edition = this.CDN_EDITIONS[folder] ?? { name: folder, graceDays: 0 };
+    const edition = this.CDN_EDITIONS[folder] ?? folder;
     const built = new Date(buildInfo.built);
 
-    if (buildInfo.cdnVersion === cdnBuild.version || cdnBuild.uploaded <= this.addDays(built, edition.graceDays)) {
+    if (buildInfo.cdnVersion === cdnBuild.version || cdnBuild.uploaded <= built) {
       return false;
     }
 
     const currentVersion = `${buildInfo.cdnVersion} (${built.toUTCString()})`;
     const newestVersion = `${cdnBuild.version} (${cdnBuild.uploaded.toUTCString()})`;
-    console.log(`New version available: ${currentVersion} ==> ${newestVersion}`);
-    this.showVersionPopup(edition.name, currentVersion, newestVersion);
+    this.showVersionPopup(bus, edition, currentVersion, newestVersion);
     return true;
-  }
-
-  /**
-   * Adds a given number of days to a given Date object
-   *
-   * @param date
-   * @param days
-   * @private
-   */
-  private static addDays(date: Date, days: number): Date {
-    const result = new Date(date);
-    result.setDate(date.getDate() + days);
-    return result;
   }
 
   /**
    * Show a version info modal if the aircraft version is outdated
    *
+   * @param bus
    * @param branchName
    * @param currentVersion
    * @param releaseVersion
    * @private
    */
-  private static showVersionPopup(branchName: string, currentVersion: string, releaseVersion: string) {
+  private static showVersionPopup(bus: EventBus, branchName: string, currentVersion: string, releaseVersion: string) {
     // TODO: Make translation work - move translation from EFB to shared
-    const dialog = new PopUpDialog();
-    dialog.showInformation(
-      'New Version Available',
-      `<div style="font-size: 120%; text-align: left;">
-                        You are using the ${branchName} edition with version: <br>
-                        <strong>${currentVersion}</strong><br><br>
+    const publisher = bus.getPublisher<PopupControlEvents>();
 
-                        Latest ${branchName} version is <br>
-                        <strong>${releaseVersion}</strong><br/><br/>
-
-                        Please update your aircraft using the Headwind Simulations Installer.
-                    </div>`,
-      'normal',
-      () => {},
+    publisher.pub(
+      'popup_enqueue_popup',
+      {
+        uuid: PopupUuid.VersionOutdated,
+        title: 'New Version Available',
+        message: `You are using the outdated ${branchName} edition ${currentVersion}, please update to the latest ${releaseVersion} using the Headwind Simulations Installer.`,
+        timeout: 5_000,
+      },
+      true,
+      false,
     );
   }
 
