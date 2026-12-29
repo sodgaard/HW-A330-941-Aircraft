@@ -49,6 +49,7 @@ import { PseudoFwcSimvars } from '../../../instruments/src/MsfsAvionicsCommon/pr
 import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
+import { engineIceMemo, IceDetection } from './IceProtection';
 import { flapOverspeedVfe } from './FlapOverspeed';
 import { apEngagedForWarnings } from './AutopilotIndication';
 import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
@@ -1677,11 +1678,13 @@ export class PseudoFWC {
 
   private readonly iceDetectedTimer2Status = Subject.create(false);
 
-  private readonly iceNotDetTimer1 = new NXLogicConfirmNode(60);
+  private readonly iceDetection = new IceDetection();
 
-  private readonly iceNotDetTimer2 = new NXLogicConfirmNode(130);
+  private readonly iceNotDetected = Subject.create(false);
 
-  private readonly iceNotDetTimer2Status = Subject.create(false);
+  private readonly eng1AntiIceOperating = Subject.create(false);
+
+  private readonly eng2AntiIceOperating = Subject.create(false);
 
   private readonly iceSevereDetectedTimer = new NXLogicConfirmNode(40, false);
 
@@ -2037,8 +2040,10 @@ export class PseudoFWC {
   private readonly ecpRecallPulseDownTrigger = new NXLogicTriggeredMonostableNode(0.5, true);
   private ecpRecallPulseUp = false;
   private ecpRecallPulseUpHandled = false;
+  private recallNormalMs = 0;
   private ecpRecallPulseDown = false;
   private ecpRecallLevel = false;
+  private recallHeldMs = 0;
   private readonly ecpStatusBusPulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusWirePulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusBusPulseDown = new NXLogicPulseNode(false);
@@ -2311,7 +2316,11 @@ export class PseudoFWC {
     );
     this.toConfigHalfSecondTriggeredNode.write(this.toConfigPulseNode.read(), deltaTime);
 
-    this.flightPhaseInhibitOverrideNode.write(this.ecpRecallPulseUp, this.flightPhaseEndedPulseNode.read());
+    // DSC-31-30 p.2. A brief RCL must leave the takeoff/landing inhibit in force.
+    const heldBefore = this.recallHeldMs;
+    this.recallHeldMs = this.ecpRecallLevel ? heldBefore + Math.max(0, deltaTime) : 0;
+    const longRecall = heldBefore <= 3000 && this.recallHeldMs > 3000;
+    this.flightPhaseInhibitOverrideNode.write(longRecall, this.flightPhaseEndedPulseNode.read());
 
     this.showTakeoffInhibit.set(
       this.toInhibitTimer.write(this.flightPhase345.get() && !this.flightPhaseInhibitOverrideNode.read(), deltaTime),
@@ -2391,8 +2400,10 @@ export class PseudoFWC {
     this.fuel.set(SimVar.GetSimVarValue('A:INTERACTIVE POINT OPEN:9', 'percent'));
     this.usrStartRefueling.set(SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'bool'));
     this.engSelectorPosition.set(SimVar.GetSimVarValue('L:XMLVAR_ENG_MODE_SEL', 'Enum'));
-    this.eng1AntiIce.set(SimVar.GetSimVarValue('ENG ANTI ICE:1', 'bool'));
-    this.eng2AntiIce.set(SimVar.GetSimVarValue('ENG ANTI ICE:2', 'bool'));
+    this.eng1AntiIce.set(!!SimVar.GetSimVarValue('L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION', 'bool'));
+    this.eng1AntiIceOperating.set(!!SimVar.GetSimVarValue('L:A32NX_A339_NAI_1_OPERATIONAL', 'bool'));
+    this.eng2AntiIce.set(!!SimVar.GetSimVarValue('L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION', 'bool'));
+    this.eng2AntiIceOperating.set(!!SimVar.GetSimVarValue('L:A32NX_A339_NAI_2_OPERATIONAL', 'bool'));
     this.thr1TLA.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_TLA:1', 'number'));
     this.thr2TLA.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_TLA:2', 'number'));
     this.autoThrustStatus.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_STATUS', 'enum'));
@@ -4038,7 +4049,16 @@ export class PseudoFWC {
     this.eng2StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:2', 'number'));
     this.eng1FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG1', 'bool'));
     this.eng2FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG2', 'bool'));
-    this.apuFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool'));
+    // CEB DSC-26-20-20 p.5. Battery-only ground test lights the panel locally.
+    // Keep this gate on the test input only. Static inverter AC is not a main bus.
+    const apuTestHeld = !!SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool');
+    const localApuTest =
+      (onGround || this.onGroundImmediate) &&
+      !this.ac1BusPoweredVar.get() &&
+      !this.ac2BusPoweredVar.get() &&
+      this.emergencyElectricGeneratorPotential.get() < 1 &&
+      !!SimVar.GetSimVarValue('L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED', 'bool');
+    this.apuFireTest.set(apuTestHeld && !localApuTest);
     this.eng1Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT1_Discharge', 'bool'));
     this.eng1Agent2PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT2_Discharge', 'bool'));
     this.eng2Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT1_Discharge', 'bool'));
@@ -4063,21 +4083,24 @@ export class PseudoFWC {
 
     const icePercentage = SimVar.GetSimVarValue('STRUCTURAL ICE PCT', 'percent over 100');
     const tat = SimVar.GetSimVarValue('TOTAL AIR TEMPERATURE', 'celsius');
-    const inCloud = SimVar.GetSimVarValue('AMBIENT IN CLOUD', 'boolean');
-    const iceDetected1 = this.iceDetectedTimer1.write(icePercentage >= 0.1 && tat < 10 && !onGround, deltaTime);
+    // DSC-30-20/30/70. The ground-test timer does not deselect WING.
+    const ice = this.iceDetection.update(
+      deltaTime,
+      [this.dcEssBusPoweredVar.get(), this.dc2BusPoweredVar.get()],
+      icePercentage,
+      tat,
+      [
+        this.eng1AntiIce.get() && this.eng1AntiIceOperating.get(),
+        this.eng2AntiIce.get() && this.eng2AntiIceOperating.get(),
+        this.wingAntiIce.get(),
+      ],
+    );
+    const iceDetected1 = this.iceDetectedTimer1.write(ice.detected && !onGround, deltaTime);
     this.iceDetectedTimer2Status.set(
       this.iceDetectedTimer2.write(iceDetected1 && !(this.eng1AntiIce.get() && this.eng2AntiIce.get()), deltaTime),
     );
-    this.iceSevereDetectedTimerStatus.set(
-      this.iceSevereDetectedTimer.write(icePercentage >= 0.5 && tat < 10 && !onGround, deltaTime),
-    );
-    const iceNotDetected1 = this.iceNotDetTimer1.write(
-      this.eng1AntiIce.get() || this.eng2AntiIce.get() || this.wingAntiIce.get(),
-      deltaTime,
-    );
-    this.iceNotDetTimer2Status.set(
-      this.iceNotDetTimer2.write(iceNotDetected1 && !(icePercentage >= 0.1 || (tat < 10 && inCloud === 1)), deltaTime),
-    );
+    this.iceSevereDetectedTimerStatus.set(this.iceSevereDetectedTimer.write(ice.severe && !onGround, deltaTime));
+    this.iceNotDetected.set(ice.clear);
 
     /* ELECTRICAL */
     this.ratOutMemo.set(this.sdac00101Word.bitValue(28));
@@ -4622,13 +4645,18 @@ export class PseudoFWC {
       this.ecpClearPulseUpHandled = true;
     }
 
+    // CEB DSC-31-30 p.2. An empty recall displays NORMAL for three seconds.
+    this.recallNormalMs = Math.max(0, this.recallNormalMs - deltaTime);
     if (!this.ecpRecallPulseUp) {
       this.ecpRecallPulseUpHandled = false;
     }
 
     if (this.ecpRecallPulseUp && !this.ecpRecallPulseUpHandled) {
       if (this.recallFailures.length > 0) {
+        this.recallNormalMs = 0;
         this.failuresLeft.push(...this.recallFailures.splice(0));
+      } else {
+        this.recallNormalMs = 3000;
       }
 
       this.ecpRecallPulseUpHandled = true;
@@ -4887,7 +4915,9 @@ export class PseudoFWC {
 
     this.activeFailureSysPage.set(activeFailureSysPage);
 
+    if (failLeft || orderedFailureArrayRight.length > 0) this.recallNormalMs = 0;
     const orderedMemoArrayLeft = this.mapOrder(tempMemoArrayLeft);
+    if (this.recallNormalMs > 0) orderedMemoArrayLeft.unshift('000000001');
     let orderedMemoArrayRight: string[] = this.mapOrder(tempMemoArrayRight);
 
     if (!failLeft) {
@@ -7525,8 +7555,11 @@ export class PseudoFWC {
         this.eng1AntiIce,
         this.eng2AntiIce,
       ),
-      whichCodeToReturn: () => [0],
-      codesToReturn: ['000026001'],
+      whichCodeToReturn: () => [
+        engineIceMemo(1, this.eng1AntiIce.get(), this.eng1AntiIceOperating.get()),
+        engineIceMemo(2, this.eng2AntiIce.get(), this.eng2AntiIceOperating.get()),
+      ],
+      codesToReturn: ['000026001', '000026002', '000026003', '000026004'],
       memoInhibit: () => false,
       side: 'RIGHT',
     },
@@ -7543,8 +7576,8 @@ export class PseudoFWC {
       // ICE NOT DETECTED
       flightPhaseInhib: [1, 2, 3, 4, 8, 9, 10],
       simVarIsActive: MappedSubject.create(
-        ([iceNotDetTimer2Status, aircraftOnGround]) => iceNotDetTimer2Status && !aircraftOnGround,
-        this.iceNotDetTimer2Status,
+        ([clear, aircraftOnGround]) => clear && !aircraftOnGround,
+        this.iceNotDetected,
         this.aircraftOnGround,
       ),
       whichCodeToReturn: () => [0],

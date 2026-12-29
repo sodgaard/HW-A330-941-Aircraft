@@ -40,11 +40,20 @@ function Gauge({ x, y, value, flow = false }: { x: number; y: number; value: num
   );
 }
 
+// DSC-36-20 p.10. Each valve has its own pressure, position and ground-open clock.
+function useWingValve(channel: number, selected: boolean, ground: boolean) {
+  const name = 'PNEU_WING_ANTI_ICE_' + channel + '_';
+  const open = !useAir(name + 'VALVE_CLOSED');
+  const high = !!useAir(name + 'HIGH_PRESSURE');
+  const low = !!useAir(name + 'LOW_PRESSURE');
+  const seconds = useAir(name + 'GROUND_OPEN_SECONDS');
+  return { open, amber: open && (!selected || low || high || (ground && seconds > 35)) };
+}
+
 function Side({ n, ground }: { n: number; ground: boolean }) {
   const side = n === 1 ? -1 : 1;
   const eng = 'PNEU_ENG_' + n + '_';
   const pack = 'COND_PACK_' + n + '_';
-  const wai = 'PNEU_WING_ANTI_ICE_' + n + '_';
   const open = !!useAir('COND_PACK_FLOW_VALVE_' + n + '_IS_OPEN');
   const flow = useAir(pack + 'FLOW_PCT');
   const outlet = useAir(pack + 'OUTLET_TEMPERATURE');
@@ -65,11 +74,10 @@ function Side({ n, ground }: { n: number; ground: boolean }) {
   const [rpm] = useSimVar('TURB ENG N2:' + n, 'percent', 250);
   const stopped = rpm < 55;
   const selected = !!useAir('PNEU_WING_ANTI_ICE_SYSTEM_SELECTED');
-  const timer = useAir('PNEU_WING_ANTI_ICE_GROUND_TIMER');
-  const wing = !useAir(wai + 'VALVE_CLOSED');
-  const highP = !!useAir(wai + 'HIGH_PRESSURE');
-  const lowP = !!useAir(wai + 'LOW_PRESSURE');
-  const arrowFault = !selected || highP || lowP || (ground && timer > 35);
+  const commanded = !!useAir('PNEU_WING_ANTI_ICE_SYSTEM_ON');
+  const valves = [useWingValve(n, selected, ground), useWingValve(n + 2, selected, ground)];
+  const showWing = commanded || valves.some((v) => v.open);
+  const wingAmber = valves.some((v) => v.open !== commanded || v.amber);
   const invalid = temp <= -100 || !Number.isFinite(temp);
   return (
     <g transform={'translate(' + (300 + side * 166) + ' 0)'}>
@@ -95,15 +103,15 @@ function Side({ n, ground }: { n: number; ground: boolean }) {
       <text x={0} y={451} style={ink()}>IP</text>
       <text x={86 * side} y={451} style={ink()}>HP</text>
       <text x={43 * side} y={487} style={ink(stopped ? amber : white, 28)}>{n}</text>
-      {(selected || wing) && (
-        <text x={side * 87} y={250} style={ink(selected === wing && !arrowFault ? white : amber, 16)}>ANTI ICE</text>
+      {showWing && (
+        <text x={side * 79} y={247} style={ink(wingAmber ? amber : white, 16)}>ANTI ICE</text>
       )}
-      {/* The inherited wing model has one feedback channel per side. */}
-      {wing && (
-        <g transform={'scale(' + side + ' 1)'}>
-          <path d="M0 261 H76 L65 255 M76 261 L65 267 M86 255 L97 261 L86 267" style={line(status(arrowFault))} />
-        </g>
-      )}
+      <g transform={'scale(' + side + ' 1)'}>
+        {valves.map((v, index) => v.open && (
+          <path key={index} d={index === 0 ? 'M0 261 H72 L62 255 M72 261 L62 267' : 'M79 261 H110 L100 255 M110 261 L100 267'}
+            style={line(status(v.amber))} />
+        ))}
+      </g>
     </g>
   );
 }

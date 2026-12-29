@@ -2142,8 +2142,6 @@
                 <UseTemplate Name="FBW_A32NX_NAV_LOGO_LT_SW_Template">
                     <NODE_ID>SWITCH_OVHD_EXTLT_NAVLOGO</NODE_ID>
                     <INVERT_ANIM>True</INVERT_ANIM>
-                    <INVERT_DRAG_POSITIVE_CONDITION>True</INVERT_DRAG_POSITIVE_CONDITION>
-                    <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
                 </UseTemplate>
 
                 <UseTemplate Name="A339X_Crew_Heater_Switch">
@@ -6011,15 +6009,6 @@
                 <Component ID="A339_Probe_Window_Heat">
                     <Update Frequency="4">
                         (A:SIM ON GROUND, Bool) ! (A:ENG COMBUSTION:1, Bool) or (A:ENG COMBUSTION:2, Bool) or (L:A32NX_MAN_PITOT_HEAT, Bool) or (&gt;L:A32NX_A339_HEAT_DEMAND, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_CAPT, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)
-                        (L:A32NX_ELEC_AC_LAND_RECOVERY_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) and
-                        (L:A32NX_ELEC_CONTACTOR_2XE_IS_CLOSED, Bool) and or and (&gt;L:A32NX_A339_WHC_CAPT, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_FO, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_WHC_FO, Number)
-                        (L:A32NX_A339_HEAT_DEMAND, Number) (L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED, Bool) and (&gt;L:A32NX_A339_PHC_STBY, Number)
-                        (L:A32NX_A339_PHC_CAPT, Number) (L:A32NX_A339_PHC_FO, Number) or (L:A32NX_A339_PHC_STBY, Number) or if{ (A:SIM ON GROUND, Bool) if{ 1 } els{ 2 } } els{ 0 } (&gt;L:A32NX_A339_PITOT_MODE, Number)
-                        (L:A32NX_A339_PHC_CAPT, Number) (L:A32NX_A339_PHC_FO, Number) or (A:SIM ON GROUND, Bool) ! and (&gt;L:A32NX_A339_TAT_HEAT, Number)
                         (L:A32NX_A339_PITOT_MODE, Number) 0 &gt; if{ (A:PITOT HEAT, Bool) ! if{ (&gt;K:PITOT_HEAT_ON) } } els{ (A:PITOT HEAT, Bool) if{ (&gt;K:PITOT_HEAT_OFF) } }
                         (L:A32NX_A339_WHC_CAPT, Number) (L:A32NX_A339_WHC_FO, Number) or if{ (A:WINDSHIELD DEICE SWITCH, Bool) ! if{ (&gt;K:WINDSHIELD_DEICE_ON) } } els{ (A:WINDSHIELD DEICE SWITCH, Bool) if{ (&gt;K:WINDSHIELD_DEICE_OFF) } }
                     </Update>
@@ -6031,8 +6020,7 @@
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Airbus_AntiIce_Engine</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_ANTIICE_ENG1</NODE_ID>
-                        <!-- Native switch feedback is a proxy, not a measured cowl valve. -->
-                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION, Bool) (A:ENG ANTI ICE:1, Bool) !=</SEQ1_CODE>
+                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION, Bool) (L:A32NX_A339_NAI_1_PRSOV_OPEN, Bool) !=</SEQ1_CODE>
                         <PART_ID>ANTIICE_ENG1</PART_ID>
                         <ID>1</ID>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool)</SEQ_POWERED>
@@ -6045,8 +6033,7 @@
                         <ANIM_TYPE>KORRY_BUTTON</ANIM_TYPE>
                         <ANIM_TEMPLATE>FBW_Airbus_AntiIce_Engine</ANIM_TEMPLATE>
                         <NODE_ID>PUSH_OVHD_ANTIICE_ENG2</NODE_ID>
-                        <!-- Native switch feedback is a proxy, not a measured cowl valve. -->
-                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION, Bool) (A:ENG ANTI ICE:2, Bool) !=</SEQ1_CODE>
+                        <SEQ1_CODE>(L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION, Bool) (L:A32NX_A339_NAI_2_PRSOV_OPEN, Bool) !=</SEQ1_CODE>
                         <PART_ID>ANTIICE_ENG2</PART_ID>
                         <ID>2</ID>
                         <SEQ_POWERED>(L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool)</SEQ_POWERED>
@@ -6269,7 +6256,7 @@
                             <ANIM_TEMPLATE>FBW_Airbus_FIRE_TEST_BUTTON</ANIM_TEMPLATE>
                             <NODE_ID>PUSH_FIRE_APU_TEST</NODE_ID>
                             <PART_ID>APU_FIRE_TEST_BUTTON</PART_ID>
-                            <HOLD_SIMVAR>L:FIRE_TEST_APU</HOLD_SIMVAR>
+                            <HOLD_SIMVAR>L:A32NX_FIRE_TEST_APU</HOLD_SIMVAR>
                         </UseTemplate>
                         <!-- FIRE APU AGENT -->
                         <UseTemplate Name="FBW_Anim_Interactions">
@@ -6278,7 +6265,7 @@
                             <NODE_ID>PUSH_OVHD_FIRE_AGENT</NODE_ID>
                             <PART_ID>PUSH_OVHD_FIRE_AGENT</PART_ID>
                             <AGENT_ID>1</AGENT_ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_FIRE_TEST_APU, Bool) (L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED, Bool) and or</SEQ_POWERED>
                             <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                             <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                             <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
@@ -6292,7 +6279,7 @@
                                 This is currently unsupported by our fire button implementation. Thus we'll turn on the lights
                                 if any of the buses is powered.
                             -->
-                            <EMISSIVE_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) or</EMISSIVE_POWERED>
+                            <EMISSIVE_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) or (L:A32NX_FIRE_TEST_APU, Bool) (L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED, Bool) and or</EMISSIVE_POWERED>
                             <ON_FIRE>(A:APU ON FIRE DETECTED)</ON_FIRE>
                         </UseTemplate>
                         <UseTemplate Name="FBW_Airbus_FIRE_GUARD">
@@ -6551,7 +6538,7 @@
                                 <LEFT_SINGLE_CODE>(L:A32NX_CALLS_EMER_ON_LOCK, Bool) if{ (L:A32NX_CALLS_EMER_ON, Bool) ! (&gt;L:A32NX_CALLS_EMER_ON, Bool) }</LEFT_SINGLE_CODE>
                                 <DOWN_CODE>(L:A32NX_CALLS_EMER_ON, Bool)</DOWN_CODE>
                                 <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
-                                <SEQ1_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ1_CODE>
+                                <SEQ1_CODE>(L:A32NX_A339_EMER_ON_LIGHT, Bool)</SEQ1_CODE>
                                 <SEQ2_CODE>(L:A32NX_A339_EMER_LAMPS, Bool)</SEQ2_CODE>
                                 <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                                 <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>

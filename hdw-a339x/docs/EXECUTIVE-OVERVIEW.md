@@ -51,7 +51,11 @@ Before submission I will isolate existing changes that influence surface command
 
 ## Remaining normal operations work
 
-[Systems 121](SYSTEMS-PROGRESS.md#systems-121-cabin-signs) corrects the AUTO sign logic and ECAM inputs. Offline replay passed. The cabin lamps, memos and chime still need a live check.
+[Systems 123B–126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) cover WHEEL, electrical loads, cabin calls, ACP3 and bleed temperature regulation. Systems 126 passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. No new MSFS results claimed.
+
+[Systems 123](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) adds normal ECAM page control on main 08ace12f. The control panel awaits live verification.
+
+[Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs) adds four wing valves, two engine anti-ice circuits, heater loads and ECAM feedback. The four wing branches and inlet indications passed offline checks. C03 AUTO matched all 10,505 gear-up replay samples. Check the ground cycle, engine inlets and airborne heating. Check signs in MSFS including chime and lamps.
 
 Before a Systems PR, I also need to reconcile the editable V1 Blender source with the revised overhead and verify a fresh export against the controls, backlighting and Korry lights.
 

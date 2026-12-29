@@ -160,11 +160,13 @@ export class CabinEquipment {
       this.write('A339_CALL_' + station, fitted && (this.destination === i + 1 || this.destination >= 8));
     });
     this.write('A339_CALL_PRIORITY', priority);
+    // CEB DSC-23-20-20 pp.2–3. White ON is steady in either direction.
+    this.write('A339_EMER_ON_LIGHT', priority);
     this.write('A339_EMER_LAMPS', incoming ? this.flash < 0.5 : outgoing);
     this.write('A339_CALL_DEST', this.destination);
     this.write('A339_CALL_CHIMES', outgoing ? 3 : this.destination && !priority ? 1 : 0);
     this.write('A339_CALL_FWD_SOUND', this.chime > 0 && ![5, 6, 7].includes(this.chimeStation));
-    this.write('A339_CALL_AFT_SOUND', this.chime > 0 && [5, 6, 7].includes(this.chimeStation));
+    this.write('A339_CALL_AFT_SOUND', this.chime > 0 && [5, 6, 7, 8].includes(this.chimeStation));
     this.write('A339_CALL_EMER_SOUND', outgoing);
     this.write('A339_ACP_ATT', (this.att > 0 || outgoing) && this.flash < 0.5);
     this.write('A339_ACP_MECH', this.mech > 0 && this.flash < 0.5);
@@ -183,10 +185,11 @@ export class CabinEquipment {
   private readonly callsWaiting = new Set<string>();
   private previousAssignment = 1;
   private previousRoute = -1;
-  private previousOther = -1;
+  private previousLeft = -1;
+  private previousRight = -1;
   private backupActive = false;
   private savedLock = false;
-  private identMask = 0;
+  private identInputs = 0;
 
   private audio(dt: number) {
     const powered = cabinSwitch('A32NX_ELEC_DC_1_BUS_IS_POWERED') && !equipmentInput('ACP3_FAIL');
@@ -229,18 +232,26 @@ export class CabinEquipment {
       this.write('A339_ACP3_LEVEL_' + name, heard ? volume : 0);
     });
     this.write('A339_ACP3_RX_MASK', mask);
-    // NAV ident is shared in MSFS. Release only this panel's own selection.
-    if (ident !== this.identMask || assignment !== this.previousAssignment) {
-      ['VOR1', 'VOR2', 'ADF1', 'ADF2'].forEach((name, i) => {
-        if (!((ident | this.identMask) & (1 << i))) return;
-        const other = !cabinSwitch('XMLVAR_NAV_VOICE_Switch_Down') &&
-          ((!captain && cabinSwitch('XMLVAR_NAV_L_' + name + '_Switch_Down')) ||
-           (!firstOfficer && cabinSwitch('XMLVAR_NAV_R_' + name + '_Switch_Down')));
-        const enable = !!(ident & (1 << i)) || other;
+    // DSC-23-10-50. Each ACP filters its own ident. MSFS combines the listeners.
+    // Reconcile on input edges only, including a change on the displaced ACP.
+    const sources = ['VOR1', 'VOR2', 'ADF1', 'ADF2'];
+    const panelMask = (side: string) => sources.reduce((bits, name, i) =>
+      bits | (cabinSwitch('XMLVAR_NAV_' + side + '_' + name + '_Switch_Down') ? 1 << i : 0), 0);
+    const leftIdent = panelMask('L');
+    const rightIdent = panelMask('R');
+    const leftVoice = cabinSwitch('XMLVAR_NAV_L_VOICE_Switch_Down');
+    const rightVoice = cabinSwitch('XMLVAR_NAV_R_VOICE_Switch_Down');
+    const inputs = ident | (leftIdent << 4) | (rightIdent << 8) | (+leftVoice << 12) | (+rightVoice << 13);
+    if (inputs !== this.identInputs || assignment !== this.previousAssignment) {
+      const audible = ident | (captain || leftVoice ? 0 : leftIdent) | (firstOfficer || rightVoice ? 0 : rightIdent);
+      const relevant = inputs | this.identInputs;
+      sources.forEach((name, i) => {
+        if (!(relevant & (0x111 << i))) return;
+        const action = audible & (1 << i) ? 'ENABLE' : 'DISABLE';
         const radio = name === 'ADF1' ? 'ADF' : name;
-        SimVar.SetSimVarValue('K:RADIO_' + radio + '_IDENT_' + (enable ? 'ENABLE' : 'DISABLE'), 'number', 1);
+        SimVar.SetSimVarValue('K:RADIO_' + radio + '_IDENT_' + action, 'number', 1);
       });
-      this.identMask = ident;
+      this.identInputs = inputs;
     }
 
     // Only reroute transmitters on takeover, selection change, or restoration.
@@ -254,11 +265,12 @@ export class CabinEquipment {
     const route = powered && !pa && (!lever || rad) ? vhf : 4;
     const changed = assignment !== this.previousAssignment;
     if (changed || (transferred && (route !== this.previousRoute ||
-      this.previousOther !== (captain ? left : right)))) {
+      this.previousLeft !== left || this.previousRight !== right))) {
       SimVar.SetSimVarValue('K:PILOT_TRANSMITTER_SET', 'number', captain ? route : left);
       SimVar.SetSimVarValue('K:COPILOT_TRANSMITTER_SET', 'number', firstOfficer ? route : right);
     }
-    this.previousOther = captain ? left : right;
+    this.previousLeft = left;
+    this.previousRight = right;
     this.previousRoute = route;
     this.write('A339_ACP3_MIX', mask & 7);
     this.previousAssignment = assignment;
