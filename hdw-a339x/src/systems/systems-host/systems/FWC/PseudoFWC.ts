@@ -49,6 +49,7 @@ import { PseudoFwcSimvars } from 'instruments/src/MsfsAvionicsCommon/providers/P
 import { LeftOverhead } from './LeftOverhead';
 import { FlightControls } from './FlightControls';
 import { Ventilation } from './Ventilation';
+import { flapOverspeedVfe } from './FlapOverspeed';
 import { apEngagedForWarnings } from './AutopilotIndication';
 import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
 import { CabinEquipment } from './CabinEquipment';
@@ -1275,7 +1276,7 @@ export class PseudoFWC {
 
   private readonly overspeedWarning = Subject.create(false);
 
-  private readonly flapsIndex = Subject.create(0);
+  private readonly overspeedFlapLimit = Subject.create(0);
 
   private stallWarningRaw = ConsumerValue.create(this.sub.on('stall_warning_on'), false);
 
@@ -2064,7 +2065,15 @@ export class PseudoFWC {
     /** SDAC acquisition */
     this.acquireSdac();
 
-    this.flapsIndex.set(SimVar.GetSimVarValue('L:A32NX_FLAPS_CONF_INDEX', 'number'));
+    const sfccStatus = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_1_SLAT_FLAP_SYSTEM_STATUS_WORD');
+    this.overspeedFlapLimit.set(
+      flapOverspeedVfe(
+        SimVar.GetSimVarValue('L:A32NX_FLAPS_CONF_INDEX', 'number'),
+        sfccStatus.bitValueOr(19, false),
+        sfccStatus.bitValueOr(22, false),
+        this.adr1Cas.get().valueOr(0),
+      ),
+    );
 
     // RA acquisition
     this.radioHeight1.setFromSimVar('L:A32NX_RA_1_RADIO_ALTITUDE');
@@ -4932,11 +4941,7 @@ export class PseudoFWC {
     3400210: {
       // OVERSPEED FLAPS FULL
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 5 && computedAirSpeedToNearest2 > 184,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 180),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340021001', '340021002'],
       memoInhibit: () => false,
@@ -4948,11 +4953,7 @@ export class PseudoFWC {
     3400220: {
       // OVERSPEED FLAPS 3
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 4 && computedAirSpeedToNearest2 > 190,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 186),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340022001', '340022002'],
       memoInhibit: () => false,
@@ -4964,13 +4965,9 @@ export class PseudoFWC {
     3400230: {
       // OVERSPEED FLAPS 2
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 3 && computedAirSpeedToNearest2 > 200,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
-      whichCodeToReturn: () => [0, 1],
-      codesToReturn: ['340023001', '340023002'],
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 196 || limit === 205),
+      whichCodeToReturn: () => [0, this.overspeedFlapLimit.get() === 205 ? 2 : 1],
+      codesToReturn: ['340023001', '340023002', '340023003'],
       memoInhibit: () => false,
       failure: 3,
       sysPage: EcamSysPage.NONE,
@@ -4980,11 +4977,7 @@ export class PseudoFWC {
     3400235: {
       // OVERSPEED FLAPS 1+F
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 2 && computedAirSpeedToNearest2 > 219,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 215),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340023501', '340023502'],
       memoInhibit: () => false,
@@ -4996,11 +4989,7 @@ export class PseudoFWC {
     3400240: {
       // OVERSPEED FLAPS 1
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 1 && computedAirSpeedToNearest2 > 244,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 240),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340024001', '340024002'],
       memoInhibit: () => false,

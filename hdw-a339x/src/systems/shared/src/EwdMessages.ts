@@ -72,6 +72,7 @@ const EwdMessages = new Map<string, { group?: string; text: string }>([
   ['340022002', { text: '\x1b<2m -VFE...............186' }],
   ['340023001', { group: 'OVER SPEED$5', text: '' }],
   ['340023002', { text: '\x1b<2m -VFE...............196' }],
+  ['340023003', { text: '\x1b<2m -VFE...............205' }],
   ['340023501', { group: 'OVER SPEED$6', text: '' }],
   ['340023502', { text: '\x1b<2m -VFE...............215' }],
   ['340024001', { group: 'OVER SPEED$8', text: '' }],

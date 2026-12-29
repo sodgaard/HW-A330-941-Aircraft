@@ -23,6 +23,7 @@ use uom::si::{angle::degree, f64::*};
 mod test;
 
 mod flaps_channel;
+mod load_relief;
 mod slats_channel;
 mod utils;
 use flaps_channel::FlapsChannel;
@@ -141,7 +142,8 @@ impl SlatFlapControlComputer {
         word.set_bit(19, current_detent == CSU::Conf2);
         word.set_bit(20, current_detent == CSU::Conf3);
         word.set_bit(21, current_detent == CSU::ConfFull);
-        word.set_bit(22, false);
+        // Internal simulation discrete for the E/WD and FAC, not an ARINC pin claim.
+        word.set_bit(22, self.flaps_channel.relief_active());
         word.set_bit(23, false);
         word.set_bit(24, slat_alpha_lock_engaged);
         word.set_bit(25, slat_baulk_engaged);

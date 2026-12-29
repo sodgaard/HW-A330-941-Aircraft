@@ -46,6 +46,7 @@ pub(super) struct SlatsChannel {
     sap: [bool; 7],
 
     slat_alpha_lock_baulk_function_active: bool,
+    retraction_armed: bool,
     slat_baulk_engaged: bool,
     slat_alpha_lock_engaged: bool,
 }
@@ -58,7 +59,7 @@ impl SlatsChannel {
     const SLAT_FUNCTIONS_ACTIVE_SPEED_KNOTS: f64 = 60.; //kts
     const SLAT_BAULK_LOW_SPEED_KNOTS: f64 = 148.; //deg
     const SLAT_BAULK_HIGH_SPEED_KNOTS: f64 = 154.; //deg
-    const SLAT_LOCK_LOW_ALPHA_DEGREES: f64 = 7.6; //deg
+    const SLAT_LOCK_LOW_ALPHA_DEGREES: f64 = 8.2; //deg
     const SLAT_LOCK_HIGH_ALPHA_DEGREES: f64 = 8.5; //deg
 
     pub(super) fn new(context: &mut InitContext, num: u8, powered_by: ElectricalBusType) -> Self {
@@ -90,6 +91,7 @@ impl SlatsChannel {
             sap: [false; 7],
 
             slat_alpha_lock_baulk_function_active: false,
+            retraction_armed: false,
             slat_baulk_engaged: false,
             slat_alpha_lock_engaged: false,
         }
@@ -150,86 +152,43 @@ impl SlatsChannel {
         }
     }
 
-    // NOTE: the logic of Slat Baulk and Slat Alpha Lock functions is identical.
-    // The difference is the Slat Baulk uses the CAS, the Slat Alpha Lock uses the AoA.
-
-    fn update_slat_baulk(&mut self, adirs: &impl AdirsMeasurementOutputs) {
-        let cas = self.get_higher_cas(adirs);
-        let current_detent = self.csu_monitor.get_current_detent();
-        let valid_detent = self.csu_monitor.get_last_valid_detent();
-
-        self.slat_baulk_engaged = match cas {
-            // If the CAS is less than the minimum limit and the flaps lever
-            // position is 0 and slats are already extended, then keep slats extended
-            Some(cas)
-                if cas < self.slat_baulk_low_cas
-                    && current_detent == CSU::Conf0
-                    && SlatFlapControlComputerMisc::in_or_above_enlarged_target_range(
-                        self.slats_feedback_angle,
-                        self.conf1_slats,
-                    ) =>
-            {
-                true
+    // DSC-27-30-10 p. 5. Sample both reasons at the 1 -> 0 selection.
+    // Once retraction is permitted, a later change in IAS or alpha cannot
+    // latch the extended slats again without a new lever selection.
+    fn update_retraction_lock(&mut self, cas: Option<Velocity>, aoa: Option<Angle>) {
+        match self.csu_monitor.get_current_detent() {
+            CSU::OutOfDetent => return,
+            CSU::Conf0 => {}
+            detent => {
+                self.retraction_armed = detent == CSU::Conf1;
+                self.slat_alpha_lock_engaged = false;
+                self.slat_baulk_engaged = false;
+                return;
             }
-            // If the flaps lever position is in out of detent position, then
-            // don't change the status
-            Some(_) if current_detent == CSU::OutOfDetent => self.slat_baulk_engaged,
-            // If the CAS is higher than the max limit and the flaps lever
-            // position is 0 and slats are locked at extended position, then retract the slats
-            Some(cas)
-                if cas > self.slat_baulk_high_cas
-                    && current_detent == CSU::Conf0
-                    && self.slat_baulk_engaged =>
-            {
-                false
-            }
-            // If CAS is invalid and the last valid flaps lever position is 0,
-            // then retract the slats
-            None if valid_detent == CSU::Conf0 => false,
-            // In any oher case, don't influence slats movement
-            _ => false,
-        };
-    }
+        }
 
-    fn update_slat_alpha_lock(&mut self, adirs: &impl AdirsMeasurementOutputs) {
-        let aoa = self.get_lower_aoa(adirs);
-        let current_detent = self.csu_monitor.get_current_detent();
-        let valid_detent = self.csu_monitor.get_last_valid_detent();
-
-        self.slat_alpha_lock_engaged = match aoa {
-            // If the AoA is greater than the max limit and the flaps lever
-            // position is 0 and slats are already extended, then keep slats extended
-            Some(aoa)
-                if aoa > self.slat_alpha_lock_high_aoa
-                    && current_detent == CSU::Conf0
-                    && SlatFlapControlComputerMisc::in_or_above_enlarged_target_range(
-                        self.slats_feedback_angle,
-                        self.conf1_slats,
-                    ) =>
-            {
-                true
-            }
-            // If the flaps lever position is in out of detent position, then
-            // don't change the status
-            Some(_) if current_detent == CSU::OutOfDetent => self.slat_alpha_lock_engaged,
-            // If the AoA is lower than the min limit and the flaps lever
-            // position is 0 and slats are locked at extended position, then retract the slats
-            Some(aoa)
-                if aoa < self.slat_alpha_lock_low_aoa
-                    && current_detent == CSU::Conf0
-                    && self.slat_alpha_lock_engaged =>
-            {
-                false
-            }
-            // If AoA is invalid and the last valid flaps lever position is 0,
-            // then retract the slats
-            None if valid_detent == CSU::Conf0 => false,
-            // In any oher case, don't influence slats movement
-            _ => false,
-        };
+        let selecting_up = std::mem::take(&mut self.retraction_armed);
+        if !self.slat_alpha_lock_baulk_function_active {
+            self.slat_alpha_lock_engaged = false;
+            self.slat_baulk_engaged = false;
+        } else if selecting_up {
+            let extended = SlatFlapControlComputerMisc::in_or_above_enlarged_target_range(
+                self.slats_feedback_angle,
+                self.conf1_slats,
+            );
+            self.slat_baulk_engaged = extended && cas.is_some_and(|v| v < self.slat_baulk_low_cas);
+            self.slat_alpha_lock_engaged =
+                extended && aoa.is_some_and(|v| v > self.slat_alpha_lock_high_aoa);
+        } else if cas.is_none_or(|v| v > self.slat_baulk_high_cas)
+            && aoa.is_none_or(|v| v < self.slat_alpha_lock_low_aoa)
+        {
+            self.slat_alpha_lock_engaged = false;
+            self.slat_baulk_engaged = false;
+        }
     }
 
     fn power_loss_reset(&mut self) {
+        self.retraction_armed = false;
         self.slat_alpha_lock_baulk_function_active = false;
         self.slat_baulk_engaged = false;
         self.slat_alpha_lock_engaged = false;
@@ -249,8 +208,7 @@ impl SlatsChannel {
         self.slat_alpha_lock_baulk_function_active =
             lgciu.left_and_right_gear_extended(false) || cas.unwrap_or_default() >= self.kts_60;
 
-        self.update_slat_baulk(adirs);
-        self.update_slat_alpha_lock(adirs);
+        self.update_retraction_lock(cas, self.get_lower_aoa(adirs));
 
         if self.slat_alpha_lock_baulk_function_active
             && (self.slat_baulk_engaged || self.slat_alpha_lock_engaged)
