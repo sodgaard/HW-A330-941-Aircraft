@@ -2142,40 +2142,18 @@
                     <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
                 </UseTemplate>
 
-                <UseTemplate Name="FBW_Anim_Interactions">
-                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                <UseTemplate Name="A339X_Crew_Heater_Switch">
                     <NODE_ID>SWITCH_OVHD_AIRCOND_HEATER_FO</NODE_ID>
-                    <PART_ID>SWITCH_OVHD_AIRCOND_HEATER_FO</PART_ID>
-                    <ANIM_NAME>SWITCH_OVHD_AIRCOND_HEATER_FO</ANIM_NAME>
-                    <WWISE_EVENT>lswitch</WWISE_EVENT>
-                    <ANIMTIP_0>FO heater HI</ANIMTIP_0>
-                    <CODE_POS_0>2 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_0>
-                    <STATE0_TEST>(L:A32NX_COND_HEATER_FO, Number) 2 ==</STATE0_TEST>
-                    <ANIMTIP_1>FO heater LO</ANIMTIP_1>
-                    <CODE_POS_1>1 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_1>
-                    <STATE1_TEST>(L:A32NX_COND_HEATER_FO, Number) 1 ==</STATE1_TEST>
-                    <ANIMTIP_2>FO heater OFF</ANIMTIP_2>
-                    <CODE_POS_2>0 (&gt;L:A32NX_COND_HEATER_FO, Number)</CODE_POS_2>
-                    <STATE2_TEST>(L:A32NX_COND_HEATER_FO, Number) 0 ==</STATE2_TEST>
-                    </UseTemplate>
-                <UseTemplate Name="FBW_Anim_Interactions">
-                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                    <SIDE>FO</SIDE>
+                    <INVERT_DRAG_POSITIVE_CONDITION>True</INVERT_DRAG_POSITIVE_CONDITION>
+                    <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
+                </UseTemplate>
+                <UseTemplate Name="A339X_Crew_Heater_Switch">
                     <NODE_ID>SWITCH_OVHD_AIRCOND_HEATER_CAPT</NODE_ID>
-                    <PART_ID>SWITCH_OVHD_AIRCOND_HEATER_CAPT</PART_ID>
-                    <ANIM_NAME>SWITCH_OVHD_AIRCOND_HEATER_CAPT</ANIM_NAME>
-                    <WWISE_EVENT>lswitch</WWISE_EVENT>
-                    <ANIMTIP_0>CAPT heater HI</ANIMTIP_0>
-                    <CODE_POS_0>2 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_0>
-                    <STATE0_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 2 ==</STATE0_TEST>
-                    <ANIMTIP_1>CAPT heater LO</ANIMTIP_1>
-                    <CODE_POS_1>1 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_1>
-                    <STATE1_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 1 ==</STATE1_TEST>
-                    <ANIMTIP_2>CAPT heater OFF</ANIMTIP_2>
-                    <CODE_POS_2>0 (&gt;L:A32NX_COND_HEATER_CAPT, Number)</CODE_POS_2>
-                    <STATE2_TEST>(L:A32NX_COND_HEATER_CAPT, Number) 0 ==</STATE2_TEST>
-                    </UseTemplate>
+                    <SIDE>CAPT</SIDE>
+                    <INVERT_DRAG_POSITIVE_CONDITION>True</INVERT_DRAG_POSITIVE_CONDITION>
+                    <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
+                </UseTemplate>
 
                 <!-- turn off the connection to the logo lights when the plane is not on ground and the flaps are retracted -->
                 <Update Frequency="5">
