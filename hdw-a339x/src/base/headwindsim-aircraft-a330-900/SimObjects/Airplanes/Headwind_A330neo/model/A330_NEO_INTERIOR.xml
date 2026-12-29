@@ -6256,7 +6256,7 @@
                             <ANIM_TEMPLATE>FBW_Airbus_FIRE_TEST_BUTTON</ANIM_TEMPLATE>
                             <NODE_ID>PUSH_FIRE_APU_TEST</NODE_ID>
                             <PART_ID>APU_FIRE_TEST_BUTTON</PART_ID>
-                            <HOLD_SIMVAR>L:FIRE_TEST_APU</HOLD_SIMVAR>
+                            <HOLD_SIMVAR>L:A32NX_FIRE_TEST_APU</HOLD_SIMVAR>
                         </UseTemplate>
                         <!-- FIRE APU AGENT -->
                         <UseTemplate Name="FBW_Anim_Interactions">
@@ -6265,7 +6265,7 @@
                             <NODE_ID>PUSH_OVHD_FIRE_AGENT</NODE_ID>
                             <PART_ID>PUSH_OVHD_FIRE_AGENT</PART_ID>
                             <AGENT_ID>1</AGENT_ID>
-                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or</SEQ_POWERED>
+                            <SEQ_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_FIRE_TEST_APU, Bool) (L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED, Bool) and or</SEQ_POWERED>
                             <SEQ2_EMISSIVE_DRIVES_VISIBILITY>False</SEQ2_EMISSIVE_DRIVES_VISIBILITY>
                             <SEQ1_CODE_DRIVES_VISIBILITY>False</SEQ1_CODE_DRIVES_VISIBILITY>
                             <SEQ2_CODE_DRIVES_VISIBILITY>False</SEQ2_CODE_DRIVES_VISIBILITY>
@@ -6279,7 +6279,7 @@
                                 This is currently unsupported by our fire button implementation. Thus we'll turn on the lights
                                 if any of the buses is powered.
                             -->
-                            <EMISSIVE_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) or</EMISSIVE_POWERED>
+                            <EMISSIVE_POWERED>(L:A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED, Bool) or (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) or (L:A32NX_FIRE_TEST_APU, Bool) (L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED, Bool) and or</EMISSIVE_POWERED>
                             <ON_FIRE>(A:APU ON FIRE DETECTED)</ON_FIRE>
                         </UseTemplate>
                         <UseTemplate Name="FBW_Airbus_FIRE_GUARD">

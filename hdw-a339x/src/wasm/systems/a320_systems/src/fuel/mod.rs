@@ -49,7 +49,7 @@ impl From<usize> for A320FuelTankType {
 }
 
 pub struct A320Fuel {
-    fuel_system: FuelSystem<6, 5>,
+    fuel_system: FuelSystem<6, 9>,
     apu_feed_id: systems::simulation::VariableIdentifier,
     apu_feed: f64,
 }
@@ -87,8 +87,10 @@ impl A320Fuel {
         },
     ];
 
-    // TODO: connect MSFS fuel pumps to power logic
-    const FUEL_PUMPS: [(usize, FuelPumpProperties); 5] = [
+    // Use actual MSFS motor feedback, never pushbutton position, for generator load.
+    // The four additional motors provisionally use the same 8 A as the wing main
+    // pumps and the on-side normal AC bus. No extra feed via emergency 2XE.
+    const FUEL_PUMPS: [(usize, FuelPumpProperties); 9] = [
         // Left main tank pump 1
         (
             2,
@@ -127,6 +129,38 @@ impl A320Fuel {
             FuelPumpProperties {
                 powered_by: ElectricalBusType::Virtual("FUEL_PUMP_APU_SUPPLY"),
                 consumption_current_ampere: 1.,
+            },
+        ),
+        // Left centre transfer
+        (
+            1,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(1),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Right centre transfer
+        (
+            4,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(2),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Left standby
+        (
+            8,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(1),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Right standby
+        (
+            9,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(2),
+                consumption_current_ampere: 8.,
             },
         ),
     ];
