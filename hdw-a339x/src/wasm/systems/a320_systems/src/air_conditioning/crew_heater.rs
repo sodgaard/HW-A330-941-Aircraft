@@ -2,7 +2,8 @@
 //! CEB GEN 8/54 lists this option as absent. Headwind has the individual switch fit.
 //! These are neither the pedal warmers nor anti-ice window heating.
 
-const MAX_OUTLET_C: f64 = 90.;
+// SCG p. 66 normal limit. The separate 90 C overheat cutout is a failure case.
+const MAX_OUTLET_C: f64 = 50.;
 const NORMAL_SIDE_KG_S: f64 = 0.008;
 
 #[derive(Default, Debug)]
@@ -214,16 +215,20 @@ mod tests {
 
     #[test]
     fn thermostat_limits_power_and_never_cools() {
-        let warm = Outlet::new(2., true, 80., 0.008);
+        let normal = Outlet::new(2., true, 25., 0.008);
+        assert_eq!(normal.watts, 200.);
+        assert_eq!(normal.temperature_c, 50.);
+        assert!(!normal.limited);
+        let warm = Outlet::new(2., true, 40., 0.008);
         assert!(warm.limited);
         assert_eq!(warm.watts, 80.);
-        assert_eq!(warm.temperature_c, 90.);
-        let hot = Outlet::new(1., true, 95., 0.008);
+        assert_eq!(warm.temperature_c, 50.);
+        let hot = Outlet::new(1., true, 55., 0.008);
         assert_eq!(hot.watts, 0.);
-        assert_eq!(hot.temperature_c, 95.);
+        assert_eq!(hot.temperature_c, 55.);
         let low_flow = Outlet::new(2., true, 20., 0.001);
-        assert_eq!(low_flow.watts, 70.);
-        assert_eq!(low_flow.temperature_c, 90.);
+        assert_eq!(low_flow.watts, 30.);
+        assert_eq!(low_flow.temperature_c, 50.);
         assert_eq!(mixed_rise_c(&[warm, hot], 0.), 0.);
     }
 }
