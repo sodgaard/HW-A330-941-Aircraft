@@ -1,8 +1,8 @@
-name: Preview
+name: Preview - FS2024
 on:
   push:
     tags:
-      - 'preview*'
+      - '2024.preview*'
 
 jobs:
   build-a339x:
@@ -20,7 +20,7 @@ jobs:
       AIRCRAFT_VARIANT: a330-941
     steps:
       - name: Maximize build space
-        uses: AdityaGarg8/remove-unwanted-software@v4.1
+        uses: AdityaGarg8/remove-unwanted-software@v5.1
         with:
           remove-android: 'true'
           remove-dotnet: 'true'
@@ -81,6 +81,6 @@ jobs:
         env:
           CLOUDFLARE_CDN_ZONE_ID: ${{ secrets.CLOUDFLARE_CDN_ZONE_ID }}
           CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
-          CDN_BUCKET_DESTINATION: addons/a339x/preview
+          CDN_BUCKET_DESTINATION: addons/msfs2024/a339x/preview
         run: |
           ./scripts/cdn.sh ./build-a339x/out/build-modules $CDN_BUCKET_DESTINATION
