@@ -23,7 +23,6 @@ All original positions are accounted for. The ten incorporated positions belong 
 
 | Controls under review | Current limitation |
 | --- | --- |
-| C06 CAPT and F/O HEATER | Both switches report position. No heating response was found in the code. |
 | R07 HF 1, HF 2, AM and LOAD | These four keys have no action in the current RMP 3. Confirm aircraft fit before marking them. |
 | L05 terrain, L11 video, R08 audio and R11 data loading | Selected controls work, with limits on terrain prediction, camera views, voice channels and data transfer. |
 
@@ -40,7 +39,7 @@ These findings are documented separately from the two new stickers.
 | Flight controls and indications | F/CTL feedback, flap/slat sequence, load relief, slat locking and overspeed warnings |
 | Other crew controls | Selected ADIRS, radio, door, call, recorder, oxygen, lighting and wiper functions |
 
-The [19-group ATA register](SYSTEMS-PROGRESS.md#ata-systems-register) distinguishes flight evidence, ground tests and implementation gaps. Systems 116 was flown on the merged FS2024 main baseline [a6b0f87d](https://github.com/headwindsim/aircraft/commit/a6b0f87de3fd2835a021d8ba927458eb960c2736). [Systems 117](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) adds the two labels. Its geometry and render were checked offline.
+The [19-group ATA register](SYSTEMS-PROGRESS.md#ata-systems-register) distinguishes flight evidence, ground tests and implementation gaps. Systems 116 was flown on the merged FS2024 main baseline [a6b0f87d](https://github.com/headwindsim/aircraft/commit/a6b0f87de3fd2835a021d8ba927458eb960c2736). [Systems 117](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) adds the two labels. Both WIP labels passed the package checks. Their appearance in MSFS awaits a live cockpit check. [Systems 118](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) adds electrically supplied side-window air heaters. Cebu Pacific lists these as absent. Headwind models the optional fit. The bus assignments remain provisional. A native comparison confirmed heating. MSFS checks are pending.
 
 ## ATA 27 boundary
 

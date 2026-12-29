@@ -1,6 +1,6 @@
 # A330-941 overhead control review
 
-**Systems 117 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+**Systems 118 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
 
 The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
 
@@ -12,7 +12,7 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 | INOP | No connected system action for that control, or an explicitly passive assembly. | 36 of 47 reset switches across L14 and R13, plus the passive plate at R16 |
 | No label | Check the register for the evidence. A pending test, provisional calibration, optional feature or intentional blank alone does not justify a sticker. | All other locations |
 
-**Review only** below identifies additional candidates. The current model adds just the two flight-control labels. The most useful next checks are the C06 heaters and R07 radio keys. Before adding more labels, distinguish an absent function on the chosen aircraft fit from a function missing in the simulator.
+**Review only** below identifies additional candidates. The current model adds just the two flight-control labels. The next review covers the R07 radio keys. Before adding more labels, distinguish an absent function on the chosen aircraft fit from a function missing in the simulator.
 
 ## Left column
 
@@ -48,7 +48,7 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 | C03 | Lighting, dimmers, lamp test and signs | Keep clear. Check sign effects and night operation. A template name alone does not establish that a switch is inert. |
 | C04 | Wing and engine anti-ice, probe/window heat | Keep clear. Verify airborne loads and feedback. Wing feedback is aggregated. |
 | C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
-| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | **Review only for CAPT and F/O HEATER.** XML records the three switch positions. No thermal consumer was found for either output. INOP candidates if confirmed. Preserve pack and temperature functions. |
+| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. No sticker needed. |
 | C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. Repeat source transfers with the current loads. |
 | C08 | 245VU fuel | Keep clear. Pump, crossfeed, mode and transfer controls affect the six-tank model. Confirm CG calibration separately. |
 | C09 | Hydraulic pumps and RAT | Keep clear. Pressure and accumulator responses were demonstrated. Verify guarded mouse inputs. |
@@ -85,4 +85,4 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 
 The review used the [Systems 117 model](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) and the existing [MSFS test history](SYSTEMS-PROGRESS.md#simulator-evidence). A geometry scan also checked candidate control and lamp nodes against the XML. Templated IDs and annunciators were assessed separately. A literal name match is insufficient to establish functionality. No new simulator flight or exhaustive mouse test was performed for this review.
 
-The two labels use the existing non-emissive ochre and dark materials. The original model buffers, control nodes and animations were checked against Systems 116. The daylight render passed the clearance check. Check readability in MSFS under daylight and dimmed lighting on the next normal test.
+The two labels use the existing non-emissive ochre and dark materials. The original model buffers, control nodes and animations were checked against Systems 116. The daylight render passed the clearance check. Both WIP labels passed the package checks. Their appearance in MSFS awaits a live cockpit check.
