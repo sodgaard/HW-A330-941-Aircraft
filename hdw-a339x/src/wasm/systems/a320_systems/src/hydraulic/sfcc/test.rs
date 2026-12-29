@@ -236,10 +236,11 @@ struct A320FlapsTestAircraft {
 
     powered_source: TestElectricitySource,
     dc_2_bus: ElectricalBus,
-    dc_ess_bus: ElectricalBus,
+    dc_land_recovery_bus: ElectricalBus,
+    dc_flaps_bus: ElectricalBus,
 
     is_dc_2_powered: bool,
-    is_dc_ess_powered: bool,
+    is_dc_land_recovery_powered: bool,
 
     green_pressure: Pressure,
     blue_pressure: Pressure,
@@ -275,10 +276,11 @@ impl A320FlapsTestAircraft {
 
             powered_source: TestElectricitySource::powered(context, PotentialOrigin::Battery(2)),
             dc_2_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrent(2)),
-            dc_ess_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentEssential),
+            dc_land_recovery_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentNamed("DC_LAND_RECOVERY")),
+            dc_flaps_bus: ElectricalBus::new(context, ElectricalBusType::DirectCurrentNamed("DC_SHED_LAND_RECOVERY")),
 
             is_dc_2_powered: true,
-            is_dc_ess_powered: true,
+            is_dc_land_recovery_powered: true,
 
             green_pressure: Pressure::new::<psi>(0.),
             blue_pressure: Pressure::new::<psi>(0.),
@@ -306,8 +308,8 @@ impl A320FlapsTestAircraft {
         self.is_dc_2_powered = is_powered;
     }
 
-    fn set_dc_ess_bus_power(&mut self, is_powered: bool) {
-        self.is_dc_ess_powered = is_powered;
+    fn set_dc_land_recovery_bus_power(&mut self, is_powered: bool) {
+        self.is_dc_land_recovery_powered = is_powered;
     }
 }
 
@@ -323,8 +325,9 @@ impl Aircraft for A320FlapsTestAircraft {
             electricity.flow(&self.powered_source, &self.dc_2_bus);
         }
 
-        if self.is_dc_ess_powered {
-            electricity.flow(&self.powered_source, &self.dc_ess_bus);
+        if self.is_dc_land_recovery_powered {
+            electricity.flow(&self.powered_source, &self.dc_land_recovery_bus);
+            electricity.flow(&self.powered_source, &self.dc_flaps_bus);
         }
     }
 
@@ -416,8 +419,8 @@ impl A320FlapsTestBed {
         self
     }
 
-    fn set_dc_ess_bus_power(mut self, is_powered: bool) -> Self {
-        self.command(|a| a.set_dc_ess_bus_power(is_powered));
+    fn set_dc_land_recovery_bus_power(mut self, is_powered: bool) -> Self {
+        self.command(|a| a.set_dc_land_recovery_bus_power(is_powered));
 
         self
     }
@@ -1938,7 +1941,7 @@ fn sfcc_transparency_time() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_one_tick();
     test_bed.test_flap_conf(4, 251.97, 334.16, FlapsConf::ConfFull, angle_delta);
 
@@ -1960,13 +1963,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -1981,13 +1984,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -2002,13 +2005,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 0., 222.27, FlapsConf::Conf1, angle_delta);
 
@@ -2024,13 +2027,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -2046,13 +2049,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 0., 222.27, FlapsConf::Conf1, angle_delta);
 
@@ -2069,13 +2072,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -2092,13 +2095,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -2115,13 +2118,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1F, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 120.22, 222.27, FlapsConf::Conf1F, angle_delta);
 
@@ -2137,13 +2140,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 0., 222.27, FlapsConf::Conf1, angle_delta);
 
@@ -2159,13 +2162,13 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(1, 0., 0., FlapsConf::Conf1, angle_delta);
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     test_bed.test_flap_conf(1, 0., 222.27, FlapsConf::Conf1, angle_delta);
 
@@ -2182,7 +2185,7 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .set_adiru_airspeed(1, Some(80.))
         .set_adiru_airspeed(2, Some(220.))
         .run_for_some_time();
@@ -2190,11 +2193,17 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     assert_eq!(flaps_fppu_angle, test_bed.get_flaps_fppu_feedback());
 
     test_bed = test_bed.set_flaps_handle_position(2).run_for_some_time();
+    // One ADR still reads 220 kt. Check CONF 1* first, then the normal target.
+    test_bed.test_flap_conf(2, 120.21, 272.27, FlapsConf::Conf2, angle_delta);
+    test_bed = test_bed
+        .set_adiru_airspeed(1, Some(190.))
+        .set_adiru_airspeed(2, Some(190.))
+        .run_for_some_time();
     test_bed.test_flap_conf(2, 145.51, 272.27, FlapsConf::Conf2, angle_delta);
 
     let mut test_bed = test_bed_with()
@@ -2210,7 +2219,7 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .set_adiru_airspeed(1, Some(150.))
         .set_adiru_airspeed(2, Some(220.))
         .run_for_some_time();
@@ -2218,11 +2227,17 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     assert_eq!(flaps_fppu_angle, test_bed.get_flaps_fppu_feedback());
 
     test_bed = test_bed.set_flaps_handle_position(2).run_for_some_time();
+    // One ADR still reads 220 kt. Check CONF 1* first, then the normal target.
+    test_bed.test_flap_conf(2, 120.21, 272.27, FlapsConf::Conf2, angle_delta);
+    test_bed = test_bed
+        .set_adiru_airspeed(1, Some(190.))
+        .set_adiru_airspeed(2, Some(190.))
+        .run_for_some_time();
     test_bed.test_flap_conf(2, 145.51, 272.27, FlapsConf::Conf2, angle_delta);
 
     let mut test_bed = test_bed_with()
@@ -2238,7 +2253,7 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .set_adiru_airspeed(1, Some(220.))
         .set_adiru_airspeed(2, Some(150.))
         .run_for_some_time();
@@ -2246,11 +2261,17 @@ fn sfcc_auto_command_recovery() {
 
     test_bed = test_bed
         .set_dc_2_bus_power(true)
-        .set_dc_ess_bus_power(true)
+        .set_dc_land_recovery_bus_power(true)
         .run_one_tick();
     assert_eq!(flaps_fppu_angle, test_bed.get_flaps_fppu_feedback());
 
     test_bed = test_bed.set_flaps_handle_position(2).run_for_some_time();
+    // One ADR still reads 220 kt. Check CONF 1* first, then the normal target.
+    test_bed.test_flap_conf(2, 120.21, 272.27, FlapsConf::Conf2, angle_delta);
+    test_bed = test_bed
+        .set_adiru_airspeed(1, Some(190.))
+        .set_adiru_airspeed(2, Some(190.))
+        .run_for_some_time();
     test_bed.test_flap_conf(2, 145.51, 272.27, FlapsConf::Conf2, angle_delta);
 }
 
@@ -2261,7 +2282,7 @@ fn only_sfcc_2() {
         .set_green_hyd_pressure()
         .set_yellow_hyd_pressure()
         .set_blue_hyd_pressure()
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .set_indicated_airspeed(0.)
         .run_for_some_time();
     test_bed.test_flap_conf(0, 0., 0., FlapsConf::Conf0, angle_delta);
@@ -2526,7 +2547,7 @@ fn no_power_to_sfcc() {
         .set_yellow_hyd_pressure()
         .set_blue_hyd_pressure()
         .set_dc_2_bus_power(false)
-        .set_dc_ess_bus_power(false)
+        .set_dc_land_recovery_bus_power(false)
         .run_for_some_time();
     test_bed.test_flap_conf(0, 0., 0., FlapsConf::Conf0, angle_delta);
 
@@ -3282,13 +3303,15 @@ fn slats_test_movement_2_to_3() {
         .set_green_hyd_pressure()
         .set_indicated_airspeed(0.)
         .set_flaps_handle_position(2)
-        .run_one_tick();
+        .run_waiting_for(Duration::from_secs(40));
 
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf2);
+    // Start at CONF 2 and allow 61.89 degrees of travel at 7.5 degrees/s.
+    assert!((test_bed.get_slats_fppu_feedback() - 272.27).abs() <= angle_delta);
 
     test_bed = test_bed
         .set_flaps_handle_position(3)
-        .run_waiting_for(Duration::from_secs(40));
+        .run_waiting_for(Duration::from_secs(10));
 
     assert!(
         (test_bed.get_slats_fppu_feedback() - test_bed.get_slats_demanded_angle(0)).abs()
@@ -3653,6 +3676,37 @@ fn slat_lock_requires_both_release_conditions_and_a_fresh_up_selection() {
             .run_one_tick();
         for channel in 0..2 {
             assert_about_eq!(bed.get_slats_demanded_angle(channel), expected, 0.18);
+        }
+    }
+}
+
+#[test]
+fn relief_changes_only_flaps_and_annunciates_on_both_channels() {
+    for (lever, conf, vfe, normal, relieved, slats) in [
+        (2, FlapsConf::Conf2, 196., 145.51, 120.21, 272.27),
+        (3, FlapsConf::Conf3, 186., 168.35, 145.51, 334.16),
+        (4, FlapsConf::ConfFull, 180., 251.97, 168.35, 334.16),
+    ] {
+        let mut bed = test_bed_with()
+            .set_green_hyd_pressure()
+            .set_yellow_hyd_pressure()
+            .set_blue_hyd_pressure()
+            .set_lgciu_on_ground(false)
+            .set_flaps_handle_position(lever);
+        for (delta, active) in [(0., false), (3., true), (0., true), (-3., false)] {
+            let cas = vfe + delta;
+            bed = bed
+                .set_indicated_airspeed(cas)
+                .set_adiru_airspeed(1, Some(cas))
+                .set_adiru_airspeed(2, Some(cas))
+                .run_for_some_time();
+            let target = if active { relieved } else { normal };
+            bed.test_flap_conf(lever, target, slats, conf, 0.18);
+            for channel in 1..=2 {
+                let word = bed.read_slat_flap_system_status_word(channel);
+                assert_eq!(word.get_bit(22), active);
+                assert!(word.get_bit(17 + lever));
+            }
         }
     }
 }
