@@ -2040,8 +2040,10 @@ export class PseudoFWC {
   private readonly ecpRecallPulseDownTrigger = new NXLogicTriggeredMonostableNode(0.5, true);
   private ecpRecallPulseUp = false;
   private ecpRecallPulseUpHandled = false;
+  private recallNormalMs = 0;
   private ecpRecallPulseDown = false;
   private ecpRecallLevel = false;
+  private recallHeldMs = 0;
   private readonly ecpStatusBusPulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusWirePulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusBusPulseDown = new NXLogicPulseNode(false);
@@ -2314,7 +2316,11 @@ export class PseudoFWC {
     );
     this.toConfigHalfSecondTriggeredNode.write(this.toConfigPulseNode.read(), deltaTime);
 
-    this.flightPhaseInhibitOverrideNode.write(this.ecpRecallPulseUp, this.flightPhaseEndedPulseNode.read());
+    // DSC-31-30 p.2. A brief RCL must leave the takeoff/landing inhibit in force.
+    const heldBefore = this.recallHeldMs;
+    this.recallHeldMs = this.ecpRecallLevel ? heldBefore + Math.max(0, deltaTime) : 0;
+    const longRecall = heldBefore <= 3000 && this.recallHeldMs > 3000;
+    this.flightPhaseInhibitOverrideNode.write(longRecall, this.flightPhaseEndedPulseNode.read());
 
     this.showTakeoffInhibit.set(
       this.toInhibitTimer.write(this.flightPhase345.get() && !this.flightPhaseInhibitOverrideNode.read(), deltaTime),
@@ -4630,13 +4636,18 @@ export class PseudoFWC {
       this.ecpClearPulseUpHandled = true;
     }
 
+    // CEB DSC-31-30 p.2. An empty recall displays NORMAL for three seconds.
+    this.recallNormalMs = Math.max(0, this.recallNormalMs - deltaTime);
     if (!this.ecpRecallPulseUp) {
       this.ecpRecallPulseUpHandled = false;
     }
 
     if (this.ecpRecallPulseUp && !this.ecpRecallPulseUpHandled) {
       if (this.recallFailures.length > 0) {
+        this.recallNormalMs = 0;
         this.failuresLeft.push(...this.recallFailures.splice(0));
+      } else {
+        this.recallNormalMs = 3000;
       }
 
       this.ecpRecallPulseUpHandled = true;
@@ -4895,7 +4906,9 @@ export class PseudoFWC {
 
     this.activeFailureSysPage.set(activeFailureSysPage);
 
+    if (failLeft || orderedFailureArrayRight.length > 0) this.recallNormalMs = 0;
     const orderedMemoArrayLeft = this.mapOrder(tempMemoArrayLeft);
+    if (this.recallNormalMs > 0) orderedMemoArrayLeft.unshift('000000001');
     let orderedMemoArrayRight: string[] = this.mapOrder(tempMemoArrayRight);
 
     if (!failLeft) {
