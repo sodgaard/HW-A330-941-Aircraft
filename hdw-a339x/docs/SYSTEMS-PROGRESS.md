@@ -1,8 +1,8 @@
 # A339X systems overhaul
 
-**Work in progress · 29 December 2026** · [Systems 110 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ef7853490bc88dfc310792cf45f81443108ddb4b)
+**Work in progress · 29 December 2026** · [Systems 111 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/9e8c511e9d0160d2f8a36d5cdc64b3eb70a889b6)
 
-[Systems 110 checks](#systems-110-normal-controls) · [Systems 109 evidence](#systems-109-spoiler-comparison) · [Normal operations plan](#normal-operations-plan) · [ATA systems register](#ata-systems-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
+[Systems 111 wing checks](#systems-111-exterior-spoilers) Â· [Systems 110 checks](#systems-110-normal-controls) · [Systems 109 evidence](#systems-109-spoiler-comparison) · [Normal operations plan](#normal-operations-plan) · [ATA systems register](#ata-systems-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 emergency power and brakes](#systems-102-emergency-power-and-brakes) · [Systems 101 fuel supply](#systems-101-fuel-supply) · [MSFS evidence](#simulator-evidence)
 
 ## Overhead panel register
 
@@ -33,7 +33,7 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 
 [Overhead positions](#overhead-panel-register) · [Systems 106 pack controls](#systems-106-pack-controls) · [Systems 104 flight and ground checks](#systems-104-msfs-checks) · [Normal controls](#systems-103-and-104-normal-controls) · [Systems 102 bench checks](#systems-102-emergency-power-and-brakes) · [Systems 101 bench checks](#systems-101-fuel-supply) · [Detailed progress](#progress)
 
-**Status at Systems 110** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
+**Status at Systems 111** · All 52 overhead locations are assigned. The 19 ATA groups below track behaviour and evidence separately. Several still depend on inherited logic. No group has a complete set of normal, failure and recovery tests.
 
 - **Verified in earlier MSFS builds** · Pressure scheduling across a flight, bleed and electrical transitions, ground hydraulics, refuelling, split tanks, crossfeed, low-inner go-around and the climb and descent trim cycle. See the individual entries for limits and revisions.
 - **Normal controls first** · Check the physical input, resulting system response and display separately. Direct cockpit input remains open where only SimConnect commands were exercised. [Systems 103 and 104](#systems-103-and-104-normal-controls) cover C09 electric pump guards and C06 pack flow, including INIT A and E/WD.
@@ -43,20 +43,20 @@ The 52 survey IDs stay with the original Headwind positions, even when equipment
 
 | Evidence or development stage | Rows | ATA chapters |
 | --- | ---: | --- |
-| Selected functions exercised in flight | 6 | 21, 28, 31, 36, 49, 70–80 |
-| Mainly ground checks | 9 | 23, 24, 29, 30, 32, 33, 34, 35, 52 |
-| Major gaps in system behaviour | 3 | 26, 27, 45 |
+| Selected functions exercised in flight | 8 | 21, 27, 28, 31, 32, 36, 49, 70–80 |
+| Mainly ground checks | 8 | 23, 24, 29, 30, 33, 34, 35, 52 |
+| Major gaps in system behaviour | 2 | 26, 45 |
 | Inherited guidance and thrust control | 1 | 22 |
 
 ### Normal operations plan
 
-**Test priorities** · [Systems 110](#systems-110-normal-controls) follows up the [109 comparison](#systems-109-spoiler-comparison). Verify exterior travel independently of actuator feedback. The six hydraulic channels still share controller logic in pairs. Validate the remaining manual controls before the gate-to-gate run.
+**Test priorities** · [Systems 110](#systems-110-normal-controls) follows up the [109 comparison](#systems-109-spoiler-comparison). See [exterior travel and roll](#systems-111-exterior-spoilers). The six hydraulic channels still share controller logic in pairs. Validate the remaining manual controls before the gate-to-gate run.
 
 | Order | Work and ownership | What remains | Evidence required to close |
 | --- | --- | --- | --- |
 | 1 | Parked controls · 21, 22, 28, 29, 31, 32, 36 | Verify physical switch and guard operation, loaded PAX fallback and planned weight markers after the [109 checks](#systems-109-parked-checks). | Capture direct clicks, pump pressure and accumulator charge. On WHEEL compare an empty accumulator, blue supply and retained charge. Compare current and planned flyPad markers with their labelled scale. With both engines supplying air, compare AUTO at 0, 150 and 300 passengers and after CLR. Check LO, HI, single pack, APU priority and E/WD against valve feedback and flow. |
 | 2 | Power and start · 24, 49, 70–80 | Repeat normal source changes with the latest loads and start logic. Check the inherited engine speed signal against start indications. | From cold and dark use the batteries, each GPU, APU and engine generators. Verify AC/DC buses, ties, start valves, bleed, ignition, generator pickup and source memos. Return to gate power and shut down. Log any unintended loss of powered equipment. |
-| 3 | Taxi and landing gear · 29, 32 | Prove hydraulic demand while moving. Trace inherited steering and gear behaviour before replacing any logic. | At recorded weight and speed check pushback steering disconnect, tiller and pedal response, normal and parking brakes and autobrake. Compare speed, pressure, gear doors and locks with HYD and WHEEL during a gear cycle and rollout. |
+| 3 | Taxi and landing gear · 29, 32 | Prove hydraulic demand while moving. Check steering and repeat the [gear timing test](#systems-111-exterior-spoilers) after correcting handle feedback. | At recorded weight and speed check pushback steering disconnect, tiller and pedal response, normal and parking brakes and autobrake. Compare speed, pressure, gear doors and locks with HYD and WHEEL during a gear cycle and rollout. |
 | 4 | Manual flight controls · 27 | Map the three PRIM and two SEC channels to the real surface and hydraulic assignments. Replace the PRIM 3 proxy and connect actual actuator selection. Audit normal law, trim, high lift and spoilers. | Compare manual inputs, commanded and actual surface travel, hydraulic supply and F/CTL in both directions. Check trim, flap and slat sequence, speedbrakes, ground spoiler deployment and retraction. Keep autopilot and autothrust tuning in **AP+AT finetuning**. |
 | 5 | Turnaround · 21, 28, 52 | Repeat paired loader operations with GSX after the [individual uplock checks](#systems-110-normal-controls). Check the six-tank and payload logic through a second service cycle. | Compare doors and ventilation, flyPad and GSX uplifts, PAX, fuel, gross weight and CG with aircraft data and ECAM. Reconcile uplift, engine and APU use, transfers and remaining fuel. Track any unavailable door feedback explicitly. |
 | 6 | Remaining routine controls · 23, 26, 30, 31, 33, 34, 35 | Check VHF, ACP, calls and audio, normal fire tests, anti-ice, wipers, lighting, signs, ADIRS, crew oxygen test and recorder. Identify missing controls on the chosen aircraft fit, including reciprocal SEL and applicable radio modes. | Test both crew stations where fitted. Check actual audio, heat, lighting or system state and the relevant indication. Verify day and night, page selection, automatic priority and recall. Record HF, AM and CPDLC LOAD separately if applicable. |
@@ -77,12 +77,12 @@ The 52-position survey covers hardware layout. The table below separates simulat
 | 23 Communications | VHF 3 tuning, reciprocal SEL, DATA selection and selected calls | Mouse and headset operation | HF, AM and CPDLC LOAD | Failure routing |
 | 24 Electrical | Ground source transfers and battery operation | Updated load routing and source memos | — | RAT-only supply and recovery |
 | 26 Fire protection | Lamp and test controls, selected cargo alerts | Test timing and installation fit | Detector coverage and discharge sequence incomplete | Fault combinations |
-| 27 Flight controls | Ground switches, manual spoilers parked, clean and in CONF 2 | CONF 3 and FULL, ground deployment, direct inputs after relocation | PRIM 3 proxy, paired control logic, grouped exterior animations and flap-dependent calibration | Reconfiguration after faults |
+| 27 Flight controls | Ground switches, manual spoilers parked, clean and in CONF 2 and 3 | FULL inhibition, ground deployment, direct inputs after relocation | PRIM 3 proxy, paired control logic, one shared mesh for spoilers 2â€“6 per wing and flap-dependent calibration | Reconfiguration after faults |
 | 28 Fuel | Refuelling, transfers, crossfeed, go-around and trim cycle | Planned weight markers and full-route monitoring | — | Emergency supply |
 | 29 Hydraulics | Three electric pumps and blue accumulator charging | Guarded mouse presses, consumer response in motion | — | Multiple losses and recovery |
 | 30 Ice and rain | Both wipers, repellent metering and selected heaters | Airborne behaviour | One feedback channel per wing | Bus isolation |
 | 31 Indications | FUEL, WHEEL and recorder timing in selected cases | Page priority and recall | Some warning procedures still lack action lines | Concurrent faults |
-| 32 Brakes and gear | Blue parking pressure and accumulator retention | Steering, braking in motion and stopping distance | Parts of gear operation remain inherited | Loss of pressure and alternate extension |
+| 32 Brakes and gear | Blue parking pressure, accumulator retention and gear cycling | Native handle lag, steering, braking in motion and stopping distance | Parts of gear operation remain inherited | Loss of pressure and alternate extension |
 | 33 Lighting | Daylight, night and dimming | New control clearances under lighting | — | Alternate supplies |
 | 34 Navigation | Ground ADIRS alignment and heading entry | Airborne source switching | — | Multiple sensor losses |
 | 35 Oxygen | Crew pressure, passenger release and indications | Crew demand behaviour | — | Additional regulator faults |
@@ -106,12 +106,12 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | 23 Communications | L02, R07–R09, ACP and RMP 3 | VHF tuning, reciprocal SEL, CIDS and selected call routing | COM alerts and panel indications | [SEL and request clearing retested](#systems-110-normal-controls) | CIDS inputs checked. Audio and HF open |
 | 24 Electrical | C07, L06, 261VU and 262VU | Three batteries, two external sources, ties, emergency generation, fuel and recovery loads | ELEC AC/DC, EMER GEN and EXT PWR memos | Ground source transfers on earlier builds | Ground recovery previously checked. New loads, source memos and RAT-only operation open |
 | 26 Fire protection | C10 and R04 | Engine, APU and cargo protection partly connected | Fire tests and cargo indications | Ground lamp and test controls | Detector and discharge coverage incomplete |
-| 27 Flight controls | L09 and R06 | Three PRIM and two SEC interfaces. Six spoiler actuators per wing, paired controller logic | F/CTL reads six panel states per wing | [Systems 110](#systems-110-normal-controls), [109](#systems-109-spoiler-comparison) and [ground timing](#flight-control-panels) before relocation | Computer isolation on ground. In-flight laws open |
+| 27 Flight controls | L09 and R06 | Three PRIM and two SEC interfaces. Six spoiler actuators per wing, paired controller logic | F/CTL reads six panel states per wing | [Wing retest](#systems-111-exterior-spoilers), [110](#systems-110-normal-controls), [109](#systems-109-spoiler-comparison) and [ground timing](#flight-control-panels) before relocation | Computer isolation on ground. In-flight laws open |
 | 28 Fuel | C08, L08 and flyPad | Six tanks, split sections, transfers, servicing, emergency pumps, APU sources and CG monitoring | FUEL, pump faults, transfer, low level, APU valve, GW and aft CG warning | [Ground servicing](#c08-ground-refuelling) and [low-inner go-around and FL270 cycle](#systems-100-fuel-integration) | [Pressure and valves](#c08-pressure-and-valve-feedback), crossfeed both ways, main pump faults and standby recovery. [Systems 104 normal supply and flyPad checks](#systems-104-msfs-checks). Emergency supply, nominal CG curve and chart retest open |
 | 29 Hydraulics | C09 | Four engine pumps, three electric pumps, green RAT, green steering, blue alternate and parking brakes | HYD and WHEEL | [Three pumps and blue recharge](#systems-104-msfs-checks). [Guard logic](#systems-106-pack-controls) checked offline | Engine and pump loss checked. Consumer isolation and in-flight validation open |
 | 30 Ice and rain | C04, L01 and R01 | Wipers, metered repellent, probe and anti-ice controls | Heat and anti-ice indications | Ground checks on both wipers and selected heaters | Inhibition checked. Airborne and DC isolation open |
 | 31 Indicating and recording | SD keys, L04 and R10 | Page selection, warnings, CVR and DFDR | Selected synoptics and alerts | Recorder windows, [FUEL and WHEEL checks](#systems-104-msfs-checks) | Door warning combination checked. Global prioritisation and recall open |
-| 32 Landing gear and brakes | Pedals, tiller, parking brake, antiskid and autobrake | Green normal, blue alternate and parking, accumulator and two BSCU power inputs. Gear partly inherited | [WHEEL and blue accumulator warning](#systems-102-emergency-power-and-brakes) | [Empty and charged WHEEL checks](#systems-109-parked-checks) | Pedal braking, stopping distance, accumulator endurance and alternate gear extension open |
+| 32 Landing gear and brakes | Pedals, tiller, parking brake, antiskid and autobrake | Green normal, blue alternate and parking, accumulator and two BSCU power inputs. Gear partly inherited | [WHEEL and blue accumulator warning](#systems-102-emergency-power-and-brakes) | [Gear cycle](#systems-111-exterior-spoilers) and [WHEEL checks](#systems-109-parked-checks) | Pedal braking, stopping distance, accumulator endurance and alternate gear extension open |
 | 33 Lighting | C01, C03 and C13 | Exterior, integral and reading lights | Local indications and signs | Day, night and dimming checked | Alternate supplies open |
 | 34 Navigation | L05 and L10 | ADIRS, ATT entry and GPWS inputs | NAV alerts and terrain standby | Alignment and ground display checks | Ground isolation checked. Airborne switching open |
 | 35 Oxygen | L03 and 285VU | Crew lines, passenger release and reset | DOOR/OXY and E/WD | Ground pressure and release tests | Regulator and pressure faults tested. Demand open |
@@ -135,7 +135,7 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | L06 | Emergency electrical | A339 | Green hydraulic generator drive, TEST, MAN ON, 2XE, LAND RECOVERY, shed feeds and [BSCU channel 1](#systems-102-emergency-power-and-brakes). | TEST at 115 V, ESS TR and recovery checked at D1. Verify RAT-only and engine-driven operation in flight. |
 | L07 | Evacuation | A339 | Cockpit and cabin authority, flashing EVAC, cabin tone demand and cockpit horn. | CAPT, cabin authority, horn timing and reset checked at D1. Check physical clicks, sound and cabin equipment. |
 | L08 | Flight controls left · now INR TK SPLIT | A339 | Two guarded selectors with valve travel and ON and SHUT indications. SHUT isolates the modeled aft fuel for the standby pump. | [Ground test](#left-overhead-and-inner-tank-split). [Systems 100](#systems-100-fuel-integration) adds section masses and pump routing. Calibrate section geometry and supplies. |
-| L09 | Forward spare left · now FLT CTL | A339 | Moved TURB DAMP, PRIM 1, SEC 1 and guards here from L08. | Previous ground checks were at L08. [Spoiler evidence](#systems-109-spoiler-comparison) and [controller retest](#systems-110-normal-controls). Recheck manual operation and airborne behaviour. |
+| L09 | Forward spare left · now FLT CTL | A339 | Moved TURB DAMP, PRIM 1, SEC 1 and guards here from L08. | Previous ground checks were at L08. [Spoiler evidence](#systems-109-spoiler-comparison) and [controller retest](#systems-110-normal-controls). [Exterior retest](#systems-111-exterior-spoilers). Recheck physical overhead operation. |
 | L10 | ADIRS · 221VU | A339 | Three selectors, separate IR and ADR isolation, backup indication, ATT heading and NAV cautions. | [EDDF checks](#l10-adirs). Verify airborne switching, exact supply routing and external warning audio. |
 | L11 | PA and door video · CKPT DOOR BK UP | A339 | Optional backup selector, guarded CTL and CDSS power. The pedestal selects camera views on the SD. | [Test record](#door-video-and-audio-control). Verify operator option, switch hitboxes and supply. Camera scenes are simulated. |
 | L12 | Upper filler left · now ELT | A339 | The single guarded ELT selector and ON TEST lamp moved here from L18. | [Ground check](#left-overhead-and-inner-tank-split). Verify final dimensions, guard fit and test timing. |
@@ -175,7 +175,7 @@ Each row separates the cockpit interface from the simulated behaviour and its in
 | R03 | Ventilation · 212VU | A339 | Cabin fan feedback, extract modes, ditching priority and AVNCS smoke. | [Ground test](#right-overhead-and-cargo-protection). Check physical input and airflow in flight. |
 | R04 | Cargo smoke · 212VU | A339 | Detector voting, SDF test, guarded AGENT buttons, two shared bottles and automatic isolation. | [Ground test](#right-overhead-and-cargo-protection). Verify discharge curves, warning sequencing and audio. |
 | R05 | Cargo ventilation · 212VU | A339 | FWD and BULK valves, [centred cooling and temperature knobs](#systems-107-overhead-alignment), heat and 285VU fan trips. | [Ground test](#right-overhead-and-cargo-protection). Check flange clearance in MSFS. [Separate cargo inputs](#systems-108-radios-and-cargo). [Independent door cycles](#systems-109-parked-checks) and [aft closure from the flyPad](#systems-110-normal-controls) checked. Check cold conditions, wiring and thermal calibration. |
-| R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 still uses the third controller as a proxy. [Six actuator positions per wing](#systems-109-spoiler-comparison). | Power-up, deselection and recovery passed at D1. [Speedbrakes checked in clean flight and CONF 2](#systems-110-normal-controls). Outboard aileron and THS takeover remain supervisory only. |
+| R06 | Flight controls right | A339 | PRIM 2, SEC 2 and PRIM 3. PRIM 3 still uses the third controller as a proxy. [Six actuator positions per wing](#systems-109-spoiler-comparison). | Power-up, deselection and recovery passed at D1. [Speedbrakes checked in clean flight and CONF 2](#systems-110-normal-controls). [Separate wing animation inputs](#systems-111-exterior-spoilers). Outboard aileron and THS takeover remain supervisory only. |
 | R07 | Forward spare right · now RMP 3 | A339 | Overhead VHF tuning, presets, transfer, display power and [reciprocal SEL](#systems-108-radios-and-cargo). | [Ground test](#overhead-radio-management). [SEL corrected after 109](#systems-110-normal-controls). Check HF, CPDLC LOAD, power and physical input. |
 | R08 | Spare below audio · now ACP 3 | A339 | Third audio station moved from R09. Pilot transfer, station calls, PA and COM warnings. | [Original audio tests](#door-video-and-audio-control) and [relocation](#passenger-systems-and-audio). Check physical input and headset output. |
 | R09 | Audio control · now PAX SYS 272VU | A339 | Passenger systems power, seat and outlet cutoffs, 265VU wireless interlock. | [Ground test](#passenger-systems-and-audio). Verify operator fit, actual feeds and airborne transitions. |
@@ -238,6 +238,26 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | Ground refuelling | Integrated the GSX work from [#162](https://github.com/headwindsim/aircraft/pull/162) with six-tank pressure refuelling, selectable flow and a volume-scaled flyPad diagram with a single tail trim tank. | Investigate the intermittent GSX abort and verify the trim schedule and single-hose rate. |
 
 ## Simulator evidence
+
+### Systems 111 exterior spoilers
+
+Aircraft [9e8c511e](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/9e8c511e9d0160d2f8a36d5cdc64b3eb70a889b6) · MSFS 2024 1.9.37.0 · CYYT runway 10 · isolated Systems 111.
+
+The previous exterior clip drove **both** outboard banks from one side. Each wing now animates panel 1 from its own actuator and the outboard surface from the mean of actuators 2–6. The build scales the existing 35° animation tracks to the controller’s 50° range on LOD 0 and 1. All 808 rotation samples passed the export check. The underlying model still has two moving sections per wing. Six actuator readings do not imply six separate exterior meshes.
+
+At rest with the handle retracted, full sidestick moved spoilers 2–6 to 35° on the commanded side alone. Panel 1 stayed down on both wings. The native symmetric spoiler input stayed at zero.
+
+**Manual speedbrakes** · Each wing was photographed parked, clean at 235 kt and in CONF 2 at 194 kt, at zero, armed, quarter, half, three-quarter and full lever. All 36 captures matched the recorded camera, configuration and handle. The lever moves continuously. Numbers below are rounded actuator angles for panel 1 and panels 2–6. See Cebu Pacific DSC-27-10-20 p. 8/14, speed brake control, ident 00000234.0005001. The FCOM calls for reduced travel in CONF 2, 3 and FULL. The exact two-thirds ratio in this build remains provisional.
+
+| Configuration | Half lever | Full lever |
+| --- | ---: | ---: |
+| [Stationary](Systems111-Other-Ground-Full.jpg) and [clean at 3,000 ft](Systems111-Other-Air-Full.jpg) | 15.6° / 18.8° | 25° / 30° |
+| [CONF 2](Systems111-Other-Conf2-Full.jpg) and [CONF 3 at 181 kt](Systems111-Fctl-Conf3-Held.jpg) | 10.4° / 12.5° | 16.7° / 20° |
+| FULL flaps at 173 kt | No symmetric response | No symmetric response, SPD BRK DISAGREE |
+
+**Open at this revision** · FULL exposed a separate inhibition from actual flap travel. Earlier controller tests supplied the configuration word alone. The repeat with actual flap position reproduced the inhibition on all three controllers with AP on and off. Also, the ground FMGC lamp sequence produced a latched AP OFF warning before any crew engagement. Verify both fixes on a subsequent build.
+
+**Landing gear** · [WHEEL during normal extension](Systems111-Extending.jpg) showed all three units in transit. Following UP after takeoff, then DOWN and UP at 194 kt, doors closed after 14.7, 16.8 and 14.5 seconds respectively. All native leg positions stayed within 0.6 percentage points of hydraulic feedback. The cockpit lever completed travel in under 0.6 s. MSFS handle indication changed after 11.6, 3.5 and 11.5 s because it followed leg travel. Correct the handle feedback separately and repeat. No touchdown, stopping distance or automatic ground deployment result here.
 
 ### Systems 110 normal controls
 
