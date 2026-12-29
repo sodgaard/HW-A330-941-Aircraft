@@ -14,6 +14,16 @@ use uom::si::{
     thermodynamic_temperature::degree_celsius, velocity::meter_per_second,
 };
 
+// DSC-21-10-30 and DSC-36-10-20. The 1 C error bands are simulation
+// estimates. The BMC separately confirms sustained demand before regulating.
+pub(super) fn unmet_cooling(zone: f64, selected: f64, duct: f64, target: f64) -> bool {
+    zone > selected + 1. && target < zone && duct > target + 1.
+}
+
+pub(super) fn allow_reduced_bleed(cooling: bool, wing_anti_ice: bool) -> bool {
+    cooling && !wing_anti_ice
+}
+
 fn hysteresis(active: bool, value: f64, high: f64, low: f64) -> bool {
     value > high || (active && value >= low)
 }
@@ -330,6 +340,18 @@ impl ControllerSignal<OutflowValveSignal> for HalfOpen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cooling_request_tracks_measured_deficit_and_wing_selection() {
+        assert!(!unmet_cooling(24., 24., 21., 17.));
+        assert!(!unmet_cooling(29., 24., 17., 17.));
+        assert!(!unmet_cooling(29., 24., 31., 29.));
+        assert!(unmet_cooling(29., 24., 21., 17.));
+        assert!(allow_reduced_bleed(true, false));
+        assert!(!allow_reduced_bleed(false, false));
+        assert!(!allow_reduced_bleed(false, true));
+        assert!(!allow_reduced_bleed(true, true));
+    }
+
     #[test]
     fn single_pack_and_passenger_regulation() {
         use OverheadFlowSelector::{Hi, Lo, Norm};
