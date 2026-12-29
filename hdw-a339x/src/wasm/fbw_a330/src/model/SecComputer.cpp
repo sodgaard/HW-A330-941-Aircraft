@@ -729,14 +729,8 @@ void SecComputer::step()
       SecComputer_P.BitfromLabel6_bit_f, &rtb_Switch7_c);
     SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.elac_2_bus.discrete_status_word_2, &rtb_AND4_a);
     rtb_y_az = ((rtb_Switch7_c != 0U) && rtb_AND4_a);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_actual_position_word,
-      SecComputer_P.BitfromLabel_bit_l, &rtb_Switch7_c);
-    SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_actual_position_word, &rtb_AND4_a);
-    rtb_AND4_a = ((rtb_Switch7_c != 0U) && rtb_AND4_a);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.sfcc_2_bus.slat_flap_actual_position_word,
-      SecComputer_P.BitfromLabel1_bit_p, &rtb_Switch7_c);
-    SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.sfcc_2_bus.slat_flap_actual_position_word, &rtb_AND1_h);
-    rtb_AND1_h = ((rtb_Switch7_c != 0U) && rtb_AND1_h);
+    // CEB DSC-27-10-20 p.8: FULL reduces travel via the SFCC schedule below.
+    // Actual flap extension alone must not latch the A320 speedbrake inhibit.
     SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_1_bus.discrete_status_word_1,
       SecComputer_P.BitfromLabel5_bit_p, &rtb_Switch7_c);
     rtb_NOT2_b = (rtb_Switch7_c == 0U);
@@ -748,7 +742,7 @@ void SecComputer::step()
     rtb_NOT_g = (rtb_Switch7_c == 0U);
     SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_2_bus.discrete_status_word_1,
       SecComputer_P.BitfromLabel2_bit_p, &rtb_Switch7_c);
-    rtb_NOT_bl = (rtb_NOT_bl || rtb_y_az || (rtb_AND4_a || rtb_AND1_h) || (((!rtb_AND1_e_tmp) && rtb_NOT2_b &&
+    rtb_NOT_bl = (rtb_NOT_bl || rtb_y_az || (((!rtb_AND1_e_tmp) && rtb_NOT2_b &&
       (rtb_NOT_g || (rtb_Switch7_c == 0U))) || (rtb_AND1_e_tmp &&
       ((SecComputer_U.in.discrete_inputs.left_elev_not_avail_sec_opp && (!leftElevatorAvail)) ||
        (SecComputer_U.in.discrete_inputs.right_elev_not_avail_sec_opp && (!rightElevatorAvail))))) ||

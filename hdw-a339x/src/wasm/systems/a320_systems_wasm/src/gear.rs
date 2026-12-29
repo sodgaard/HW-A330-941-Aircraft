@@ -82,30 +82,45 @@ impl VariablesToObject for GearPosition {
             Variable::named("GEAR_CENTER_POSITION"),
             Variable::named("GEAR_LEFT_POSITION"),
             Variable::named("GEAR_RIGHT_POSITION"),
+            Variable::named("GEAR_HANDLE_POSITION"),
         ]
     }
 
     fn write(&mut self, values: Vec<f64>) -> ObjectWrite {
-        const GEAR_POSITION_FOR_FAKE_DOOR_DRAG: f64 = 0.10;
-
-        let gear_deployed = values[0] > 5. || values[1] > 5. || values[2] > 5.;
-        let door_opened = values[0] > 10. || values[1] > 10. || values[2] > 10.;
-
-        // If doors are deployed we fake gear going down a bit to get some door drag effect from the sim
-        if door_opened && !gear_deployed {
-            self.nose_position = (values[3] / 100.).min(GEAR_POSITION_FOR_FAKE_DOOR_DRAG);
-            self.left_position = (values[4] / 100.).min(GEAR_POSITION_FOR_FAKE_DOOR_DRAG);
-            self.right_position = (values[5] / 100.).min(GEAR_POSITION_FOR_FAKE_DOOR_DRAG);
-        } else {
-            self.nose_position = values[0] / 100.;
-            self.left_position = values[1] / 100.;
-            self.right_position = values[2] / 100.;
-        }
-
-        self.gear_handle_position = if gear_deployed { 1. } else { 0. };
+        // Hydraulic leg positions are percentages. The lever is a ratio after
+        // mechanical baulk, independent of which doors or legs are moving.
+        self.nose_position = values[0] / 100.;
+        self.left_position = values[1] / 100.;
+        self.right_position = values[2] / 100.;
+        self.gear_handle_position = if values[3] >= 0.5 { 1. } else { 0. };
 
         ObjectWrite::default()
     }
 
     set_data_on_sim_object!();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lever_indication_is_independent_of_leg_travel() {
+        let mut gear = GearPosition {
+            nose_position: 0.,
+            left_position: 0.,
+            right_position: 0.,
+            gear_handle_position: 0.,
+        };
+        assert_eq!(gear.variables().len(), 4);
+        for (lever, expected) in [(0., 0.), (0.49, 0.), (0.5, 1.), (0.95, 1.), (1., 1.)] {
+            for legs in [[0., 0., 0.], [1., 5., 10.], [72., 23., 98.], [100., 100., 100.]] {
+                let _ = gear.write(vec![legs[0], legs[1], legs[2], lever]);
+                assert_eq!(gear.gear_handle_position, expected);
+                assert_eq!(gear.nose_position, legs[0] / 100.);
+                assert_eq!(gear.left_position, legs[1] / 100.);
+                assert_eq!(gear.right_position, legs[2] / 100.);
+            }
+        }
+    }
 }
