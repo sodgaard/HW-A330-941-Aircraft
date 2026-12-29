@@ -34,12 +34,12 @@ These findings are documented separately from the two new stickers.
 | --- | --- |
 | Electrical, APU and engines | Three batteries, two external sources, bus ties, AC/DC indications, starting and shutdown |
 | Fuel and loading | Six tanks, refuelling, crossfeed, automatic transfers, trim cycle, flyPad and ECAM quantities |
-| Air and pressurisation | Bleed supply, passenger entry on INIT A, pack demand and cabin pressure through landing |
+| Air and pressurisation | Bleed supply, passenger entry on INIT A, pack demand and cabin pressure through landing, plus optional [CAPT and F/O heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) |
 | Hydraulics and landing gear | Three electric pumps, accumulator charging, brake indications and gear timing |
 | Flight controls and indications | F/CTL feedback, flap/slat sequence, load relief, slat locking and overspeed warnings |
 | Other crew controls | Selected ADIRS, radio, door, call, recorder, oxygen, lighting and wiper functions |
 
-The [19-group ATA register](SYSTEMS-PROGRESS.md#ata-systems-register) distinguishes flight evidence, ground tests and implementation gaps. Systems 116 was flown on the merged FS2024 main baseline [a6b0f87d](https://github.com/headwindsim/aircraft/commit/a6b0f87de3fd2835a021d8ba927458eb960c2736). [Systems 117](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) adds the two labels. Both WIP labels passed the package checks. Their appearance in MSFS awaits a live cockpit check. [Systems 118](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) adds electrically supplied side-window air heaters. Cebu Pacific lists these as absent. Headwind models the optional fit. The bus assignments remain provisional. A native comparison confirmed heating. MSFS checks are pending.
+The [19-group ATA register](SYSTEMS-PROGRESS.md#ata-systems-register) distinguishes flight evidence, ground tests and implementation gaps. Systems 116 was flown on the merged FS2024 main baseline [a6b0f87d](https://github.com/headwindsim/aircraft/commit/a6b0f87de3fd2835a021d8ba927458eb960c2736). [Systems 117](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) adds the two labels. In daylight at EDDF D1, the WIP labels above TURB DAMP and PRIM 3 were readable and left both controls clear. [Systems 118](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) adds electrically supplied side-window air heaters. Cebu Pacific lists these as absent. Headwind models the optional fit. The bus assignments remain provisional. All nine selector combinations and the pack interlock passed in MSFS via SimConnect. Direct mouse operation remains open.
 
 ## ATA 27 boundary
 

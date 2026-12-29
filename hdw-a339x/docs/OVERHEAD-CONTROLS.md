@@ -48,7 +48,7 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 | C03 | Lighting, dimmers, lamp test and signs | Keep clear. Check sign effects and night operation. A template name alone does not establish that a switch is inert. |
 | C04 | Wing and engine anti-ice, probe/window heat | Keep clear. Verify airborne loads and feedback. Wing feedback is aggregated. |
 | C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
-| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. No sticker needed. |
+| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. All nine settings passed via SimConnect. Check direct mouse operation. |
 | C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. Repeat source transfers with the current loads. |
 | C08 | 245VU fuel | Keep clear. Pump, crossfeed, mode and transfer controls affect the six-tank model. Confirm CG calibration separately. |
 | C09 | Hydraulic pumps and RAT | Keep clear. Pressure and accumulator responses were demonstrated. Verify guarded mouse inputs. |
@@ -85,4 +85,4 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 
 The review used the [Systems 117 model](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) and the existing [MSFS test history](SYSTEMS-PROGRESS.md#simulator-evidence). A geometry scan also checked candidate control and lamp nodes against the XML. Templated IDs and annunciators were assessed separately. A literal name match is insufficient to establish functionality. No new simulator flight or exhaustive mouse test was performed for this review.
 
-The two labels use the existing non-emissive ochre and dark materials. The original model buffers, control nodes and animations were checked against Systems 116. The daylight render passed the clearance check. Both WIP labels passed the package checks. Their appearance in MSFS awaits a live cockpit check.
+The two labels use the existing non-emissive ochre and dark materials. The original model buffers, control nodes and animations were checked against Systems 116. The daylight render passed the clearance check. In daylight at EDDF D1, the WIP labels above TURB DAMP and PRIM 3 were readable and left both controls clear.
