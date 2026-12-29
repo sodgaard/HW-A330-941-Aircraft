@@ -119,6 +119,7 @@ export class Slats extends DisplayComponent<SlatsProps> {
   private flapsEndY = Subject.create(0);
 
   private alphaLockEngaged = Subject.create(false);
+  private relief = Subject.create(false);
 
   private configClean: boolean = false;
 
@@ -225,15 +226,19 @@ export class Slats extends DisplayComponent<SlatsProps> {
     this.flapsEndX.set(x);
     this.flapsEndY.set(y);
 
+    const relieved = this.relief.get();
+    const target1F = (this.config1 && !this.flaps1AutoRetract) || (this.config2 && relieved);
+    const target2 = (this.config2 && !relieved) || (this.config3 && relieved);
+    const target3 = (this.config3 && !relieved) || (this.configFull && relieved);
     if ((this.configClean || this.flaps1AutoRetract) && flaps > 73.1) {
       this.flapsTargetPath.set('M 12,23 l 3,5 l 5,1 l 0,-4 Z');
-    } else if (this.config1 && !this.flaps1AutoRetract && (flaps < 113.1 || flaps > 122.2)) {
+    } else if (target1F && (flaps < 113.1 || flaps > 122.2)) {
       this.flapsTargetPath.set('M 58,32 l 3,5 l 5,1 l 0,-4 Z');
-    } else if (this.config2 && (flaps < 140.4 || flaps > 149.5)) {
+    } else if (target2 && (flaps < 140.4 || flaps > 149.5)) {
       this.flapsTargetPath.set('M 95,40 l 3,5 l 5,1 l 0,-4 Z');
-    } else if (this.config3 && (flaps < 163.1 || flaps > 172.2)) {
+    } else if (target3 && (flaps < 163.1 || flaps > 172.2)) {
       this.flapsTargetPath.set('M 133,48 l 3,5 l 5,1 l 0,-4 Z');
-    } else if (this.configFull && (flaps < 246.8 || flaps > 257.2)) {
+    } else if (this.configFull && !relieved && (flaps < 246.8 || flaps > 257.2)) {
       this.flapsTargetPath.set('M 170,56 l 3,5 l 5,1 l 0,-4 Z');
     } else {
       this.flapsTargetPath.set('');
@@ -251,7 +256,9 @@ export class Slats extends DisplayComponent<SlatsProps> {
     this.configFull = sfccSlatsFlapsStatus.bitValue(21);
     this.flaps1AutoRetract = sfccSlatsFlapsStatus.bitValue(26);
 
-    const alphaLockEngaged = sfccSlatsFlapsStatus.bitValue(24);
+    this.relief.set(!sfccNotValid && sfccSlatsFlapsStatus.bitValue(22));
+    const alphaLockEngaged =
+      !sfccNotValid && (sfccSlatsFlapsStatus.bitValue(24) || sfccSlatsFlapsStatus.bitValue(25));
     this.alphaLockEngaged.set(alphaLockEngaged);
 
     if (this.configClean) {
@@ -270,10 +277,9 @@ export class Slats extends DisplayComponent<SlatsProps> {
       this.targetText.set('');
     }
 
-    if (sfccNotValid) {
-      this.setFlapsPath(this.sfccFlapsPosition.get());
-      this.setSlatsPath(this.sfccSlatsPosition.get());
-    }
+    // A changed target matters even before the first movement of a surface.
+    this.setFlapsPath(this.sfccFlapsPosition.get());
+    this.setSlatsPath(this.sfccSlatsPosition.get());
   }
 
   onAfterRender(node: VNode): void {
@@ -305,11 +311,6 @@ export class Slats extends DisplayComponent<SlatsProps> {
     this.sfccFlapsPosition.sub(this.setFlapsPath.bind(this), true);
     this.sfccSlatsPosition.sub(this.setSlatsPath.bind(this), true);
 
-    this.alphaLockEngaged.sub((_) => {
-      this.setFlapsPath(this.sfccFlapsPosition.get());
-      this.setSlatsPath(this.sfccSlatsPosition.get());
-    });
-
     // FIXME should not need realtime and alloc strings every frame for this
     sub.on('realTime').handle((_t) => {
       const inMotion = this.slatsTargetPath.get() !== '' || this.flapsTargetPath.get() !== '';
@@ -326,10 +327,20 @@ export class Slats extends DisplayComponent<SlatsProps> {
           <text class={this.targetClass} x={-3} y={59}>
             {this.targetText}
           </text>
-          <text class={{ Amber: this.sfccNotValid, Standard: true, Center: true }} x={-101} y={15}>
+          <text
+            class={{ Amber: this.sfccNotValid, Standard: true, Center: true }}
+            x={-101}
+            y={15}
+            visibility={this.alphaLockEngaged.map((active) => (active ? 'hidden' : 'visible'))}
+          >
             S
           </text>
-          <text class={{ Amber: this.sfccNotValid, Standard: true, Center: true }} x={105} y={15}>
+          <text
+            class={{ Amber: this.sfccNotValid, Standard: true, Center: true }}
+            x={105}
+            y={15}
+            visibility={this.relief.map((active) => (active ? 'hidden' : 'visible'))}
+          >
             F
           </text>
 
@@ -346,11 +357,19 @@ export class Slats extends DisplayComponent<SlatsProps> {
         </g>
         <text
           class="Medium Center GreenPulseNoFill"
-          x={-95}
-          y={-10}
+          x={-101}
+          y={15}
           visibility={this.alphaLockEngaged.map((v) => (v ? 'visible' : 'hidden'))}
         >
           A LOCK
+        </text>
+        <text
+          class="Medium Center GreenPulseNoFill"
+          x={105}
+          y={15}
+          visibility={this.relief.map((v) => (v ? 'visible' : 'hidden'))}
+        >
+          F RELIEF
         </text>
 
         <path

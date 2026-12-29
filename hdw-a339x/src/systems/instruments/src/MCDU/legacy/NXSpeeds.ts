@@ -612,7 +612,8 @@ export class NXSpeeds {
   public readonly s = s[this.cm]();
   public gd = _computeGD(this.m);
   public readonly vmax = this.fPos === 0 ? _getVmo() : vfeFS[this.fPos - 1];
-  public readonly vfeN = this.fPos === 4 ? 0 : vfeFS[_getVfeNIdx(this.fPos)];
+  // DSC-27-30-10 p. 3. CONF 1 can extend to the relieved CONF 1*.
+  public readonly vfeN = this.fPos === 4 ? 0 : this.fPos === 5 ? 205 : vfeFS[_getVfeNIdx(this.fPos)];
 
   /**
    * Computes Vs, Vls, Vapp, F, S and GD

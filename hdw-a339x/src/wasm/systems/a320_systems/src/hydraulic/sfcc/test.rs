@@ -2695,7 +2695,7 @@ fn flaps_test_regular_handle_increase_transitions_flaps_target_airspeed_above_10
     assert_eq!(test_bed.get_slat_command(1), Some(ChannelCommand::Extend));
 }
 
-//Tests regular transition 2->1 below and above 210 knots
+//Tests regular transition 2->1 below and above 200 knots
 #[test]
 fn flaps_test_regular_handle_transition_pos_2_to_1() {
     let mut test_bed = test_bed_with()
@@ -2721,7 +2721,7 @@ fn flaps_test_regular_handle_transition_pos_2_to_1() {
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 }
 
-//Tests transition between Conf1F to Conf1 above 210 knots
+//Tests transition between Conf1F to Conf1 above 200 knots
 #[test]
 fn flaps_test_regular_handle_transition_pos_1_to_1() {
     let mut test_bed = test_bed_with()
@@ -2743,9 +2743,9 @@ fn flaps_test_regular_handle_transition_pos_1_to_1() {
 
 // Tests flaps configuration and angles for regular
 // decreasing handle transitions, i.e 4->3->2->1->0 in sequence
-// below 210 knots
+// below 200 knots
 #[test]
-fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_below_210() {
+fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_below_200() {
     let angle_delta: f64 = 0.18;
     let mut test_bed = test_bed_with()
         .set_green_hyd_pressure()
@@ -2789,9 +2789,9 @@ fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_below_210
 
 // Tests flaps configuration and angles for regular
 // decreasing handle transitions, i.e 4->3->2->1->0 in sequence
-// above 210 knots
+// above 200 knots
 #[test]
-fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_above_210() {
+fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_above_200() {
     let angle_delta: f64 = 0.18;
     let mut test_bed = test_bed_with()
         .set_green_hyd_pressure()
@@ -2800,15 +2800,15 @@ fn flaps_test_regular_decrease_handle_transition_flaps_target_airspeed_above_210
 
     test_bed = test_bed.set_flaps_handle_position(4).run_one_tick();
 
-    test_bed.test_flap_conf(4, 251.97, 334.16, FlapsConf::ConfFull, angle_delta);
+    test_bed.test_flap_conf(4, 168.35, 334.16, FlapsConf::ConfFull, angle_delta);
 
     test_bed = test_bed.set_flaps_handle_position(3).run_one_tick();
 
-    test_bed.test_flap_conf(3, 168.35, 334.16, FlapsConf::Conf3, angle_delta);
+    test_bed.test_flap_conf(3, 145.51, 334.16, FlapsConf::Conf3, angle_delta);
 
     test_bed = test_bed.set_flaps_handle_position(2).run_one_tick();
 
-    test_bed.test_flap_conf(2, 145.51, 272.27, FlapsConf::Conf2, angle_delta);
+    test_bed.test_flap_conf(2, 120.21, 272.27, FlapsConf::Conf2, angle_delta);
 
     test_bed = test_bed.set_flaps_handle_position(1).run_one_tick();
 
@@ -3364,16 +3364,16 @@ fn flaps_autocommand_speed_boundary() {
     test_bed = test_bed.set_indicated_airspeed(101.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(209.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(199.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(210.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(200.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 
     test_bed = test_bed.set_indicated_airspeed(100.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(210.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(200.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 }
 
@@ -3390,10 +3390,10 @@ fn flaps_autocommand_speed_boundary_one_adiru() {
     test_bed = test_bed.set_indicated_airspeed(101.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(209.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(199.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(210.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(200.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 
     let mut test_bed = test_bed_with()
@@ -3407,10 +3407,10 @@ fn flaps_autocommand_speed_boundary_one_adiru() {
     test_bed = test_bed.set_indicated_airspeed(101.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(209.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(199.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(210.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(200.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 
     let mut test_bed = test_bed_with()
@@ -3424,10 +3424,10 @@ fn flaps_autocommand_speed_boundary_one_adiru() {
     test_bed = test_bed.set_indicated_airspeed(101.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(209.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(199.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
 
-    test_bed = test_bed.set_indicated_airspeed(210.).run_one_tick();
+    test_bed = test_bed.set_indicated_airspeed(200.).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
 }
 
@@ -3453,7 +3453,7 @@ fn flaps_autocommand_speed_boundary_no_adiru() {
 
     let mut test_bed = test_bed_with()
         .set_green_hyd_pressure()
-        .set_indicated_airspeed(211.)
+        .set_indicated_airspeed(201.)
         .set_flaps_handle_position(1)
         .set_adiru_failed(1)
         .set_adiru_failed(2)
@@ -3462,7 +3462,7 @@ fn flaps_autocommand_speed_boundary_no_adiru() {
 
     let mut test_bed = test_bed_with()
         .set_green_hyd_pressure()
-        .set_indicated_airspeed(211.)
+        .set_indicated_airspeed(201.)
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1);
@@ -3521,8 +3521,8 @@ fn flaps_autocommand_different_adiru_speeds() {
         .run_for_some_time();
 
     test_bed = test_bed
-        .set_indicated_airspeed(211.)
-        .set_adiru_airspeed(2, Some(209.))
+        .set_indicated_airspeed(201.)
+        .set_adiru_airspeed(2, Some(199.))
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
@@ -3533,8 +3533,8 @@ fn flaps_autocommand_different_adiru_speeds() {
         .run_for_some_time();
 
     test_bed = test_bed
-        .set_indicated_airspeed(211.)
-        .set_adiru_airspeed(2, Some(209.))
+        .set_indicated_airspeed(201.)
+        .set_adiru_airspeed(2, Some(199.))
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
@@ -3545,8 +3545,8 @@ fn flaps_autocommand_different_adiru_speeds() {
         .run_for_some_time();
 
     test_bed = test_bed
-        .set_indicated_airspeed(211.)
-        .set_adiru_airspeed(2, Some(209.))
+        .set_indicated_airspeed(201.)
+        .set_adiru_airspeed(2, Some(199.))
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
@@ -3595,8 +3595,8 @@ fn flaps_autocommand_different_adiru_speeds() {
     test_bed = test_bed.set_flaps_handle_position(0).run_one_tick();
 
     test_bed = test_bed
-        .set_indicated_airspeed(211.)
-        .set_adiru_airspeed(1, Some(209.))
+        .set_indicated_airspeed(201.)
+        .set_adiru_airspeed(1, Some(199.))
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
@@ -3615,8 +3615,8 @@ fn flaps_autocommand_different_adiru_speeds() {
     test_bed = test_bed.set_flaps_handle_position(0).run_one_tick();
 
     test_bed = test_bed
-        .set_indicated_airspeed(211.)
-        .set_adiru_airspeed(2, Some(209.))
+        .set_indicated_airspeed(201.)
+        .set_adiru_airspeed(2, Some(199.))
         .set_flaps_handle_position(1)
         .run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
@@ -3626,4 +3626,33 @@ fn flaps_autocommand_different_adiru_speeds() {
 
     test_bed = test_bed.set_adiru_airspeed(2, Some(220.)).run_one_tick();
     assert_eq!(test_bed.get_flaps_conf(), FlapsConf::Conf1F);
+}
+
+#[test]
+fn slat_lock_requires_both_release_conditions_and_a_fresh_up_selection() {
+    let mut bed = test_bed_with()
+        .set_green_hyd_pressure()
+        .set_blue_hyd_pressure()
+        .set_lgciu_on_ground(false)
+        .set_indicated_airspeed(147.)
+        .set_adiru_angle_of_attack(1, Some(8.7))
+        .set_adiru_angle_of_attack(2, Some(8.7))
+        .set_flaps_handle_position(1)
+        .run_for_some_time()
+        .set_flaps_handle_position(0)
+        .run_one_tick();
+    for (cas, alpha, expected) in [
+        (150., 8.1, 222.27),
+        (155., 8.3, 222.27),
+        (155., 8.1, 0.),
+        (147., 8.7, 0.),
+    ] {
+        bed = bed.set_indicated_airspeed(cas)
+            .set_adiru_angle_of_attack(1, Some(alpha))
+            .set_adiru_angle_of_attack(2, Some(alpha))
+            .run_one_tick();
+        for channel in 0..2 {
+            assert_about_eq!(bed.get_slats_demanded_angle(channel), expected, 0.18);
+        }
+    }
 }
