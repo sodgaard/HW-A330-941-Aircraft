@@ -1,6 +1,6 @@
 # A330-941 overhead control review
 
-**Systems 118 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+**Systems 119 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
 
 The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
 
@@ -43,14 +43,14 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 
 | Position | Control or equipment | Finding and disposition |
 | --- | --- | --- |
-| C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. Recheck lighting in service. |
+| C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. [Systems 119](SYSTEMS-PROGRESS.md#systems-119-integration). On the ground, OFF, 1 and 2 selected the correct NAV and logo circuits via SimConnect. Check direct mouse input and exterior effects. |
 | C02 | APU MASTER and START | Keep clear. Battery, intake flap, fuel and start/stop sequencing are connected. |
 | C03 | Lighting, dimmers, lamp test and signs | Keep clear. Check sign effects and night operation. A template name alone does not establish that a switch is inert. |
 | C04 | Wing and engine anti-ice, probe/window heat | Keep clear. Verify airborne loads and feedback. Wing feedback is aggregated. |
 | C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
-| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. All nine settings passed via SimConnect. Check direct mouse operation. |
-| C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. Repeat source transfers with the current loads. |
-| C08 | 245VU fuel | Keep clear. Pump, crossfeed, mode and transfer controls affect the six-tank model. Confirm CG calibration separately. |
+| C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. All nine settings passed via SimConnect. [Systems 119](SYSTEMS-PROGRESS.md#systems-119-integration). All nine combinations passed again via SimConnect. Direct clicks and drags highlighted both switches without changing position. Physical mouse operation remains open. |
+| C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. [Systems 119](SYSTEMS-PROGRESS.md#systems-119-integration) recognises both external contactors. Repeat source transfers with the current loads. |
+| C08 | 245VU fuel | Keep clear. Pump, crossfeed, mode and transfer controls affect the six-tank model. [Systems 119](SYSTEMS-PROGRESS.md#systems-119-integration). Each standby pump reached 25 psi while changing NAV systems and stopped when both main pumps on that side returned. Confirm CG calibration separately. |
 | C09 | Hydraulic pumps and RAT | Keep clear. Pressure and accumulator responses were demonstrated. Verify guarded mouse inputs. |
 | C10 | Engine and APU fire controls | Keep current markings. Normal tests have indications. Detector and discharge completion belongs to the later failure pass. |
 | C11 | Pedestal lamp area | Incorporated into C12. |

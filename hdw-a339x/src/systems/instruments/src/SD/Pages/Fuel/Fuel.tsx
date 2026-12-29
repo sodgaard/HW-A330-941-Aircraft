@@ -1,5 +1,6 @@
 import React from 'react';
-import { NXUnits, useSimVar, usePersistentSetting } from '@flybywiresim/fbw-sdk';
+import { NXUnits } from '@flybywiresim/fbw-sdk';
+import { useSimVar, usePersistentSetting } from '@flybywiresim/fbw-sdk-react';
 import { fuelForDisplay, fuelInTanksForDisplay } from '../../Common/FuelFunctions';
 import { Triangle } from '../../Common/Shapes';
 import { PageTitle } from '../../Common/PageTitle';

@@ -1889,14 +1889,9 @@
 
                 <Component ID="A339_Navigation">
                     <Update Frequency="10">
-                        (A:LIGHT NAV, Bool) (O:LastNav) != if{
-                        (A:LIGHT NAV, Bool) if{
-                        (L:A32NX_A339_NAV_LOGO, Number) 0 == if{ 1 (&gt;L:A32NX_A339_NAV_LOGO, Number) }
-                        } els{ 0 (&gt;L:A32NX_A339_NAV_LOGO, Number) }
-                        (A:LIGHT NAV, Bool) (&gt;O:LastNav)
-                        }
-                        (A:LIGHT NAV, Bool) (L:A32NX_A339_NAV_LOGO, Number) 1 == and (&gt;L:A32NX_A339_NAV_1, Bool)
-                        (A:LIGHT NAV, Bool) (L:A32NX_A339_NAV_LOGO, Number) 2 == and (&gt;L:A32NX_A339_NAV_2, Bool)
+                        (L:A32NX_LIGHTS_NAV_LOGO, Number) (&gt;L:A32NX_A339_NAV_LOGO, Number)
+                        (A:LIGHT NAV, Bool) (L:A32NX_LIGHTS_NAV_LOGO, Number) 1 == and (&gt;L:A32NX_A339_NAV_1, Bool)
+                        (A:LIGHT NAV, Bool) (L:A32NX_LIGHTS_NAV_LOGO, Number) 2 == and (&gt;L:A32NX_A339_NAV_2, Bool)
                     </Update>
                 </Component>
 
@@ -2141,23 +2136,12 @@
                 </UseTemplate>
 
                 <!-- EXT LT NAV & LOGO -->
-                <UseTemplate Name="FBW_Anim_Interactions">
-                    <ANIM_TYPE>SWITCH</ANIM_TYPE>
-                    <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
+                <UseTemplate Name="FBW_A32NX_NAV_LOGO_LT_SW_Template">
                     <NODE_ID>SWITCH_OVHD_EXTLT_NAVLOGO</NODE_ID>
-                    <PART_ID>SWITCH_OVHD_EXTLT_NAVLOGO</PART_ID>
-                    <ANIM_NAME>SWITCH_OVHD_EXTLT_NAVLOGO</ANIM_NAME>
-                    <WWISE_EVENT>lswitch</WWISE_EVENT>
-                    <ANIMTIP_0>NAV 2 and LOGO</ANIMTIP_0>
-                    <CODE_POS_0>2 (&gt;L:A32NX_A339_NAV_LOGO, Number) 1 (&gt;K:NAV_LIGHTS_SET) 1 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_0>
-                    <STATE0_TEST>(L:A32NX_A339_NAV_LOGO, Number) 2 ==</STATE0_TEST>
-                    <ANIMTIP_1>NAV 1 and LOGO</ANIMTIP_1>
-                    <CODE_POS_1>1 (&gt;L:A32NX_A339_NAV_LOGO, Number) 1 (&gt;K:NAV_LIGHTS_SET) 1 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_1>
-                    <STATE1_TEST>(L:A32NX_A339_NAV_LOGO, Number) 1 ==</STATE1_TEST>
-                    <ANIMTIP_2>NAV and LOGO off</ANIMTIP_2>
-                    <CODE_POS_2>0 (&gt;L:A32NX_A339_NAV_LOGO, Number) 0 (&gt;K:NAV_LIGHTS_SET) 0 (&gt;K:LOGO_LIGHTS_SET)</CODE_POS_2>
-                    <STATE2_TEST>(L:A32NX_A339_NAV_LOGO, Number) 0 ==</STATE2_TEST>
-                    </UseTemplate>
+                    <INVERT_DRAG_POSITIVE_CONDITION>True</INVERT_DRAG_POSITIVE_CONDITION>
+                    <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
+                </UseTemplate>
+
                 <UseTemplate Name="FBW_Anim_Interactions">
                     <ANIM_TYPE>SWITCH</ANIM_TYPE>
                     <ANIM_TEMPLATE>ASOBO_GT_Switch_3States</ANIM_TEMPLATE>
