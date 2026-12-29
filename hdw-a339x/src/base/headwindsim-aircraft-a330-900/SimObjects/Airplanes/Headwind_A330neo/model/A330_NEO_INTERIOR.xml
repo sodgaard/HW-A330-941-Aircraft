@@ -1918,6 +1918,7 @@
                     </Update>
                 </Component>
 
+                <!-- DSC-33-40-10: ECAM and the sign chime follow the actual signs, including AUTO with slats or flaps out. -->
                 <Component ID="A339_CabinSigns">
                     <Update Frequency="10">
                         (A:GEAR LEFT POSITION, Percent) 99 &gt; (A:GEAR RIGHT POSITION, Percent) 99 &gt; or
@@ -1930,6 +1931,7 @@
                         (L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position) 0 ==
                         (L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position) 1 == (O:Auto) and or
                         (L:A32NX_PRESS_EXCESS_CAB_ALT, Bool) or (&gt;L:A32NX_A339_NO_SMOKING, Bool)
+                        (L:A32NX_A339_NO_SMOKING, Bool) (&gt;L:A32NX_NO_SMOKING_MEMO, Bool)
                         (L:A32NX_ELEC_AC_1_BUS_IS_POWERED, Bool) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED, Bool) + (&gt;O:ACCount)
                         (L:XMLVAR_SWITCH_OVHD_INTLT_EMEREXIT_Position) 1 == (&gt;O:Armed)
                         (L:XMLVAR_SWITCH_OVHD_INTLT_EMEREXIT_Position) 0 ==
