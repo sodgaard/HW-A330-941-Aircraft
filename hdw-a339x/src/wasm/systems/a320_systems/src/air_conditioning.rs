@@ -42,6 +42,9 @@ use uom::si::{
     volume_rate::liter_per_second,
 };
 
+mod crew_heater;
+use crew_heater::CrewHeaters;
+
 use crate::{c06, payload::A320Pax};
 use systems::pneumatic::EngineState;
 
@@ -264,6 +267,7 @@ impl SimulationElement for A320Cabin {
 
 pub struct A320AirConditioningSystem {
     fcv: [c06::Pack; 2],
+    crew_heaters: CrewHeaters,
     passengers: usize,
     door_open: bool,
     ram: c06::RamAir,
@@ -295,6 +299,7 @@ impl A320AirConditioningSystem {
     pub(crate) fn new(context: &mut InitContext, cabin_zones: &[ZoneType; 3]) -> Self {
         Self {
             fcv: [1, 2].map(|i| c06::Pack::new(context, i)),
+            crew_heaters: CrewHeaters::new(context),
             passengers: 0,
             door_open: false,
             ram: c06::RamAir::new(context),
@@ -458,7 +463,19 @@ impl A320AirConditioningSystem {
 
         self.air_conditioning_overhead
             .set_pack_pushbutton_fault(self.pack_fault_determination());
-        let ducts = self.duct_temperature();
+        // The side-window outlets are downstream of duct sensing and trim protection.
+        let ducts = self.trim_air_system.duct_temperature();
+        let cockpit = A320PressurizationConstants::COCKPIT_VOLUME_CUBIC_METER;
+        let share =
+            cockpit / (cockpit + 2. * A320PressurizationConstants::CABIN_ZONE_VOLUME_CUBIC_METER);
+        let pack_flow = self.acsc[0].individual_pack_flow() + self.acsc[1].individual_pack_flow();
+        let supplied = pack_flow + self.ram.intake.flow_rate();
+        self.crew_heaters.update(
+            pneumatic,
+            ducts[0].get::<degree_celsius>(),
+            share,
+            supplied.get::<uom::si::mass_rate::kilogram_per_second>() * share,
+        );
         for i in 0..2 {
             let t = if i == 0 {
                 ducts[0].get::<degree_celsius>()
@@ -587,7 +604,15 @@ impl PackFlowControllers for A320AirConditioningSystem {
 
 impl DuctTemperature for A320AirConditioningSystem {
     fn duct_temperature(&self) -> Vec<ThermodynamicTemperature> {
-        self.trim_air_system.duct_temperature()
+        // The cabin energy balance receives only the mass-weighted cockpit rise.
+        // Leave the common setpoint, other zones and upstream duct indications alone.
+        let mut zones = self.trim_air_system.duct_temperature();
+        if self.crew_heaters.rise_c > 0. {
+            zones[0] = ThermodynamicTemperature::new::<degree_celsius>(
+                zones[0].get::<degree_celsius>() + self.crew_heaters.rise_c,
+            );
+        }
+        zones
     }
 }
 
@@ -600,7 +625,7 @@ impl OutletAir for A320AirConditioningSystem {
                 + self.ram.intake.flow_rate(),
         );
         outlet_air.set_pressure(self.trim_air_system.trim_air_outlet_pressure());
-        outlet_air.set_temperature(self.duct_temperature().iter().average());
+        outlet_air.set_temperature(self.trim_air_system.duct_temperature().iter().average());
 
         outlet_air
         // TODO: This should use self.trim_air_system.outlet_air()
@@ -635,6 +660,7 @@ impl SimulationElement for A320AirConditioningSystem {
     }
     fn accept<V: SimulationElementVisitor>(&mut self, visitor: &mut V) {
         accept_iterable!(self.fcv, visitor);
+        self.crew_heaters.accept(visitor);
         self.ram.accept(visitor);
         accept_iterable!(self.acs_interface, visitor);
         accept_iterable!(self.acsc, visitor);
