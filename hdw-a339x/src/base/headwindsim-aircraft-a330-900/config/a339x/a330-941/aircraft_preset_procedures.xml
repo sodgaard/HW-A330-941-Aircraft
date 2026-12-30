@@ -49,15 +49,15 @@ The StepType also defines if the step is executed in normal mode, expedited mode
     <!-- ================================================================================================= -->
     <Procedure Name="POWERUP_CONFIG_ON">
         <!-- SOP: PRELIMINARY COCKPIT PREPARATION -->
-        <!-- Confirm maintained selections on a later update. A one-frame write can be lost during aircraft initialization. -->
+        <!-- Verify each battery selection on a later update, including the separate APU battery. -->
         <Step Name="BAT1 On" Type="COND" Delay="1000">
             <Condition>
-                (L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO) if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO, Bool) 0 }
+                (L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO, Bool) if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO, Bool) 0 }
             </Condition>
         </Step>
-        <Step Name="BAT2 On" Type="COND" Delay="1000">
+        <Step Name="BAT2 On" Type="COND" Delay="3000">
             <Condition>
-                (L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO) if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO, Bool) 0 }
+                (L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO, Bool) if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO, Bool) 0 }
             </Condition>
         </Step>
         <Step Name="APU BAT Auto" Type="COND" Delay="1000">
