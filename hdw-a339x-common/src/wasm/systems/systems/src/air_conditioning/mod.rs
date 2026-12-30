@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0
-// A339X overlay of FBW 161f0823. The dual-manifold changes are confined
-// to TrimAirSystem and the positive-flow limit in TrimAirValve.
+// A339X overlay of FBW 161f0823. Dual manifolds and three-zone trim.
 mod manifold;
 use self::acs_controller::{Pack, TrimAirValveController, TrimAirValveSignal};
 
@@ -631,6 +630,10 @@ impl<const ZONES: usize> MixerUnit<ZONES> {
         }
     }
 
+    pub fn zone_flow(&self, id: usize) -> MassRate {
+        self.individual_outlets[id].outlet_air().flow_rate()
+    }
+
     fn mixer_unit_individual_outlet(&self, zone_id: usize) -> MixerUnitOutlet<ZONES> {
         self.individual_outlets[zone_id]
     }
@@ -667,12 +670,7 @@ impl<const ZONES: usize> MixerUnitOutlet<ZONES> {
     fn update(&mut self, mixer_unit_outlet: Air) {
         self.outlet_air = mixer_unit_outlet;
         // The cockpit receives less recirculated air than the cabin
-        let flow_rate = if self.zone_id == 0 {
-            (mixer_unit_outlet.flow_rate() / ZONES as f64) / 1.8
-        } else {
-            (mixer_unit_outlet.flow_rate() - (mixer_unit_outlet.flow_rate() / ZONES as f64) / 1.8)
-                / (ZONES - 1) as f64
-        };
+        let flow_rate = mixer_unit_outlet.flow_rate() * manifold::share(ZONES, self.zone_id);
         self.outlet_air.set_flow_rate(flow_rate)
     }
 }
@@ -788,8 +786,10 @@ impl<const ZONES: usize, const ENGINES: usize> TrimAirSystem<ZONES, ENGINES> {
             duct_temperature_id,
 
             trim_air_pressure_regulating_valves,
-            trim_air_valves: cabin_zone_ids
-                .map(|id| TrimAirValve::new(context, trim_air_valve_container_volume, &id)),
+            trim_air_valves: std::array::from_fn(|i| {
+                let volume = trim_air_valve_container_volume * manifold::capacity_factor(ZONES, i);
+                TrimAirValve::new(context, volume, &cabin_zone_ids[i])
+            }),
             pack_taps: std::array::from_fn(|_| PneumaticPipe::new(
                 pack_mixer_container_volume / 2.,
                 Pressure::new::<psi>(14.7),
@@ -922,6 +922,10 @@ impl<const ZONES: usize, const ENGINES: usize> TrimAirSystem<ZONES, ENGINES> {
             .unwrap_or_else(|v: Vec<Ratio>| {
                 panic!("Expected a Vec of length {} but it was {}", ZONES, v.len())
             })
+    }
+
+    pub fn regulated_pressure(&self, id: usize) -> Pressure {
+        self.trim_air_pressure_regulating_valves[id].pressure()
     }
 
     pub fn trim_air_system_valve_outlet_air(&self, id: usize) -> Air {

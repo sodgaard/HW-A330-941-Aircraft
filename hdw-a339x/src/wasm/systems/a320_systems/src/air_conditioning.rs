@@ -290,6 +290,10 @@ pub struct A320AirConditioningSystem {
     mixer_temp_id: VariableIdentifier,
     cross_inhibit_id: VariableIdentifier,
     trim_flow_id: [VariableIdentifier; 3],
+    trim_source_id: [VariableIdentifier; 3],
+    zone_flow_id: [VariableIdentifier; 3],
+    demand_id: [VariableIdentifier; 3],
+    regulated_id: [VariableIdentifier; 2],
     restrictor_id: VariableIdentifier,
     trim_monitor: [hot_air::ValveMonitor; 2],
     trim_command: [VariableIdentifier; 2],
@@ -329,6 +333,14 @@ impl A320AirConditioningSystem {
                 .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
             mixer_temp_id: context.get_identifier("COND_MIXER_TEMP_C".to_owned()),
             cross_inhibit_id: context.get_identifier("A339_HOT_X_JAM".to_owned()),
+            trim_source_id: ["CKPT", "FWD", "AFT"]
+                .map(|name| context.get_identifier(format!("COND_{}_TRIM_SOURCE_C", name))),
+            zone_flow_id: ["CKPT", "FWD", "AFT"]
+                .map(|name| context.get_identifier(format!("COND_{}_MIX_FLOW_KG_S", name))),
+            demand_id: ["CKPT", "FWD", "AFT"]
+                .map(|name| context.get_identifier(format!("COND_{}_DUCT_DEMAND_C", name))),
+            regulated_id: [1, 2]
+                .map(|id| context.get_identifier(format!("COND_HOT_{}_PRESSURE_PSI", id))),
             trim_flow_id: ["CKPT", "FWD", "AFT"]
                 .map(|name| context.get_identifier(format!("COND_{}_TRIM_FLOW_KG_S", name))),
             restrictor_id: context.get_identifier("COND_CKPT_RESTRICTOR_KG_S".to_owned()),
@@ -403,7 +415,11 @@ impl A320AirConditioningSystem {
                 cabin_zones,
                 &[1, 2],
                 Volume::new::<cubic_meter>(4.),
-                Volume::new::<cubic_meter>(0.03),
+                // Simulator calibration, not hardware geometry. The inherited
+                // 0.03 m³ path saturated below cabin temperature at full
+                // opposing demands. Use a larger cockpit reference for the
+                // A339X and scale each other branch with its cold airflow.
+                Volume::new::<cubic_meter>(0.15),
             ),
 
             air_conditioning_overhead: A320AirConditioningSystemOverhead::new(context, cabin_zones),
@@ -725,8 +741,17 @@ impl SimulationElement for A320AirConditioningSystem {
         use uom::si::mass_rate::kilogram_per_second;
         writer.write(&self.mixer_temp_id, self.mixer_unit.outlet_air().temperature().get::<degree_celsius>());
         for (id, variable) in self.trim_flow_id.iter().enumerate() {
-            let flow = self.trim_air_system.trim_air_system_valve_outlet_air(id).flow_rate();
-            writer.write(variable, flow.get::<kilogram_per_second>());
+            let trim = self.trim_air_system.trim_air_system_valve_outlet_air(id);
+            let fresh = self.mixer_unit.zone_flow(id);
+            let demand = self.acsc[id.min(1)].duct_demand_temperature()[id];
+            writer.write(variable, trim.flow_rate().get::<kilogram_per_second>());
+            writer.write(&self.trim_source_id[id], trim.temperature().get::<degree_celsius>());
+            writer.write(&self.zone_flow_id[id], fresh.get::<kilogram_per_second>());
+            writer.write(&self.demand_id[id], demand.get::<degree_celsius>());
+        }
+        for (id, variable) in self.regulated_id.iter().enumerate() {
+            let pressure = self.trim_air_system.regulated_pressure(id);
+            writer.write(variable, pressure.get::<uom::si::pressure::psi>());
         }
         writer.write(
             &self.restrictor_id,
