@@ -679,7 +679,7 @@ The StepType also defines if the step is executed in normal mode, expedited mode
             <Condition>
                 (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) || !
                 (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) (L:A32NX_ELEC_APU_GEN_1_POTENTIAL) 110 &gt; &amp;&amp;
-                (L:A32NX_OVHD_ELEC_APU_GEN_PB_IS_ON) &amp;&amp; (L:A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO) &amp;&amp; ||
+                (A:APU GENERATOR SWITCH, Bool) &amp;&amp; (L:A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO) &amp;&amp; ||
             </Condition>
         </Step>
         <Step Name="ENG 1 Off" Type="STEP" Delay="2000">
