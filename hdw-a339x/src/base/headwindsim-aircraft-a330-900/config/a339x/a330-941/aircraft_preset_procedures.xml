@@ -270,13 +270,15 @@ The StepType also defines if the step is executed in normal mode, expedited mode
             <Condition>(L:A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB) 0 ==</Condition>
             <Action>0 (&gt;L:A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB)</Action>
         </Step>
-        <Step Name="APU Bleed Off" Type="STEP" Delay="1500">
-            <Condition>(L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON)</Action>
+        <Step Name="APU Bleed Off" Type="COND" Delay="1500">
+            <Condition>
+                (L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON, Bool) 0 }
+            </Condition>
         </Step>
-        <Step Name="APU Master Off" Type="STEP" Delay="2000">
-            <Condition>(L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON)</Action>
+        <Step Name="APU Master Off" Type="COND" Delay="2000">
+            <Condition>
+                (L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON, Bool) 0 }
+            </Condition>
         </Step>
         <Step Name="EXT PWR B Off" Type="COND" Delay="1000">
             <Condition>
