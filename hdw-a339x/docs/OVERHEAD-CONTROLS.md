@@ -1,6 +1,6 @@
 # A330-941 overhead control review
 
-**Systems 121 · 29 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+**Systems 126 · 30 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
 
 The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
 
@@ -43,10 +43,10 @@ The review covers all 52 original positions. I compared the cockpit model, XML b
 
 | Position | Control or equipment | Finding and disposition |
 | --- | --- | --- |
-| C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. [Systems 120](SYSTEMS-PROGRESS.md#systems-120-cockpit-inputs). All three native selections and the indexed circuits responded. Corrected lever travel checked in MSFS. Systems 123 adopts the new NAV & LOGO event. Recheck mouse direction, exterior lights and the airborne logo interlock. |
+| C01 | Exterior lights | Keep clear. Single LAND and separate RWY TURN OFF retained. [Systems 120](SYSTEMS-PROGRESS.md#systems-120-cockpit-inputs). All three native selections and the indexed circuits responded. Corrected lever travel checked in MSFS. Systems 123 verified OFF and both NAV groups plus LOGO on the ground through native events. Recheck mouse direction, exterior appearance and the airborne logo interlock. |
 | C02 | APU MASTER and START | Keep clear. Battery, intake flap, fuel and start/stop sequencing are connected. |
-| C03 | Lighting, dimmers, lamp test and signs | Keep clear. [Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs). C03 AUTO matched all 10,505 gear-up replay samples. Check signs in MSFS including chime and lamps. |
-| C04 | Wing and engine anti-ice, probe/window heat | Keep clear. [Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs). The four wing branches and inlet indications passed offline checks. Check the ground cycle, engine inlets and airborne heating. |
+| C03 | Lighting, dimmers, lamp test and signs | Keep clear. [Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs). C03 AUTO followed gear and high-lift feedback in flight. Both belt transitions chimed on the ground. Check direct selector operation and cabin lamps. |
+| C04 | Wing and engine anti-ice, probe/window heat | Keep clear. [Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs). MSFS confirmed four wing valves, both inlets and automatic heating at liftoff. Check actual icing, cold water lines and direct WING operation. |
 | C05 | Cabin pressurisation, manual controls, landing elevation and ditching | Keep clear. Controller and valve behaviour are implemented. Verify direct operation across modes. |
 | C06 | AIR, packs, hot air, temperature, bleed, crossbleed and heaters | Independent [CAPT and F/O outlet heaters](SYSTEMS-PROGRESS.md#systems-118-crew-heaters) now draw power and add heat with pack flow. The bus assignment is provisional. All nine settings passed via SimConnect. [Systems 120](SYSTEMS-PROGRESS.md#systems-120-cockpit-inputs). Independent native inputs and corrected lever travel checked in MSFS. Both runs passed all nine powered combinations. Verify physical mouse input and the provisional supply assignments. [Systems 126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) Check sustained demand, cancellation and pack recovery. |
 | C07 | 235VU electrical | Keep clear. Sources, batteries and ties affect the buses. [Systems 119](SYSTEMS-PROGRESS.md#systems-119-integration) recognises both external contactors. Repeat source transfers with the current loads. [Systems 126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) Compare load steps and verify provisional feeds. |

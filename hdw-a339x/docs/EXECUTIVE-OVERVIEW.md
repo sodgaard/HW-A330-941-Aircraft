@@ -1,8 +1,8 @@
 # Headwind A330-941 systems overhaul
 
-**Executive overview · 29 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
+**Executive overview · 30 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
+**Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. The immediate release blocker is the [dark cockpit on the Systems 123 runway start](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control). I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
 
 I am adapting the inherited FlyByWire A320neo overhead, system logic and crew indications to the Headwind A330-941. The principal reference is the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), supplemented by A330neo cockpit photographs and video. Equipment fit and calibration vary by aircraft.
 
@@ -51,11 +51,11 @@ Before submission I will isolate existing changes that influence surface command
 
 ## Remaining normal operations work
 
-[Systems 123B–126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) cover WHEEL, electrical loads, cabin calls, ACP3 and bleed temperature regulation. Systems 126 passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. No new MSFS results claimed.
+[Systems 123B–126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) cover WHEEL, electrical loads, cabin calls, ACP3 and bleed temperature regulation. Systems 126 passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. Live checks of these cumulative changes remain pending.
 
-[Systems 123](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) adds normal ECAM page control on main 08ace12f. The control panel awaits live verification.
+[Systems 123](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) adds normal ECAM page control on main 08ace12f. The cockpit displays stayed dark with FWC phase 0, blocking ECAM verification. The NAV & LOGO event passed both ground cycles.
 
-[Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs) adds four wing valves, two engine anti-ice circuits, heater loads and ECAM feedback. The four wing branches and inlet indications passed offline checks. C03 AUTO matched all 10,505 gear-up replay samples. Check the ground cycle, engine inlets and airborne heating. Check signs in MSFS including chime and lamps.
+[Systems 122](SYSTEMS-PROGRESS.md#systems-122-ice-protection-and-cabin-signs) adds four wing valves, two engine anti-ice circuits, heater loads and ECAM feedback. MSFS confirmed four wing valves, both inlets and automatic heating at liftoff. C03 AUTO followed gear and high-lift feedback in flight. Both belt transitions chimed on the ground. Check actual icing, cold water lines and direct WING operation. Check direct selector operation and cabin lamps.
 
 Before a Systems PR, I also need to reconcile the editable V1 Blender source with the revised overhead and verify a fresh export against the controls, backlighting and Korry lights.
 
