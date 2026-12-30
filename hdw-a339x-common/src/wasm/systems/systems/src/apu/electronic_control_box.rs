@@ -360,6 +360,10 @@ impl<C: ApuConstants> ElectronicControlBox<C> {
     pub fn update_fuel_pressure_switch_state(&mut self, fuel_pressure_switch: &FuelPressureSwitch) {
         if self.fault.is_none()
             && 0. < self.n.get::<percent>()
+            // On the A339, fuel cut-off precedes rotor standstill. Continue
+            // monitoring during powered cooldown and retain any prior fault.
+            && !(self.powered_by == crate::shared::A339_ECB_BUS
+                && self.turbine_state == TurbineState::Stopping)
             && !fuel_pressure_switch.has_pressure()
         {
             self.fault = Some(ApuFault::FuelLowPressure);

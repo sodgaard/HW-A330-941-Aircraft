@@ -47,10 +47,11 @@ function Feed({ n, x }: { n: number; x: number }) {
   const selected = !!useCond(pb + 'IS_ON');
   const fault = !!useCond(pb + 'HAS_FAULT');
   const flow = !!useCond('COND_PACK_FLOW_VALVE_' + n + '_IS_OPEN');
+  const abnormal = !flow || !selected || fault;
   return <g>
-    <text x={x} y={277} style={ink(white, 17)}>HOT AIR {n}</text>
+    <text x={x} y={277} style={ink(abnormal ? amber : green, 17)}>HOT AIR {n}</text>
     <path d={'M' + (n === 1 ? 12 : 588) + ' 239 H' + x} style={line(flow ? green : amber)} />
-    <Valve x={x} y={239} angle={open ? 0 : 90} bad={!flow || !selected || fault} />
+    <Valve x={x} y={239} angle={open ? 0 : 90} bad={abnormal} />
   </g>;
 }
 

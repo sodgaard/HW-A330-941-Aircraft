@@ -3205,7 +3205,8 @@ export class PseudoFWC {
     );
 
     this.hotAirDisagrees.set(
-      this.acsc1DiscreteWord1.bitValueOr(27, false) && this.acsc2DiscreteWord1.bitValueOr(27, false),
+      // Independent A339 hot-air feeds. Either side can report a fault.
+      this.acsc1DiscreteWord1.bitValueOr(27, false) || this.acsc2DiscreteWord1.bitValueOr(27, false),
     );
     this.hotAirOpen.set(
       !this.acsc1DiscreteWord1.bitValueOr(20, false) || !this.acsc2DiscreteWord1.bitValueOr(20, false),
