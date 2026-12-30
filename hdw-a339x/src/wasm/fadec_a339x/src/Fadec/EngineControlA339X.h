@@ -8,6 +8,7 @@
 
 #include "FadecSimData_A339X.hpp"
 #include "FuelConfiguration_A339X.h"
+#include "StartIgnition_A339X.hpp"
 
 #define FILENAME_FADEC_CONF_DIRECTORY "\\work\\AircraftStates\\"
 #define FILENAME_FADEC_CONF_FILE_EXTENSION ".ini"
@@ -49,6 +50,7 @@ class EngineControl_A339X {
   static constexpr double FUEL_SAVE_INTERVAL = 5.0;  // seconds
 
   // some pump timings - unclear why these are needed
+  double refuelHandoverSeconds = 0.;
   double pumpStateLeftTimeStamp = 0.0;
   double pumpStateRightTimeStamp = 0.0;
 
@@ -59,6 +61,7 @@ class EngineControl_A339X {
   // values that need previous state
   double latchedFlexTemperature    = 0.0;
   double prevThrustLimitType     = 0.0;
+  StartIgnition_A339X startIgnition[2];
   double prevEngineMasterPos[2]  = {0, 0};
   bool   prevEngineStarterState[2] = {false, false};
 
@@ -70,7 +73,8 @@ class EngineControl_A339X {
   // additional constants
   static constexpr int    MAX_OIL             = 200;
   static constexpr int    MIN_OIL             = 140;
-  static constexpr double FUEL_RATE_THRESHOLD = 661;  // lbs/sec for determining fuel ui tampering
+  static constexpr double FUEL_RATE_THRESHOLD = 661;  // US gal/s for detecting UI fuel changes
+  static constexpr double REFUEL_INTERVAL_SECONDS = 0.150;  // MCDU Refuel update interval
 
   /**
    * @enum EngineState

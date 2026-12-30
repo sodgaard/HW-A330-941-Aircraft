@@ -29,7 +29,7 @@ use systems::{
             BrakeAccumulatorCharacteristics, BrakeCircuit, BrakeCircuitController,
         },
         bypass_pin::BypassPin,
-        cargo_doors::{CargoDoor, HydraulicDoorController},
+        cargo_doors::{CargoDoor, DoorControlState, HydraulicDoorController},
         electrical_generator::{GeneratorControlUnit, HydraulicGeneratorMotor},
         flap_slat::{
             FlapSlatAssembly, SecondarySurface, SecondarySurfaceSide, SecondarySurfaceType,
@@ -78,6 +78,7 @@ use systems::{
     },
 };
 
+mod hsmu;
 mod sfcc;
 use sfcc::SlatFlapComplex;
 
@@ -211,7 +212,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Green,
-            1,
+            3,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(10.),
             reservoir,
@@ -219,7 +220,7 @@ impl A320HydraulicCircuitFactory {
             Pressure::new::<psi>(Self::MIN_PRESS_PRESSURISED_HI_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_LO_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_HI_HYST),
-            true,
+            false,
             false,
             false,
             Pressure::new::<psi>(Self::HYDRAULIC_TARGET_PRESSURE_PSI),
@@ -237,7 +238,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Blue,
-            1,
+            2,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(8.),
             reservoir,
@@ -269,7 +270,7 @@ impl A320HydraulicCircuitFactory {
         HydraulicCircuit::new(
             context,
             HydraulicColor::Yellow,
-            1,
+            2,
             Ratio::new::<percent>(100.),
             Volume::new::<gallon>(10.),
             reservoir,
@@ -278,7 +279,7 @@ impl A320HydraulicCircuitFactory {
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_LO_HYST),
             Pressure::new::<psi>(Self::MIN_PRESS_EDP_SECTION_HI_HYST),
             false,
-            true,
+            false,
             false,
             Pressure::new::<psi>(Self::HYDRAULIC_TARGET_PRESSURE_PSI),
             PriorityValve::new(
@@ -594,17 +595,18 @@ impl A320SpoilerFactory {
         let spoiler_3 = Self::new_a320_spoiler_element(context, id, 3);
         let spoiler_4 = Self::new_a320_spoiler_element(context, id, 4);
         let spoiler_5 = Self::new_a320_spoiler_element(context, id, 5);
+        let spoiler_6 = Self::new_a320_spoiler_element(context, id, 6);
 
         match id {
             ActuatorSide::Left => SpoilerGroup::new(
                 context,
                 "LEFT",
-                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5],
+                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5, spoiler_6],
             ),
             ActuatorSide::Right => SpoilerGroup::new(
                 context,
                 "RIGHT",
-                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5],
+                [spoiler_1, spoiler_2, spoiler_3, spoiler_4, spoiler_5, spoiler_6],
             ),
         }
     }
@@ -1537,6 +1539,11 @@ pub(super) struct A320Hydraulic {
     yellow_circuit: HydraulicCircuit,
     yellow_circuit_controller: A320HydraulicCircuitController,
 
+    leak_closed_ids: [VariableIdentifier; 3],
+    hsmu: hsmu::Hsmu,
+    green_2: EngineDrivenPump,
+    blue_1: EngineDrivenPump,
+    green_electric_pump: ElectricPump,
     engine_driven_pump_1: EngineDrivenPump,
     engine_driven_pump_1_controller: A320EngineDrivenPumpController,
 
@@ -1567,10 +1574,13 @@ pub(super) struct A320Hydraulic {
     slat_system: FlapSlatAssembly,
     slats_flaps_complex: SlatFlapComplex,
 
+    emergency_drive: EmergencyDrive,
+    emer_test_id: VariableIdentifier,
     gcu: GeneratorControlUnit,
     emergency_gen: HydraulicGeneratorMotor,
 
     forward_cargo_door: CargoDoor,
+    cargo_uplock_ids: [VariableIdentifier; 2],
     forward_cargo_door_controller: HydraulicDoorController,
     aft_cargo_door: CargoDoor,
     aft_cargo_door_controller: HydraulicDoorController,
@@ -1613,22 +1623,27 @@ impl A320Hydraulic {
     const HIGH_PITCH_PTU_SOUND_DELTA_PRESS_THRESHOLD_PSI: f64 = 2400.;
     const HIGH_PITCH_PTU_SOUND_DURATION: Duration = Duration::from_millis(3000);
 
+    // CEB DSC-27-30-20 p. 1. Keep the existing synchro scale used by the SFCC
+    // and E/WD. Only the detent surface angles are specified. Intermediate
+    // points interpolate the existing linkage between these angles.
     const FLAP_FPPU_TO_SURFACE_ANGLE_BREAKPTS: [f64; 12] = [
         0., 35.66, 69.32, 89.7, 105.29, 120.22, 145.51, 168.35, 189.87, 210.69, 231.25, 251.97,
     ];
     const FLAP_FPPU_TO_SURFACE_ANGLE_DEGREES: [f64; 12] =
-        [0., 0., 2.5, 5., 7.5, 10., 15., 20., 25., 30., 35., 40.];
+        [0., 0., 2., 4., 6., 8., 14., 22., 24.5, 27., 29.5, 32.];
 
     const SLAT_FPPU_TO_SURFACE_ANGLE_BREAKPTS: [f64; 12] = [
         0., 66.83, 167.08, 222.27, 272.27, 334.16, 334.16, 334.16, 334.16, 334.16, 334.16, 334.16,
     ];
     const SLAT_FPPU_TO_SURFACE_ANGLE_DEGREES: [f64; 12] =
-        [0., 5.4, 13.5, 18., 22., 27., 27., 27., 27., 27., 27., 27.];
+        [0., 4.8, 12., 16., 20., 23., 23., 23., 23., 23., 23., 23.];
 
     const FORWARD_CARGO_DOOR_ID: &'static str = "FWD";
     const AFT_CARGO_DOOR_ID: &'static str = "AFT";
 
     const ELECTRIC_PUMP_MAX_CURRENT_AMPERE: f64 = 45.;
+    const GREEN_ELEC_PUMP_SUPPLY_POWER_BUS: ElectricalBusType =
+        ElectricalBusType::AlternatingCurrent(2);
     const BLUE_ELEC_PUMP_CONTROL_POWER_BUS: ElectricalBusType =
         ElectricalBusType::DirectCurrentEssential;
     const BLUE_ELEC_PUMP_SUPPLY_POWER_BUS: ElectricalBusType =
@@ -1685,7 +1700,7 @@ impl A320Hydraulic {
             nose_steering: SteeringActuator::new(
                 context,
                 "NOSE_WHEEL",
-                Angle::new::<degree>(75.),
+                Angle::new::<degree>(72.),
                 AngularVelocity::new::<radian_per_second>(0.35),
                 Length::new::<meter>(0.075),
                 Ratio::new::<ratio>(0.18),
@@ -1699,7 +1714,7 @@ impl A320Hydraulic {
 
             blue_circuit: A320HydraulicCircuitFactory::new_blue_circuit(context),
             blue_circuit_controller: A320HydraulicCircuitController::new(
-                None,
+                Some(1),
                 HydraulicColor::Blue,
             ),
             green_circuit: A320HydraulicCircuitFactory::new_green_circuit(context),
@@ -1716,6 +1731,20 @@ impl A320Hydraulic {
                 HydraulicColor::Yellow,
             ),
 
+            leak_closed_ids: ["G", "B", "Y"].map(|system| {
+                context.get_identifier(format!("A339_HYD_LEAK_{system}_CLOSED"))
+            }),
+            hsmu: hsmu::Hsmu::new(context),
+            // Separate pump IDs for the extra physics models. Shared enum has no Blue EDP.
+            green_2: EngineDrivenPump::new(context, AirbusEngineDrivenPumpId::Edp2a, PumpCharacteristics::a320_edp()),
+            blue_1: EngineDrivenPump::new(context, AirbusEngineDrivenPumpId::Edp1b, PumpCharacteristics::a320_edp()),
+            green_electric_pump: ElectricPump::new(
+                context,
+                AirbusElectricPumpId::Green,
+                Self::GREEN_ELEC_PUMP_SUPPLY_POWER_BUS,
+                ElectricCurrent::new::<ampere>(Self::ELECTRIC_PUMP_MAX_CURRENT_AMPERE),
+                PumpCharacteristics::a320_electric_pump(),
+            ),
             engine_driven_pump_1: EngineDrivenPump::new(
                 context,
                 AirbusEngineDrivenPumpId::Green,
@@ -1798,7 +1827,7 @@ impl A320Hydraulic {
             braking_circuit_altn: BrakeCircuit::new(
                 context,
                 "ALTN",
-                HydraulicColor::Yellow,
+                HydraulicColor::Blue,
                 Some(Accumulator::new_brake_accumulator(brake_accumulator_charac)),
                 Volume::new::<gallon>(0.13),
             ),
@@ -1835,6 +1864,8 @@ impl A320Hydraulic {
             ),
             slats_flaps_complex: SlatFlapComplex::new(context),
 
+            emergency_drive: EmergencyDrive::default(),
+            emer_test_id: context.get_identifier("EMERELECPWR_GEN_TEST".to_owned()),
             gcu: GeneratorControlUnit::default(),
 
             emergency_gen: HydraulicGeneratorMotor::new(context, Volume::new::<cubic_inch>(0.19)),
@@ -1843,6 +1874,10 @@ impl A320Hydraulic {
                 context,
                 Self::FORWARD_CARGO_DOOR_ID,
             ),
+            cargo_uplock_ids: [
+                context.get_identifier("FWD_DOOR_CARGO_UPLOCKED".to_owned()),
+                context.get_identifier("AFT_DOOR_CARGO_UPLOCKED".to_owned()),
+            ],
             forward_cargo_door_controller: HydraulicDoorController::new(
                 context,
                 Self::FORWARD_CARGO_DOOR_ID,
@@ -1939,6 +1974,14 @@ impl A320Hydraulic {
         reservoir_pneumatics: &impl ReservoirAirPressure,
         adirs: &(impl AdirsDiscreteOutputs + AdirsMeasurementOutputs),
     ) {
+        let slats_out = self.slat_system.left_position().max(self.slat_system.right_position()) > 0.001;
+        let running = engine1.is_above_minimum_idle() || engine2.is_above_minimum_idle();
+        let edp = (0..2).any(|i| self.green_circuit.pump_section_switch_pressurised(i));
+        self.emergency_drive.step(
+            context.is_in_flight(), running, edp, self.hsmu.deploy(),
+            self.green_circuit.system_section().is_pressure_switch_pressurised(),
+            slats_out, emergency_elec.is_in_emergency_elec(), rat_and_emer_gen_man_on.is_pressed(),
+        );
         self.core_hydraulic_updater.update(context);
 
         self.update_with_sim_rate(
@@ -2072,7 +2115,7 @@ impl A320Hydraulic {
     fn update_physics(
         &mut self,
         context: &UpdateContext,
-        rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
+        _rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
         emergency_elec: &(impl EmergencyElectricalState + EmergencyGeneratorPower),
         lgcius: &LandingGearControlInterfaceUnitSet,
         adirs: &impl AdirsDiscreteOutputs,
@@ -2090,20 +2133,20 @@ impl A320Hydraulic {
         );
 
         self.ram_air_turbine
-            .update_physics(context, self.blue_circuit.system_section());
+            .update_physics(context, self.green_circuit.system_section());
 
         self.gcu.update(
             context,
             &self.emergency_gen,
-            self.blue_circuit.system_section(),
-            emergency_elec,
-            rat_and_emer_gen_man_on,
+            self.green_circuit.system_section(),
+            &self.emergency_drive,
+            &self.emergency_drive,
             lgcius.lgciu1(),
         );
 
         self.emergency_gen.update(
             context,
-            self.blue_circuit.system_section(),
+            self.green_circuit.system_section(),
             &self.gcu,
             emergency_elec,
         );
@@ -2196,7 +2239,7 @@ impl A320Hydraulic {
         autobrake_panel: &AutobrakePanel,
         brake_fan_panel: &BrakeFanPanel,
         rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
-        emergency_elec_state: &impl EmergencyElectricalState,
+        _emergency_elec_state: &impl EmergencyElectricalState,
         lgciu1: &impl LgciuInterface,
         lgciu2: &impl LgciuInterface,
         engine1: &impl Engine,
@@ -2207,7 +2250,7 @@ impl A320Hydraulic {
 
         self.nose_steering.update(
             context,
-            self.yellow_circuit.system_section(),
+            self.green_circuit.system_section(),
             &self.brake_steer_computer,
             &self.pushback_tug,
             &self.bypass_pin,
@@ -2217,6 +2260,7 @@ impl A320Hydraulic {
         self.brake_steer_computer.update(
             context,
             self.green_circuit.system_section(),
+            self.blue_circuit.system_section().is_pressure_switch_pressurised(),
             &self.braking_circuit_altn,
             lgciu1,
             lgciu2,
@@ -2236,7 +2280,7 @@ impl A320Hydraulic {
             context,
             overhead_panel,
             rat_and_emer_gen_man_on,
-            emergency_elec_state,
+            self.hsmu.deploy(),
         );
 
         self.pushback_tug.update(context);
@@ -2291,7 +2335,9 @@ impl A320Hydraulic {
             self.slats_flaps_complex.flap_pcu(0),
             self.slats_flaps_complex.flap_pcu(1),
             self.green_circuit.system_section(),
-            self.yellow_circuit.system_section(),
+            &hsmu::FlapSupply(if self.hsmu.cargo { Pressure::new::<psi>(0.) } else {
+                self.yellow_circuit.system_section().pressure_downstream_priority_valve()
+            }),
         );
 
         self.slat_system.update(
@@ -2340,6 +2386,9 @@ impl A320Hydraulic {
 
     fn update_green_actuators_volume(&mut self) {
         self.green_circuit
+            .update_system_actuator_volumes(&mut self.nose_steering);
+
+        self.green_circuit
             .update_system_actuator_volumes(&mut self.braking_circuit_norm);
 
         self.green_circuit.update_system_actuator_volumes(
@@ -2385,9 +2434,6 @@ impl A320Hydraulic {
 
     fn update_yellow_actuators_volume(&mut self) {
         self.yellow_circuit
-            .update_system_actuator_volumes(&mut self.braking_circuit_altn);
-
-        self.yellow_circuit
             .update_system_actuator_volumes(self.flap_system.right_motor());
 
         self.yellow_circuit
@@ -2395,9 +2441,6 @@ impl A320Hydraulic {
 
         self.yellow_circuit
             .update_system_actuator_volumes(self.aft_cargo_door.actuator());
-
-        self.yellow_circuit
-            .update_system_actuator_volumes(&mut self.nose_steering);
 
         self.yellow_circuit.update_system_actuator_volumes(
             self.right_elevator
@@ -2408,12 +2451,12 @@ impl A320Hydraulic {
             .update_system_actuator_volumes(self.rudder.actuator(RudderActuatorPosition::Yellow));
 
         self.yellow_circuit
-            .update_system_actuator_volumes(self.left_spoilers.actuator(1));
+            .update_system_actuator_volumes(self.left_spoilers.actuator(5));
         self.yellow_circuit
             .update_system_actuator_volumes(self.left_spoilers.actuator(3));
 
         self.yellow_circuit
-            .update_system_actuator_volumes(self.right_spoilers.actuator(1));
+            .update_system_actuator_volumes(self.right_spoilers.actuator(5));
         self.yellow_circuit
             .update_system_actuator_volumes(self.right_spoilers.actuator(3));
 
@@ -2429,8 +2472,11 @@ impl A320Hydraulic {
 
     fn update_blue_actuators_volume(&mut self) {
         self.blue_circuit
-            .update_system_actuator_volumes(self.slat_system.left_motor());
+            .update_system_actuator_volumes(&mut self.braking_circuit_altn);
+
         self.blue_circuit
+            .update_system_actuator_volumes(self.slat_system.left_motor());
+        self.green_circuit
             .update_system_actuator_volumes(&mut self.emergency_gen);
 
         self.blue_circuit.update_system_actuator_volumes(
@@ -2453,8 +2499,12 @@ impl A320Hydraulic {
             .update_system_actuator_volumes(self.rudder.actuator(RudderActuatorPosition::Blue));
 
         self.blue_circuit
+            .update_system_actuator_volumes(self.left_spoilers.actuator(1));
+        self.blue_circuit
             .update_system_actuator_volumes(self.left_spoilers.actuator(2));
 
+        self.blue_circuit
+            .update_system_actuator_volumes(self.right_spoilers.actuator(1));
         self.blue_circuit
             .update_system_actuator_volumes(self.right_spoilers.actuator(2));
 
@@ -2504,15 +2554,6 @@ impl A320Hydraulic {
             self.green_circuit.reservoir(),
         );
 
-        self.engine_driven_pump_1.update(
-            context,
-            self.green_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.green_circuit.reservoir(),
-            engine1.hydraulic_pump_output_speed(),
-            &self.engine_driven_pump_1_controller,
-        );
-
         self.engine_driven_pump_2_controller.update(
             overhead_panel,
             engine_fire_push_buttons,
@@ -2520,15 +2561,6 @@ impl A320Hydraulic {
             &self.yellow_circuit,
             lgciu2,
             self.yellow_circuit.reservoir(),
-        );
-
-        self.engine_driven_pump_2.update(
-            context,
-            self.yellow_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.yellow_circuit.reservoir(),
-            engine2.hydraulic_pump_output_speed(),
-            &self.engine_driven_pump_2_controller,
         );
 
         self.blue_electric_pump_controller.update(
@@ -2541,14 +2573,6 @@ impl A320Hydraulic {
             self.blue_circuit.reservoir(),
             &self.blue_electric_pump,
         );
-        self.blue_electric_pump.update(
-            context,
-            self.blue_circuit
-                .pump_section(A320HydraulicCircuitFactory::YELLOW_GREEN_BLUE_PUMPS_INDEXES),
-            self.blue_circuit.reservoir(),
-            &self.blue_electric_pump_controller,
-        );
-
         self.yellow_electric_pump_controller.update(
             context,
             overhead_panel,
@@ -2558,66 +2582,64 @@ impl A320Hydraulic {
             self.yellow_circuit.reservoir(),
             &self.yellow_electric_pump,
         );
-        self.yellow_electric_pump.update(
-            context,
-            self.yellow_circuit.system_section(),
-            self.yellow_circuit.reservoir(),
-            &self.yellow_electric_pump_controller,
-        );
 
-        self.ram_air_turbine.update(
+        let fire = [engine_fire_push_buttons.is_released(1), engine_fire_push_buttons.is_released(2)];
+        let cargo = self.forward_cargo_door_controller.should_pressurise_hydraulics()
+            || self.aft_cargo_door_controller.should_pressurise_hydraulics();
+        self.hsmu.update(
             context,
-            self.blue_circuit.system_section(),
-            self.blue_circuit.reservoir(),
-            &self.ram_air_turbine_controller,
+            [engine1.is_above_minimum_idle(), engine2.is_above_minimum_idle()],
+            !lgciu1.gear_handle_is_down(),
+            fire, cargo,
+            [&self.green_circuit, &self.blue_circuit, &self.yellow_circuit],
+            [&self.green_electric_pump, &self.blue_electric_pump, &self.yellow_electric_pump],
         );
+        let p = &self.hsmu.pumps;
+        self.engine_driven_pump_1.update(context, self.green_circuit.pump_section(0),
+            self.green_circuit.reservoir(), engine1.hydraulic_pump_output_speed(), &p[0]);
+        self.green_2.update(context, self.green_circuit.pump_section(1),
+            self.green_circuit.reservoir(), engine2.hydraulic_pump_output_speed(), &p[1]);
+        self.blue_1.update(context, self.blue_circuit.pump_section(0),
+            self.blue_circuit.reservoir(), engine1.hydraulic_pump_output_speed(), &p[2]);
+        self.engine_driven_pump_2.update(context, self.yellow_circuit.pump_section(0),
+            self.yellow_circuit.reservoir(), engine2.hydraulic_pump_output_speed(), &p[3]);
+        self.green_electric_pump.update(context, self.green_circuit.pump_section(2),
+            self.green_circuit.reservoir(), &p[4]);
+        self.blue_electric_pump.update(context, self.blue_circuit.pump_section(1),
+            self.blue_circuit.reservoir(), &p[5]);
+        self.yellow_electric_pump.update(context, self.yellow_circuit.pump_section(1),
+            self.yellow_circuit.reservoir(), &p[6]);
+        self.ram_air_turbine.update(context, self.green_circuit.system_section(),
+            self.green_circuit.reservoir(), &self.ram_air_turbine_controller);
 
-        self.green_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
-        );
+        for controller in [&mut self.green_circuit_controller, &mut self.blue_circuit_controller,
+                           &mut self.yellow_circuit_controller] {
+            controller.update(context, engine_fire_push_buttons, overhead_panel,
+                &self.yellow_electric_pump_controller);
+        }
+        // Include A339 cargo demand even when the legacy pump controller is idle.
+        if self.hsmu.cargo && !self.yellow_circuit_controller.plane_state_disables_leak_valve_closing(context) {
+            self.yellow_circuit_controller.should_open_leak_measurement_valve = false;
+        }
+        self.green_circuit_controller.should_open_fire_shutoff_valve = !fire[0] && !self.hsmu.isolate();
+        self.green_circuit_controller.green_2_open = !fire[1] && !self.hsmu.isolate();
         self.green_circuit.update(
             context,
-            &mut [&mut self.engine_driven_pump_1],
-            None::<&mut ElectricPump>,
-            None::<&mut ElectricPump>,
-            Some(&self.power_transfer_unit),
-            &self.green_circuit_controller,
-            reservoir_pneumatics.green_reservoir_pressure(),
-        );
-
-        self.yellow_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
-        );
-        self.yellow_circuit.update(
-            context,
-            &mut [&mut self.engine_driven_pump_2],
-            Some(&mut self.yellow_electric_pump),
-            None::<&mut ElectricPump>,
-            Some(&self.power_transfer_unit),
-            &self.yellow_circuit_controller,
-            reservoir_pneumatics.yellow_reservoir_pressure(),
-        );
-
-        self.blue_circuit_controller.update(
-            context,
-            engine_fire_push_buttons,
-            overhead_panel,
-            &self.yellow_electric_pump_controller,
+            &mut [&mut self.engine_driven_pump_1, &mut self.green_2, &mut self.green_electric_pump],
+            Some(&mut self.ram_air_turbine), None::<&mut ElectricPump>, None,
+            &self.green_circuit_controller, reservoir_pneumatics.green_reservoir_pressure(),
         );
         self.blue_circuit.update(
             context,
-            &mut [&mut self.blue_electric_pump],
-            Some(&mut self.ram_air_turbine),
-            None::<&mut ElectricPump>,
-            None,
-            &self.blue_circuit_controller,
-            reservoir_pneumatics.blue_reservoir_pressure(),
+            &mut [&mut self.blue_1, &mut self.blue_electric_pump],
+            None::<&mut ElectricPump>, None::<&mut ElectricPump>, None,
+            &self.blue_circuit_controller, reservoir_pneumatics.blue_reservoir_pressure(),
+        );
+        self.yellow_circuit.update(
+            context,
+            &mut [&mut self.engine_driven_pump_2, &mut self.yellow_electric_pump],
+            None::<&mut ElectricPump>, None::<&mut ElectricPump>, None,
+            &self.yellow_circuit_controller, reservoir_pneumatics.yellow_reservoir_pressure(),
         );
 
         self.braking_circuit_norm.update(
@@ -2627,7 +2649,7 @@ impl A320Hydraulic {
         );
         self.braking_circuit_altn.update(
             context,
-            self.yellow_circuit.system_section(),
+            self.blue_circuit.system_section(),
             self.brake_steer_computer.alternate_controller(),
         );
 
@@ -2711,8 +2733,56 @@ impl A320Hydraulic {
         self.brake_steer_computer.brakes_hot()
     }
 }
+// CEB DSC-24-10-30-30. TEST is momentary. Keep the hydraulic GCU's legacy
+// manual latch clear so that it cannot override the RAT slat interlock.
+#[derive(Default)]
+struct EmergencyDrive {
+    test: bool,
+    latched: bool,
+    rat_only: bool,
+    inhibited: bool,
+    enabled: bool,
+}
+
+impl EmergencyDrive {
+    fn step(&mut self, flying: bool, running: bool, edp: bool, rat: bool,
+            pressure: bool, slats: bool, lost: bool, manual: bool) {
+        self.rat_only = !edp && flying && (rat || !running);
+        if !flying && !running {
+            self.latched = false;
+            self.inhibited = false;
+        } else if self.rat_only && slats {
+            self.latched = false;
+            self.inhibited = true;
+        } else if manual || (flying && lost && (!self.inhibited || edp)) {
+            self.inhibited = false;
+            self.latched = true;
+        }
+        self.enabled = pressure && (self.latched || (self.test && !slats));
+    }
+}
+
+impl EmergencyElectricalState for EmergencyDrive {
+    fn is_in_emergency_elec(&self) -> bool { self.enabled }
+}
+impl EmergencyElectricalRatPushButton for EmergencyDrive {
+    fn is_pressed(&self) -> bool { false }
+}
+impl A320Hydraulic {
+    pub(crate) fn emergency_drive(&self) -> (bool, bool) {
+        (self.emergency_drive.enabled, self.emergency_drive.rat_only)
+    }
+}
 impl SimulationElement for A320Hydraulic {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        self.emergency_drive.test = reader.read(&self.emer_test_id);
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
+        self.hsmu.accept(visitor);
+        self.green_2.accept(visitor);
+        self.blue_1.accept(visitor);
+        self.green_electric_pump.accept(visitor);
         self.engine_driven_pump_1.accept(visitor);
         self.engine_driven_pump_1_controller.accept(visitor);
 
@@ -2788,6 +2858,23 @@ impl SimulationElement for A320Hydraulic {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        // The actuator settles back after the door reaches its mechanical uplock.
+        for (id, controller) in self.cargo_uplock_ids.iter().zip([
+            &self.forward_cargo_door_controller,
+            &self.aft_cargo_door_controller,
+        ]) {
+            writer.write(id, controller.control_state() == DoorControlState::UpLocked);
+        }
+
+        // 285VU indicates the effective valve command after HSMU interlocks.
+        for (id, controller) in self.leak_closed_ids.iter().zip([
+            &self.green_circuit_controller,
+            &self.blue_circuit_controller,
+            &self.yellow_circuit_controller,
+        ]) {
+            writer.write(id, !controller.should_open_leak_measurement_valve);
+        }
+
         writer.write(
             &self.hyd_ptu_ecam_memo_id,
             self.should_show_hyd_ptu_message_on_ecam(),
@@ -2922,6 +3009,7 @@ struct A320HydraulicCircuitController {
     circuit_id: HydraulicColor,
     engine_number: Option<usize>,
     should_open_fire_shutoff_valve: bool,
+    green_2_open: bool,
     should_open_leak_measurement_valve: bool,
     cargo_door_in_use: DelayedFalseLogicGate,
 }
@@ -2933,6 +3021,7 @@ impl A320HydraulicCircuitController {
             circuit_id,
             engine_number,
             should_open_fire_shutoff_valve: true,
+            green_2_open: true,
             should_open_leak_measurement_valve: true,
             cargo_door_in_use: DelayedFalseLogicGate::new(
                 Self::DELAY_TO_REOPEN_LEAK_VALVE_AFTER_CARGO_DOOR_USE,
@@ -2978,13 +3067,17 @@ impl A320HydraulicCircuitController {
     }
 
     fn plane_state_disables_leak_valve_closing(&self, context: &UpdateContext) -> bool {
-        context.indicated_airspeed() >= Velocity::new::<knot>(100.)
+        context.is_in_flight() || context.indicated_airspeed() > Velocity::new::<knot>(100.)
     }
 }
 impl HydraulicCircuitController for A320HydraulicCircuitController {
-    fn should_open_fire_shutoff_valve(&self, _: usize) -> bool {
-        // A320 only has one main pump per pump section thus index not useful
-        self.should_open_fire_shutoff_valve
+    fn should_open_fire_shutoff_valve(&self, section: usize) -> bool {
+        // The shared circuit uses one-based section numbers. Never isolate an electric pump.
+        match (&self.circuit_id, section) {
+            (_, 1) => self.should_open_fire_shutoff_valve,
+            (HydraulicColor::Green, 2) => self.green_2_open,
+            _ => true,
+        }
     }
 
     fn should_open_leak_measurement_valve(&self) -> bool {
@@ -3592,7 +3685,7 @@ impl A320PowerTransferUnitController {
 }
 impl PowerTransferUnitController for A320PowerTransferUnitController {
     fn should_enable(&self) -> bool {
-        self.should_enable
+        false // The A330 has no PTU. Keep legacy sound and panel interfaces inactive.
     }
 }
 impl SimulationElement for A320PowerTransferUnitController {
@@ -3633,14 +3726,14 @@ impl A320RamAirTurbineController {
         &mut self,
         context: &UpdateContext,
         overhead_panel: &A320HydraulicOverheadPanel,
-        rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
-        emergency_elec_state: &impl EmergencyElectricalState,
+        _rat_and_emer_gen_man_on: &impl EmergencyElectricalRatPushButton,
+        deploy: bool,
     ) {
         let solenoid_1_should_trigger_deployment_if_powered =
             overhead_panel.rat_man_on_push_button_is_pressed();
 
         let solenoid_2_should_trigger_deployment_if_powered =
-            emergency_elec_state.is_in_emergency_elec() || rat_and_emer_gen_man_on.is_pressed();
+            deploy; // ELEC MAN ON drives the generator, not the RAT release solenoid.
 
         // due to initialization issues the RAT will not deployed in any case when simulation has just started
         self.should_deploy = context.is_sim_ready()
@@ -3723,6 +3816,10 @@ struct A320HydraulicBrakeSteerComputerUnit {
     park_brake_lever_pos_id: VariableIdentifier,
 
     antiskid_brakes_active_id: VariableIdentifier,
+    antiskid_selected: bool,
+    bscu_power: [bool; 2],
+    bscu_power_ids: [VariableIdentifier; 2],
+    antiskid_available_id: VariableIdentifier,
     left_brake_pedal_input_id: VariableIdentifier,
     right_brake_pedal_input_id: VariableIdentifier,
 
@@ -3773,14 +3870,14 @@ impl A320HydraulicBrakeSteerComputerUnit {
 
     const TILLER_INPUT_GAIN: f64 = 75.;
     const TILLER_INPUT_MAP: [f64; 6] = [0., 1., 20., 40., 66., 75.];
-    const TILLER_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 4., 15., 45., 74.];
+    const TILLER_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 4., 15., 45., 72.];
 
     const AUTOPILOT_STEERING_INPUT_GAIN: f64 = 6.;
 
     const SPEED_MAP_FOR_TILLER_ACTION_KNOT: [f64; 5] = [0., 20., 70., 1500.0, 2800.0];
     const STEERING_ANGLE_FOR_TILLER_ACTION_DEGREE: [f64; 5] = [1., 1., 0., 0., 0.];
 
-    const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 74.;
+    const MAX_STEERING_ANGLE_DEMAND_DEGREES: f64 = 72.;
 
     // Minimum pressure hysteresis on green until main switched on ALTN brakes
     // Feedback by Cpt. Chaos — 25/04/2021 #pilot-feedback
@@ -3804,6 +3901,10 @@ impl A320HydraulicBrakeSteerComputerUnit {
         Self {
             park_brake_lever_pos_id: context.get_identifier("PARK_BRAKE_LEVER_POS".to_owned()),
             antiskid_brakes_active_id: context.get_identifier("ANTISKID BRAKES ACTIVE".to_owned()),
+            antiskid_selected: true,
+            bscu_power: [false; 2],
+            bscu_power_ids: [1, 2].map(|i| context.get_identifier(format!("A339_BSCU_{i}_POWERED"))),
+            antiskid_available_id: context.get_identifier("A339_ANTISKID_AVAILABLE".to_owned()),
             left_brake_pedal_input_id: context.get_identifier("LEFT_BRAKE_PEDAL_INPUT".to_owned()),
             right_brake_pedal_input_id: context
                 .get_identifier("RIGHT_BRAKE_PEDAL_INPUT".to_owned()),
@@ -3881,7 +3982,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
     }
 
     fn update_brake_pressure_limitation(&mut self) {
-        let yellow_manual_braking_input = self.left_brake_pilot_input
+        let alternate_manual_braking_input = self.left_brake_pilot_input
             > self.alternate_brake_outputs.left_demand() + Ratio::new::<ratio>(0.2)
             || self.right_brake_pilot_input
                 > self.alternate_brake_outputs.right_demand() + Ratio::new::<ratio>(0.2);
@@ -3892,7 +3993,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
 
         let alternate_brake_pressure_limit = Pressure::new::<psi>(if self.parking_brake_demand {
             // If no pilot action, standard park brake pressure limit
-            if !yellow_manual_braking_input {
+            if !alternate_manual_braking_input {
                 2103.
             } else {
                 // Else manual action limited to a higher max nominal pressure
@@ -3914,6 +4015,7 @@ impl A320HydraulicBrakeSteerComputerUnit {
         &mut self,
         context: &UpdateContext,
         current_pressure: &impl SectionPressure,
+        blue_pressure: bool,
         alternate_circuit: &BrakeCircuit,
         lgciu1: &impl LgciuInterface,
         lgciu2: &impl LgciuInterface,
@@ -3924,14 +4026,20 @@ impl A320HydraulicBrakeSteerComputerUnit {
         left_brake_temperature_sensors: &[TemperatureSensor; 4],
         right_brake_temperature_sensors: &[TemperatureSensor; 4],
     ) {
-        for (brake_temperature, sensor) in self.brake_temperatures.iter_mut().zip(
-            left_brake_temperature_sensors
-                .iter()
-                .chain(right_brake_temperature_sensors),
-        ) {
-            *brake_temperature = sensor.signal();
+        // Match the physical bogies and the wheel numbers on SD WHEEL.
+        for (i, sensor) in [0, 1, 4, 5].into_iter().zip(left_brake_temperature_sensors) {
+            self.brake_temperatures[i] = sensor.signal();
+        }
+        for (i, sensor) in [2, 3, 6, 7].into_iter().zip(right_brake_temperature_sensors) {
+            self.brake_temperatures[i] = sensor.signal();
         }
         self.update_brakes_hot();
+
+        // DSC-32-30. With accumulator pressure alone the pedals still work,
+        // but automatic braking and antiskid are unavailable.
+        self.anti_skid_activated = self.antiskid_selected
+            && (self.bscu_power[0] || self.bscu_power[1])
+            && (current_pressure.is_pressure_switch_pressurised() || blue_pressure);
 
         self.brake_fan_running = brake_fan_panel.brake_fan_pb_is_pressed();
 
@@ -4090,6 +4198,15 @@ impl A320HydraulicBrakeSteerComputerUnit {
     }
 }
 impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
+    fn receive_power(&mut self, buses: &impl ElectricalBuses) {
+        // DSC-24-20. Channel 1 returns with LAND RECOVERY on engine-driven
+        // emergency power only. Use DC 2 as a provisional normal channel 2 feed.
+        self.bscu_power = [
+            buses.is_powered(ElectricalBusType::DirectCurrentNamed("DC_SHED_LAND_RECOVERY")),
+            buses.is_powered(ElectricalBusType::DirectCurrent(2)),
+        ];
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.autobrake_controller.accept(visitor);
         visitor.visit(self);
@@ -4098,7 +4215,7 @@ impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
     fn read(&mut self, reader: &mut SimulatorReader) {
         self.parking_brake_demand = reader.read(&self.park_brake_lever_pos_id);
 
-        self.anti_skid_activated = reader.read(&self.antiskid_brakes_active_id);
+        self.antiskid_selected = reader.read(&self.antiskid_brakes_active_id);
         self.left_brake_pilot_input =
             Ratio::new::<percent>(reader.read(&self.left_brake_pedal_input_id));
         self.right_brake_pilot_input =
@@ -4114,6 +4231,10 @@ impl SimulationElement for A320HydraulicBrakeSteerComputerUnit {
     }
 
     fn write(&self, writer: &mut SimulatorWriter) {
+        for (id, powered) in self.bscu_power_ids.iter().zip(self.bscu_power) {
+            writer.write(id, powered);
+        }
+        writer.write(&self.antiskid_available_id, self.anti_skid_activated);
         for (id, temp) in self
             .brake_temperature_ids
             .iter()
@@ -5697,11 +5818,11 @@ impl SimulationElement for SpoilerElement {
 }
 
 struct SpoilerGroup {
-    spoilers: [SpoilerElement; 5],
-    hydraulic_controllers: [SpoilerController; 5],
+    spoilers: [SpoilerElement; 6],
+    hydraulic_controllers: [SpoilerController; 6],
 }
 impl SpoilerGroup {
-    fn new(context: &mut InitContext, spoiler_side: &str, spoilers: [SpoilerElement; 5]) -> Self {
+    fn new(context: &mut InitContext, spoiler_side: &str, spoilers: [SpoilerElement; 6]) -> Self {
         Self {
             spoilers,
             hydraulic_controllers: [
@@ -5710,6 +5831,7 @@ impl SpoilerGroup {
                 SpoilerController::new(context, spoiler_side, 3),
                 SpoilerController::new(context, spoiler_side, 4),
                 SpoilerController::new(context, spoiler_side, 5),
+                SpoilerController::new(context, spoiler_side, 6),
             ],
         }
     }
@@ -5721,31 +5843,15 @@ impl SpoilerGroup {
         blue_section: &impl SectionPressure,
         yellow_section: &impl SectionPressure,
     ) {
-        self.spoilers[0].update(
-            context,
-            &self.hydraulic_controllers[0],
-            green_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[1].update(
-            context,
-            &self.hydraulic_controllers[1],
-            yellow_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[2].update(
-            context,
-            &self.hydraulic_controllers[2],
-            blue_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[3].update(
-            context,
-            &self.hydraulic_controllers[3],
-            yellow_section.pressure_downstream_leak_valve(),
-        );
-        self.spoilers[4].update(
-            context,
-            &self.hydraulic_controllers[4],
-            green_section.pressure_downstream_leak_valve(),
-        );
+        // A330 ATA 27, inboard to outboard. Feeds and return volumes
+        // must agree for each jack even when two share a command source.
+        let green = green_section.pressure_downstream_leak_valve();
+        let blue = blue_section.pressure_downstream_leak_valve();
+        let yellow = yellow_section.pressure_downstream_leak_valve();
+        let feeds = [green, blue, blue, yellow, green, yellow];
+        for (i, spoiler) in self.spoilers.iter_mut().enumerate() {
+            spoiler.update(context, &self.hydraulic_controllers[i], feeds[i]);
+        }
     }
 
     fn actuator(&mut self, spoiler_id: usize) -> &mut impl Actuator {
@@ -7065,8 +7171,9 @@ mod tests {
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_2_RIGHT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_3_RIGHT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_4_RIGHT_DEFLECTION"))
-                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_RIGHT_DEFLECTION")))
-                    / 5.
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_RIGHT_DEFLECTION"))
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_6_RIGHT_DEFLECTION")))
+                    / 6.
             }
 
             fn get_mean_left_spoilers_position(&mut self) -> Ratio {
@@ -7074,8 +7181,9 @@ mod tests {
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_2_LEFT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_3_LEFT_DEFLECTION"))
                     + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_4_LEFT_DEFLECTION"))
-                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_LEFT_DEFLECTION")))
-                    / 5.
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_5_LEFT_DEFLECTION"))
+                    + Ratio::new::<ratio>(self.read_by_name("HYD_SPOILER_6_LEFT_DEFLECTION")))
+                    / 6.
             }
 
             fn get_right_elevator_position(&mut self) -> Ratio {
@@ -7710,6 +7818,7 @@ mod tests {
                 self.write_by_name("LEFT_SPOILER_3_COMMANDED_POSITION", 50.);
                 self.write_by_name("LEFT_SPOILER_4_COMMANDED_POSITION", 50.);
                 self.write_by_name("LEFT_SPOILER_5_COMMANDED_POSITION", 50.);
+                self.write_by_name("LEFT_SPOILER_6_COMMANDED_POSITION", 50.);
                 self
             }
 
@@ -7719,6 +7828,7 @@ mod tests {
                 self.write_by_name("LEFT_SPOILER_3_COMMANDED_POSITION", 0.);
                 self.write_by_name("LEFT_SPOILER_4_COMMANDED_POSITION", 0.);
                 self.write_by_name("LEFT_SPOILER_5_COMMANDED_POSITION", 0.);
+                self.write_by_name("LEFT_SPOILER_6_COMMANDED_POSITION", 0.);
                 self
             }
 
@@ -7728,6 +7838,7 @@ mod tests {
                 self.write_by_name("RIGHT_SPOILER_3_COMMANDED_POSITION", 50.);
                 self.write_by_name("RIGHT_SPOILER_4_COMMANDED_POSITION", 50.);
                 self.write_by_name("RIGHT_SPOILER_5_COMMANDED_POSITION", 50.);
+                self.write_by_name("RIGHT_SPOILER_6_COMMANDED_POSITION", 50.);
                 self
             }
 
@@ -7737,6 +7848,7 @@ mod tests {
                 self.write_by_name("RIGHT_SPOILER_3_COMMANDED_POSITION", 0.);
                 self.write_by_name("RIGHT_SPOILER_4_COMMANDED_POSITION", 0.);
                 self.write_by_name("RIGHT_SPOILER_5_COMMANDED_POSITION", 0.);
+                self.write_by_name("RIGHT_SPOILER_6_COMMANDED_POSITION", 0.);
                 self
             }
 

@@ -1,6 +1,7 @@
 extern crate systems;
 
 mod air_conditioning;
+mod c06;
 mod airframe;
 mod electrical;
 mod fuel;
@@ -9,6 +10,9 @@ mod navigation;
 mod payload;
 mod pneumatic;
 mod power_consumption;
+mod rain;
+mod ice_heat;
+mod ice_logic;
 mod surveillance;
 
 use self::{
@@ -42,13 +46,13 @@ use systems::{
         AuxiliaryPowerUnitOverheadPanel,
     },
     electrical::{Electricity, ElectricitySource, ExternalPowerSource},
-    engine::{reverser_thrust::ReverserForce, trent_engine::TrentEngine, EngineFireOverheadPanel},
+    engine::{reverser_thrust::ReverserForce, trent_engine::TrentEngine, Engine, EngineFireOverheadPanel},
     hydraulic::brake_circuit::AutobrakePanel,
     landing_gear::{LandingGear, LandingGearControlInterfaceUnitSet},
     navigation::adirs::{
         AirDataInertialReferenceSystem, AirDataInertialReferenceSystemOverheadPanel,
     },
-    shared::ElectricalBusType,
+    shared::{ElectricalBusType, A339_ECB_BUS},
     simulation::{Aircraft, SimulationElement, SimulationElementVisitor, UpdateContext},
 };
 
@@ -66,6 +70,8 @@ pub struct A320 {
     payload: A320Payload,
     airframe: A320Airframe,
     fuel: A320Fuel,
+    rain: [rain::RainRepellent; 2],
+    ice_heat: ice_heat::IceHeat,
     engine_1: TrentEngine,
     engine_2: TrentEngine,
     engine_fire_overhead: EngineFireOverheadPanel<2>,
@@ -96,8 +102,8 @@ impl A320 {
                 context,
                 1,
                 APU_START_MOTOR_BUS_TYPE,
-                ElectricalBusType::DirectCurrentBattery,
-                ElectricalBusType::DirectCurrentBattery,
+                A339_ECB_BUS,
+                A339_ECB_BUS,
             ),
             asu: AirStarterUnit::new(context),
             apu_fire_overhead: AuxiliaryPowerUnitFireOverheadPanel::new(context),
@@ -108,6 +114,11 @@ impl A320 {
             payload: A320Payload::new(context),
             airframe: A320Airframe::new(context),
             fuel: A320Fuel::new(context),
+            ice_heat: ice_heat::IceHeat::new(context),
+            rain: [
+                rain::RainRepellent::new(context, true),
+                rain::RainRepellent::new(context, false),
+            ],
             engine_1: TrentEngine::new(context, 1),
             engine_2: TrentEngine::new(context, 2),
             engine_fire_overhead: EngineFireOverheadPanel::new(context),
@@ -116,7 +127,7 @@ impl A320 {
             ext_pwr: ExternalPowerSource::new(context, 1),
             lgcius: LandingGearControlInterfaceUnitSet::new(
                 context,
-                ElectricalBusType::DirectCurrentEssential,
+                ElectricalBusType::DirectCurrentNamed("DC_LAND_RECOVERY"),
                 ElectricalBusType::DirectCurrentGndFltService,
             ),
             hydraulic: A320Hydraulic::new(context),
@@ -155,22 +166,21 @@ impl Aircraft for A320 {
         context: &UpdateContext,
         electricity: &mut Electricity,
     ) {
+        self.pneumatic_overhead.update_protection(context, &self.pneumatic);
         self.apu.update_before_electrical(
             context,
             &self.apu_overhead,
             false, // Todo: fire detection system
             &self.apu_fire_overhead,
             self.pneumatic_overhead.apu_bleed_is_on(),
-            // This will be replaced when integrating the whole electrical system.
-            // For now we use the same logic as found in the JavaScript code; ignoring whether or not
-            // the engine generators are supplying electricity.
-            self.electrical_overhead.apu_generator_is_on()
-                && !(self.electrical_overhead.external_power_is_on()
-                    && self.electrical_overhead.external_power_is_available()),
+            // The previous distribution cycle determines generator load.
+            !self.electrical.apu_gen_contactor_open(),
             self.pneumatic.apu_bleed_air_valve(),
-            self.fuel.left_inner_tank_has_fuel_remaining(),
+            self.fuel.apu_fuel_available(),
         );
 
+        // Transfer only after green hydraulic drive and generator output are established.
+        self.electrical.set_emergency_drive(self.hydraulic.emergency_drive());
         self.electrical.update(
             context,
             electricity,
@@ -190,12 +200,22 @@ impl Aircraft for A320 {
             .update_after_electrical(&self.electrical, electricity, &self.apu);
         self.emergency_electrical_overhead
             .update_after_electrical(context, &self.electrical);
+        self.adirs_overhead.supply(context, electricity);
         self.payload.update(context);
         self.airframe
             .update(&self.fuel, &self.payload, &self.payload);
     }
 
     fn update_after_power_distribution(&mut self, context: &UpdateContext) {
+        self.ice_heat.update(context);
+        // Use the simulated oil-pressure switches for the ground inhibit (ATA 30-45).
+        let permitted = !context.is_on_ground()
+            || !self.engine_1.oil_pressure_is_low()
+            || !self.engine_2.oil_pressure_is_low();
+        for valve in &mut self.rain {
+            valve.update(context.delta(), permitted);
+        }
+
         self.apu.update_after_power_distribution(
             &[&self.engine_1, &self.engine_2],
             [self.lgcius.lgciu1(), self.lgcius.lgciu2()],
@@ -208,7 +228,7 @@ impl Aircraft for A320 {
             context,
             &self.landing_gear,
             self.hydraulic.gear_system(),
-            self.ext_pwr.output_potential().is_powered(),
+            self.ext_pwr.output_potential().is_powered() || self.electrical.ext_b_available(),
         );
 
         self.radio_altimeters.update(context);
@@ -248,6 +268,7 @@ impl Aircraft for A320 {
 
         self.power_consumption.update(context);
 
+        self.pneumatic.set_zone_cooling_demand(self.air_conditioning.bleed_cooling_requested());
         self.pneumatic.update(
             context,
             [&self.engine_1, &self.engine_2],
@@ -298,6 +319,10 @@ impl SimulationElement for A320 {
         self.emergency_electrical_overhead.accept(visitor);
         self.fuel.accept(visitor);
         self.pneumatic_overhead.accept(visitor);
+        for valve in &mut self.rain {
+            valve.accept(visitor);
+        }
+        self.ice_heat.accept(visitor);
         self.engine_1.accept(visitor);
         self.engine_2.accept(visitor);
         self.engine_fire_overhead.accept(visitor);

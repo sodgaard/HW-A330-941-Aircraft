@@ -78,6 +78,10 @@ export class FakeDmc implements Instrument {
     const ecamSFail = SimVar.GetSimVarValue('L:A32NX_ECAM_SFAIL', SimVarValueType.Enum);
     const leftFailureDisplayed = SimVar.GetSimVarValue('L:A32NX_EWD_LEFT_FAILURE_ACTIVE', SimVarValueType.Bool);
 
+    const automatic = this.sdPage === SdPages.NONE;
+    const oxygenAdvisory = automatic && ecamSFail === SdPages.NONE &&
+      !!SimVar.GetSimVarValue('L:A32NX_A339_OXY_ADVISORY', SimVarValueType.Bool);
+
     this.outputWord.setBitValue(12, this.sdPage === SdPages.ENG);
     this.outputWord.setBitValue(13, this.sdPage === SdPages.BLEED);
     this.outputWord.setBitValue(14, this.sdPage === SdPages.PRESS);
@@ -87,13 +91,13 @@ export class FakeDmc implements Instrument {
     this.outputWord.setBitValue(18, this.sdPage === SdPages.CB);
     this.outputWord.setBitValue(19, this.sdPage === SdPages.APU);
     this.outputWord.setBitValue(20, this.sdPage === SdPages.COND);
-    this.outputWord.setBitValue(21, this.sdPage === SdPages.DOOR);
+    this.outputWord.setBitValue(21, this.sdPage === SdPages.DOOR || oxygenAdvisory);
     this.outputWord.setBitValue(22, this.sdPage === SdPages.WHEEL);
     this.outputWord.setBitValue(23, this.sdPage === SdPages.FCTL);
     this.outputWord.setBitValue(24, this.sdPage === SdPages.FUEL);
     this.outputWord.setBitValue(26, this.sdPage === SdPages.STS);
-    this.outputWord.setBitValue(27, ecamSFail >= 0 || leftFailureDisplayed); // CLR
-    this.outputWord.setBitValue(28, this.sdPage === SdPages.NONE); // DmcEcpLightStatus.AutomaticStatusSystems
+    this.outputWord.setBitValue(27, ecamSFail >= 0 || leftFailureDisplayed || this.sdPage === SdPages.STS); // CLR
+    this.outputWord.setBitValue(28, automatic && !oxygenAdvisory); // DmcEcpLightStatus.AutomaticStatusSystems
     this.outputWord.setBitValue(29, true); // DmcEcpLightStatus.ManualStatusSystemsAdvisory || DmcEcpLightStatus.AutomaticStatusSystems
 
     this.outputWord.setSsm(Arinc429SignStatusMatrix.NormalOperation);

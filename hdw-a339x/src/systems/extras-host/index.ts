@@ -13,7 +13,6 @@ import {
   GroundSupportPublisher,
   isMsfs2024,
   GsxSimVarPublisher,
-  GsxSyncA32NX,
   MsfsElectricsPublisher,
   MsfsFlightModelPublisher,
   MsfsMiscPublisher,
@@ -25,6 +24,7 @@ import {
 } from '@flybywiresim/fbw-sdk';
 import { PushbuttonCheck } from './modules/pushbutton_check/PushbuttonCheck';
 import { FlightPlanAsoboSync } from './modules/flightplan_sync/FlightPlanAsoboSync';
+import { GsxSyncA339X } from './modules/gsx/GsxSyncA339X';
 import { A339XKeyInterceptor } from './modules/key_interceptor/KeyInterceptor';
 import { VersionCheck } from './modules/version_check/VersionCheck';
 import { AircraftSync } from './modules/aircraft_sync/AircraftSync';
@@ -99,7 +99,7 @@ class ExtrasHost extends BaseInstrument {
 
   private readonly flightPlanAsoboSync: FlightPlanAsoboSync | undefined;
 
-  /**interactionpoint 5 is GPU connection and 1 GPU in total */
+  // GPU A alone follows the MSFS/GSX service. A count of two would gang both cables.
   private readonly gpuManagement = new GPUManagement(this.bus, 5, 1);
 
   private readonly lightSync: LightSync = new LightSync(this.bus);
@@ -109,7 +109,7 @@ class ExtrasHost extends BaseInstrument {
     SimVar.SetSimVarValue('L:A32NX_FCU_EFIS_R_BARO_IS_INHG', 'bool', !isHpa);
   });
 
-  private readonly gsxSync = new GsxSyncA32NX(this.bus);
+  private readonly gsxSync = new GsxSyncA339X(this.bus);
 
   /**
    * "mainmenu" = 0
@@ -215,6 +215,17 @@ class ExtrasHost extends BaseInstrument {
     this.aircraftSync.update();
 
     this.backplane.onUpdate();
+
+    // The flyPad page can be unmounted when pushback starts.
+    if (
+      this.gameState === GameState.ingame &&
+      SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:2', 'bool') &&
+      (!SimVar.GetSimVarValue('SIM ON GROUND', 'bool') ||
+        SimVar.GetSimVarValue('GROUND VELOCITY', 'knots') > 0.3 ||
+        SimVar.GetSimVarValue('Pushback Attached', 'enum'))
+    ) {
+      SimVar.SetSimVarValue('L:A32NX_EXT_PWR_AVAIL:2', 'bool', false);
+    }
   }
 }
 

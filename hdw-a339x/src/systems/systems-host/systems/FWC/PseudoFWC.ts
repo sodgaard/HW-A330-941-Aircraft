@@ -46,6 +46,14 @@ import { A32NXFcuBusEvents } from '../../../shared/src/publishers/A32NXFcuBusPub
 import { FwsSoundManager } from './FwsSoundManager';
 // FIXME should not import from instruments
 import { PseudoFwcSimvars } from '../../../instruments/src/MsfsAvionicsCommon/providers/PseudoFwcPublisher';
+import { LeftOverhead } from './LeftOverhead';
+import { FlightControls } from './FlightControls';
+import { Ventilation } from './Ventilation';
+import { engineIceMemo, IceDetection } from './IceProtection';
+import { flapOverspeedVfe } from './FlapOverspeed';
+import { apEngagedForWarnings } from './AutopilotIndication';
+import { DoorSystem, combineDoorWarnings, doorPressWarning } from './DoorMonitoring';
+import { CabinEquipment } from './CabinEquipment';
 import { A339XEcpBusEvents } from '@shared/publishers/A339XEcpBusPublisher';
 import { A330X_DEFAULT_RADIO_AUTO_CALL_OUTS } from '@shared/AutoCallOuts';
 import { FwsAutoCallouts } from './FwsAutoCallouts';
@@ -785,6 +793,7 @@ export class PseudoFWC {
 
   private readonly idg2DisconnectedWarning = Subject.create(false);
 
+  private readonly packFlowSelector = Subject.create(1);
   private readonly extPwrConnected = Subject.create(false);
 
   /* 27 - FLIGHT CONTROLS */
@@ -805,19 +814,11 @@ export class PseudoFWC {
 
   private readonly elac1FaultConfirmNodeOutput = Subject.create(false);
 
-  private readonly elac1FaultLine123Display = Subject.create(false);
-
-  private readonly elac1FaultLine45Display = Subject.create(false);
-
   private readonly elac1HydConfirmNodeOutput = Subject.create(false);
 
   private readonly elac2FaultConfirmNode = new NXLogicConfirmNode(0.6, true);
 
   private readonly elac2FaultConfirmNodeOutput = Subject.create(false);
-
-  private readonly elac2FaultLine123Display = Subject.create(false);
-
-  private readonly elac2FaultLine45Display = Subject.create(false);
 
   private readonly elac2HydConfirmNode = new NXLogicConfirmNode(3, false);
 
@@ -840,12 +841,6 @@ export class PseudoFWC {
   private readonly sec2FaultCondition = Subject.create(false);
 
   private readonly sec3FaultCondition = Subject.create(false);
-
-  private readonly sec1FaultLine123Display = Subject.create(false);
-
-  private readonly sec2FaultLine123Display = Subject.create(false);
-
-  private readonly sec3FaultLine123Display = Subject.create(false);
 
   private readonly showLandingInhibit = Subject.create(false);
 
@@ -974,44 +969,43 @@ export class PseudoFWC {
   private readonly groundSpoilerNotArmedWarning = Subject.create(false);
 
   /* FUEL */
+  private readonly fuelL1Fault = Subject.create(false);
+  private readonly fuelR1Fault = Subject.create(false);
+  private readonly fuelL2Fault = Subject.create(false);
+  private readonly fuelR2Fault = Subject.create(false);
+  private readonly fuelLStbyFault = Subject.create(false);
+  private readonly fuelRStbyFault = Subject.create(false);
+  private readonly fuelCtrLFault = Subject.create(false);
+  private readonly fuelCtrRFault = Subject.create(false);
+  private readonly fuelCtrFault = Subject.create(false);
+  private readonly fuelOutrFault = Subject.create(false);
+  private readonly fuelTrimFault = Subject.create(false);
+  private readonly outerTransfer = Subject.create(false);
+  private readonly outerTransferred = Subject.create(false);
 
-  private readonly centerFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly centerFuelPump2Auto = ConsumerValue.create(null, false);
 
-  private readonly centerFuelQuantity = Subject.create(0);
 
   private readonly fuelXFeedPBOn = Subject.create(false);
 
-  private readonly leftOuterInnerValve = ConsumerSubject.create(null, 0);
 
   private readonly leftFuelLow = Subject.create(false);
 
-  private readonly leftFuelLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly leftFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly leftFuelPump2Auto = ConsumerValue.create(null, false);
 
   private readonly lrTankLow = Subject.create(false);
 
-  private readonly lrTankLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly rightOuterInnerValve = ConsumerSubject.create(null, 0);
 
   private readonly rightFuelLow = Subject.create(false);
 
-  private readonly rightFuelLowConfirm = new NXLogicConfirmNode(30, true);
 
-  private readonly rightFuelPump1Auto = ConsumerValue.create(null, false);
 
-  private readonly rightFuelPump2Auto = ConsumerValue.create(null, false);
 
-  private readonly fuelCtrTankModeSelMan = ConsumerValue.create(null, false);
 
   /* HYDRAULICS */
 
-  private readonly blueElecPumpPBAuto = Subject.create(false);
 
   private readonly blueLP = Subject.create(false);
 
@@ -1029,15 +1023,20 @@ export class PseudoFWC {
 
   private readonly greenRvrOvht = Subject.create(false);
 
-  private readonly hydPTU = Subject.create(false);
+  private readonly hydG1Fault = Subject.create(false);
+  private readonly hydG2Fault = Subject.create(false);
+  private readonly hydB1Fault = Subject.create(false);
+  private readonly hydY2Fault = Subject.create(false);
+  private readonly hydGFault = Subject.create(false);
+  private readonly hydBFault = Subject.create(false);
+  private readonly hydYFault = Subject.create(false);
+  private readonly hydElecPump = Subject.create(false);
 
-  private readonly ptuAuto = Subject.create(false);
 
   private readonly yellowLP = Subject.create(false);
 
   private readonly yellowRvrOvht = Subject.create(false);
 
-  private readonly yepumpPBisAuto = Subject.create(false);
 
   private readonly blueSysAbnormalLowPressure = Subject.create(false);
 
@@ -1296,9 +1295,9 @@ export class PseudoFWC {
 
   private readonly lgciu2OnGroundDisagreeMem = new NXLogicMemoryNode(true);
 
-  private readonly yellowAccuLoPr = Subject.create(false);
+  private readonly blueAccuLoPr = Subject.create(false);
 
-  private readonly yellowAccuLoPrWarning = Subject.create(false);
+  private readonly blueAccuLoPrWarning = Subject.create(false);
 
   private readonly parkBrakeLowPrWarning = Subject.create(false);
 
@@ -1365,7 +1364,7 @@ export class PseudoFWC {
 
   private readonly overspeedWarning = Subject.create(false);
 
-  private readonly flapsIndex = Subject.create(0);
+  private readonly overspeedFlapLimit = Subject.create(0);
 
   private stallWarningRaw = ConsumerValue.create(this.sub.on('stall_warning_on'), false);
 
@@ -1606,14 +1605,57 @@ export class PseudoFWC {
 
   private readonly apuFireTest = Subject.create(false);
 
-  private readonly cargoFireAgentDisch = Subject.create(false);
 
-  private readonly cargoFireTest = Subject.create(false);
 
   private readonly eng1Agent1PB = Subject.create(false);
 
   private readonly eng1Agent2PB = Subject.create(false);
 
+  private readonly flightControls = new FlightControls();
+  private readonly turbDampOff = Subject.create(false);
+  private readonly ventilation = new Ventilation();
+  private readonly systemWarnings = new Map<string, Subject<boolean>>();
+
+  private systemMessage(key: string, code: string, failure: number, sysPage: EcamSysPage): EWDFailureItem {
+    const active = Subject.create(false);
+    this.systemWarnings.set(key, active);
+    return {
+      flightPhaseInhib: failure === 3 ? [] : [3, 4, 5, 7, 8],
+      simVarIsActive: active,
+      whichCodeToReturn: () => [0],
+      codesToReturn: [code],
+      memoInhibit: () => false,
+      failure,
+      sysPage,
+      side: 'LEFT',
+    };
+  }
+
+  private readonly doorSystem = new DoorSystem();
+
+  private doorMessage(index: number, code: string): EWDFailureItem {
+    const active = Subject.create(false);
+    this.systemWarnings.set('DOOR_' + index, active);
+    return {
+      // Ground servicing is handled by the engine-running gate in DoorMonitoring.
+      // Exact FWC flight-phase inhibits remain provisional.
+      flightPhaseInhib: [4, 5, 7, 8],
+      simVarIsActive: active,
+      whichCodeToReturn: () => this.aircraftOnGround.get() ? [0, 1] : [0],
+      codesToReturn: [code, doorPressWarning],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.DOOR,
+      side: 'LEFT',
+    };
+  }
+
+  private readonly cabinEquipment = new CabinEquipment();
+  private readonly passengerOxyMemo = Subject.create(0);
+  private readonly cvrFault = Subject.create(false);
+  private readonly dfdrFault = Subject.create(false);
+  private readonly eng1StartFault = Subject.create(0);
+  private readonly eng2StartFault = Subject.create(0);
   private readonly eng1FireTest = Subject.create(false);
 
   private readonly eng2Agent1PB = Subject.create(false);
@@ -1636,11 +1678,13 @@ export class PseudoFWC {
 
   private readonly iceDetectedTimer2Status = Subject.create(false);
 
-  private readonly iceNotDetTimer1 = new NXLogicConfirmNode(60);
+  private readonly iceDetection = new IceDetection();
 
-  private readonly iceNotDetTimer2 = new NXLogicConfirmNode(130);
+  private readonly iceNotDetected = Subject.create(false);
 
-  private readonly iceNotDetTimer2Status = Subject.create(false);
+  private readonly eng1AntiIceOperating = Subject.create(false);
+
+  private readonly eng2AntiIceOperating = Subject.create(false);
 
   private readonly iceSevereDetectedTimer = new NXLogicConfirmNode(40, false);
 
@@ -1656,7 +1700,8 @@ export class PseudoFWC {
 
   private readonly dmcSwitchingKnob = Subject.create(0);
 
-  private readonly gpwsFlaps3 = Subject.create(false);
+  private readonly leftOverhead = new LeftOverhead();
+  private readonly terrStandby = Subject.create(false);
 
   private readonly gpwsFlapMode = Subject.create(0);
 
@@ -1852,17 +1897,8 @@ export class PseudoFWC {
 
     const sub = this.bus.getSubscriber<FuelSystemEvents>();
 
-    this.fuelCtrTankModeSelMan.setConsumer(sub.on('fuel_ctr_tk_mode_sel_man'));
     this.engine1ValueSwitch.setConsumer(sub.on('fuel_valve_switch_1'));
     this.engine2ValueSwitch.setConsumer(sub.on('fuel_valve_switch_2'));
-    this.centerFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_1'));
-    this.centerFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_4'));
-    this.leftOuterInnerValve.setConsumer(sub.on('fuel_valve_open_4'));
-    this.leftFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_2'));
-    this.leftFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_5'));
-    this.rightOuterInnerValve.setConsumer(sub.on('fuel_valve_open_5'));
-    this.rightFuelPump1Auto.setConsumer(sub.on('fuel_pump_switch_3'));
-    this.rightFuelPump2Auto.setConsumer(sub.on('fuel_pump_switch_6'));
 
     // Inhibit single chimes for the first two seconds after power-on
     this.auralSingleChimeInhibitTimer.schedule(
@@ -2004,8 +2040,10 @@ export class PseudoFWC {
   private readonly ecpRecallPulseDownTrigger = new NXLogicTriggeredMonostableNode(0.5, true);
   private ecpRecallPulseUp = false;
   private ecpRecallPulseUpHandled = false;
+  private recallNormalMs = 0;
   private ecpRecallPulseDown = false;
   private ecpRecallLevel = false;
+  private recallHeldMs = 0;
   private readonly ecpStatusBusPulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusWirePulseUp = new NXLogicPulseNode(true);
   private readonly ecpStatusBusPulseDown = new NXLogicPulseNode(false);
@@ -2108,6 +2146,7 @@ export class PseudoFWC {
   private readonly bat2PbAutoVar = RegisteredSimVar.createBoolean('L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO');
 
   private readonly elecContactor3XGVar = RegisteredSimVar.createBoolean('L:A32NX_ELEC_CONTACTOR_3XG_IS_CLOSED');
+  private readonly elecContactor3XGBVar = RegisteredSimVar.createBoolean('L:A32NX_ELEC_CONTACTOR_3XG_B_IS_CLOSED');
 
   private readonly avionicsVentExtractPbVar = RegisteredSimVar.createBoolean('L:A32NX_VENTILATION_EXTRACT_TOGGLE');
   private readonly avionicsVentBlowerPbVar = RegisteredSimVar.createBoolean('L:A32NX_VENTILATION_BLOWER_TOGGLE');
@@ -2184,7 +2223,8 @@ export class PseudoFWC {
     this.sdac00210Word.setBitValue(24, !this.bat2PbAutoVar.get());
     this.sdac00211Word.set(0);
     this.sdac00211Word.setSsm(Arinc429SignStatusMatrix.NormalOperation);
-    this.sdac00211Word.setBitValue(15, this.elecContactor3XGVar.get());
+    // The A330 can supply the main buses through either external power contactor.
+    this.sdac00211Word.setBitValue(15, this.elecContactor3XGVar.get() || this.elecContactor3XGBVar.get());
 
     this.sdac00300Word.set(0);
     this.sdac00300Word.setSsm(Arinc429SignStatusMatrix.NormalOperation);
@@ -2276,7 +2316,11 @@ export class PseudoFWC {
     );
     this.toConfigHalfSecondTriggeredNode.write(this.toConfigPulseNode.read(), deltaTime);
 
-    this.flightPhaseInhibitOverrideNode.write(this.ecpRecallPulseUp, this.flightPhaseEndedPulseNode.read());
+    // DSC-31-30 p.2. A brief RCL must leave the takeoff/landing inhibit in force.
+    const heldBefore = this.recallHeldMs;
+    this.recallHeldMs = this.ecpRecallLevel ? heldBefore + Math.max(0, deltaTime) : 0;
+    const longRecall = heldBefore <= 3000 && this.recallHeldMs > 3000;
+    this.flightPhaseInhibitOverrideNode.write(longRecall, this.flightPhaseEndedPulseNode.read());
 
     this.showTakeoffInhibit.set(
       this.toInhibitTimer.write(this.flightPhase345.get() && !this.flightPhaseInhibitOverrideNode.read(), deltaTime),
@@ -2291,13 +2335,29 @@ export class PseudoFWC {
     /** SDAC acquisition */
     this.acquireSdac();
 
-    this.flapsIndex.set(SimVar.GetSimVarValue('L:A32NX_FLAPS_CONF_INDEX', 'number'));
+    const sfccStatus = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_1_SLAT_FLAP_SYSTEM_STATUS_WORD');
+    // Bit 12 of the SFCC actual position word confirms fully retracted slats.
+    const slatPosition = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_1_SLAT_FLAP_ACTUAL_POSITION_WORD');
+    const slatsOut = slatPosition.isNormalOperation() && !slatPosition.bitValue(12);
+    this.overspeedFlapLimit.set(
+      flapOverspeedVfe(
+        SimVar.GetSimVarValue('L:A32NX_FLAPS_CONF_INDEX', 'number'),
+        sfccStatus.bitValueOr(19, false),
+        sfccStatus.bitValueOr(22, false),
+        this.adr1Cas.get().valueOr(0),
+        slatsOut,
+      ),
+    );
 
     // RA acquisition
     const radioHeight1 = this.radioHeight1.setFromSimVar('L:A32NX_RA_1_RADIO_ALTITUDE');
     const radioHeight2 = this.radioHeight2.setFromSimVar('L:A32NX_RA_2_RADIO_ALTITUDE');
 
-    this.extPwrConnected.set(SimVar.GetSimVarValue('L:A32NX_ELEC_CONTACTOR_3XG_IS_CLOSED', 'bool'));
+    this.packFlowSelector.set(SimVar.GetSimVarValue('L:A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position', 'number'));
+    this.extPwrConnected.set(
+      !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:1', 'bool') ||
+      !!SimVar.GetSimVarValue('L:A32NX_EXT_PWR_AVAIL:2', 'bool'),
+    );
 
     /* ENGINE AND THROTTLE acquisition */
 
@@ -2340,8 +2400,10 @@ export class PseudoFWC {
     this.fuel.set(SimVar.GetSimVarValue('A:INTERACTIVE POINT OPEN:9', 'percent'));
     this.usrStartRefueling.set(SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'bool'));
     this.engSelectorPosition.set(SimVar.GetSimVarValue('L:XMLVAR_ENG_MODE_SEL', 'Enum'));
-    this.eng1AntiIce.set(SimVar.GetSimVarValue('ENG ANTI ICE:1', 'bool'));
-    this.eng2AntiIce.set(SimVar.GetSimVarValue('ENG ANTI ICE:2', 'bool'));
+    this.eng1AntiIce.set(!!SimVar.GetSimVarValue('L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION', 'bool'));
+    this.eng1AntiIceOperating.set(!!SimVar.GetSimVarValue('L:A32NX_A339_NAI_1_OPERATIONAL', 'bool'));
+    this.eng2AntiIce.set(!!SimVar.GetSimVarValue('L:A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION', 'bool'));
+    this.eng2AntiIceOperating.set(!!SimVar.GetSimVarValue('L:A32NX_A339_NAI_2_OPERATIONAL', 'bool'));
     this.thr1TLA.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_TLA:1', 'number'));
     this.thr2TLA.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_TLA:2', 'number'));
     this.autoThrustStatus.set(SimVar.GetSimVarValue('L:A32NX_AUTOTHRUST_STATUS', 'enum'));
@@ -2380,23 +2442,28 @@ export class PseudoFWC {
     this.masterCautionCancelPulseUp = masterCautionPbLeftPulse || masterCautionPbRightPulse;
 
     /* HYDRAULICS acquisition */
-    this.blueElecPumpPBAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO', 'bool'));
-    this.blueLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_EDPUMP_LOW_PRESS', 'bool'));
+    const hydFlag = (key: string) => !!SimVar.GetSimVarValue('L:A32NX_A339_HYD_' + key, 'bool');
     this.blueRvrLow.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_RESERVOIR_LEVEL_IS_LOW', 'bool'));
     this.blueRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_RESERVOIR_OVHT', 'bool'));
-    this.eng1pumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO', 'bool'));
-    this.eng2pumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO', 'bool'));
-    this.greenLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_EDPUMP_LOW_PRESS', 'bool'));
     this.greenRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_RESERVOIR_OVHT', 'bool'));
-    this.hydPTU.set(SimVar.GetSimVarValue('L:A32NX_HYD_PTU_ON_ECAM_MEMO', 'Bool'));
-    this.ptuAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_PTU_PB_IS_AUTO', 'bool'));
-    this.yellowLP.set(SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_EDPUMP_LOW_PRESS', 'bool'));
     this.yellowRvrOvht.set(SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_RESERVOIR_OVHT', 'bool'));
-    this.yepumpPBisAuto.set(SimVar.GetSimVarValue('L:A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO', 'bool'));
-
+    this.eng1pumpPBisAuto.set(!hydFlag('G1_OFF') && !hydFlag('B1_OFF'));
+    this.eng2pumpPBisAuto.set(!hydFlag('G2_OFF') && !hydFlag('Y2_OFF'));
+    this.hydElecPump.set(hydFlag('G_RUN') || hydFlag('B_RUN') || hydFlag('Y_RUN'));
+    this.hydG1Fault.set(hydFlag('G1_FAULT') && !this.greenRvrOvht.get());
+    this.hydG2Fault.set(hydFlag('G2_FAULT') && !this.greenRvrOvht.get());
+    this.hydB1Fault.set(hydFlag('B1_FAULT') && !this.blueRvrOvht.get());
+    this.hydY2Fault.set(hydFlag('Y2_FAULT') && !this.yellowRvrOvht.get());
+    this.hydGFault.set(hydFlag('G_FAULT') && !this.greenRvrOvht.get());
+    this.hydBFault.set(hydFlag('B_FAULT') && !this.blueRvrOvht.get());
+    this.hydYFault.set(hydFlag('Y_FAULT') && !this.yellowRvrOvht.get());
     const blueSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_BLUE_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
     const greenSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_GREEN_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
     const yellowSysPressurised = SimVar.GetSimVarValue('L:A32NX_HYD_YELLOW_SYSTEM_1_SECTION_PRESSURE_SWITCH', 'bool');
+
+    this.greenLP.set(!greenSysPressurised);
+    this.blueLP.set(!blueSysPressurised);
+    this.yellowLP.set(!yellowSysPressurised);
 
     this.blueSysAbnormalLowPressure.set(
       !blueSysPressurised &&
@@ -2483,16 +2550,16 @@ export class PseudoFWC {
       parkBrakeFor2Seconds && this.flightPhase678.get() && !this.flightPhase7PulseNode.read(),
     );
 
-    this.yellowAccuLoPr.set(this.sdac00511Word.bitValue(22));
-    this.yellowAccuLoPrWarning.set(
-      this.yellowAccuLoPr.get() &&
-        !(this.sdac00200Word.bitValue(22) && !yellowSysPressurised) &&
+    this.blueAccuLoPr.set(this.sdac00511Word.bitValue(22));
+    this.blueAccuLoPrWarning.set(
+      this.blueAccuLoPr.get() &&
+        !(this.sdac00200Word.bitValue(22) && !blueSysPressurised) &&
         !this.sdac00411Word.bitValue(29) &&
         !this.flightPhase9PulseNode.read(),
     );
     this.parkBrakeLowPrWarning.set(
       !this.sdac00411Word.bitValue(29) &&
-        !yellowSysPressurised &&
+        !blueSysPressurised &&
         this.sdac00511Word.bitValue(22) &&
         this.sdac00200Word.bitValue(22) &&
         !this.flightPhase9PulseNode.read(),
@@ -2605,9 +2672,13 @@ export class PseudoFWC {
     this.aircraftOnGround.set(onGround);
     this.autoCallouts.update(deltaTime);
     // AP OFF Voluntary
-    const anyApEngaged: boolean =
-      SimVar.GetSimVarValue('L:A32NX_FMGC_1_AP_ENGAGED', SimVarValueType.Bool) ||
-      SimVar.GetSimVarValue('L:A32NX_FMGC_2_AP_ENGAGED', SimVarValueType.Bool);
+    const anyApEngaged = apEngagedForWarnings(
+      this.onGroundImmediate,
+      SimVar.GetSimVarValue('L:A32NX_FMGC_1_AP_ENGAGED', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_1_HEALTHY', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_2_AP_ENGAGED', SimVarValueType.Bool),
+      SimVar.GetSimVarValue('L:A32NX_FMGC_2_HEALTHY', SimVarValueType.Bool),
+    );
     this.apOffVoluntaryPulse1.write(anyApEngaged);
     this.apOffVoluntaryConfirm.write(!anyApEngaged, deltaTime);
 
@@ -2979,7 +3050,9 @@ export class PseudoFWC {
       : (dmcRightSelectedIrDiscreteWord.value >> 25) & 0x7;
     const leftNavMode = leftAlignTime === 0 && !dmcLeftSelectedIrDiscreteWord.isInvalid();
     const rightNavMode = rightAlignTime === 0 && !dmcRightSelectedIrDiscreteWord.isInvalid();
-    this.alignTime = Math.max(leftAlignTime, rightAlignTime);
+    // The DMC field saturates at 7 and can omit the unselected IR3.
+    const secondsLeft = SimVar.GetSimVarValue('L:A32NX_ADIRS_REMAINING_IR_ALIGNMENT_TIME', 'seconds');
+    this.alignTime = secondsLeft > 0 ? Math.min(17, Math.ceil(secondsLeft / 60)) : Math.max(leftAlignTime, rightAlignTime);
     this.navMode = this.alignTime === 0 && (leftNavMode || rightNavMode);
     const irs1InAlign = this.sdac00401Word.bitValue(26);
     const irs2InAlign = this.sdac00410Word.bitValue(26);
@@ -3005,7 +3078,7 @@ export class PseudoFWC {
       (this.oneIrsInAlign || leftInAlignSubmode || rightInAlignSubmode) &&
         (flightPhase === 1 || flightPhase === 2) &&
         !configMemoComputed &&
-        ((this.alignTime >= 1 && this.alignTime <= 3) || this.navMode || this.oneIrsInAlign),
+        this.alignTime <= 3 && (this.alignTime >= 1 || this.navMode || this.oneIrsInAlign),
     );
 
     /* 22 - AUTOFLIGHT */
@@ -3132,7 +3205,8 @@ export class PseudoFWC {
     );
 
     this.hotAirDisagrees.set(
-      this.acsc1DiscreteWord1.bitValueOr(27, false) && this.acsc2DiscreteWord1.bitValueOr(27, false),
+      // Independent A339 hot-air feeds. Either side can report a fault.
+      this.acsc1DiscreteWord1.bitValueOr(27, false) || this.acsc2DiscreteWord1.bitValueOr(27, false),
     );
     this.hotAirOpen.set(
       !this.acsc1DiscreteWord1.bitValueOr(20, false) || !this.acsc2DiscreteWord1.bitValueOr(20, false),
@@ -3307,7 +3381,6 @@ export class PseudoFWC {
     this.noSmoking.set(SimVar.GetSimVarValue('L:A32NX_NO_SMOKING_MEMO', 'bool'));
     this.noSmokingSwitchPosition.set(SimVar.GetSimVarValue('L:XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position', 'Enum'));
     this.strobeLightsOn.set(SimVar.GetSimVarValue('L:LIGHTING_STROBE_0', 'Bool'));
-    this.gpwsFlaps3.set(SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'Bool') && !this.elecEmergency.get());
     this.gpwsFlapMode.set(SimVar.GetSimVarValue('L:A32NX_GPWS_FLAP_OFF', 'Bool'));
     this.gpwsTerrOff.set(SimVar.GetSimVarValue('L:A32NX_GPWS_TERR_OFF', 'Bool'));
     this.predWSOn.set(SimVar.GetSimVarValue('L:A32NX_SWITCH_RADAR_PWS_Position', 'Bool'));
@@ -3325,17 +3398,26 @@ export class PseudoFWC {
     this.trueNorthRef.set(SimVar.GetSimVarValue('L:A32NX_PUSH_TRUE_REF', 'bool'));
 
     /* FUEL */
-    const fuelGallonsToKg = SimVar.GetSimVarValue('FUEL WEIGHT PER GALLON', 'kilogram');
-    this.centerFuelQuantity.set(SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'gallons') * fuelGallonsToKg);
-    this.fuelXFeedPBOn.set(SimVar.GetSimVarValue('L:XMLVAR_Momentary_PUSH_OVHD_FUEL_XFEED_Pressed', 'bool'));
-
-    const leftInnerFuelQuantity = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'gallons') * fuelGallonsToKg;
-    const rightInnerFuelQuantity = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'gallons') * fuelGallonsToKg;
-    const leftFuelLow = leftInnerFuelQuantity < 2520;
-    const rightFuelLow = rightInnerFuelQuantity < 2520;
-    this.lrTankLow.set(this.lrTankLowConfirm.write(leftFuelLow && rightFuelLow, deltaTime));
-    this.leftFuelLow.set(this.leftFuelLowConfirm.write(leftFuelLow && !this.lrTankLow.get(), deltaTime));
-    this.rightFuelLow.set(this.rightFuelLowConfirm.write(rightFuelLow && !this.lrTankLow.get(), deltaTime));
+    const fuelFlag = (key: string) => !!SimVar.GetSimVarValue('L:A32NX_A339_' + key, 'number');
+    this.fuelXFeedPBOn.set(!!SimVar.GetSimVarValue('FUELSYSTEM VALVE OPEN:3', 'bool'));
+    this.outerTransfer.set(fuelFlag('L_OUTR_GPS') || fuelFlag('R_OUTR_GPS'));
+    this.outerTransferred.set(fuelFlag('OUTR_XFRD'));
+    const leftFuelLow = fuelFlag('L_INNER_LOW');
+    const rightFuelLow = fuelFlag('R_INNER_LOW');
+    this.lrTankLow.set(leftFuelLow && rightFuelLow);
+    this.leftFuelLow.set(leftFuelLow && !rightFuelLow);
+    this.rightFuelLow.set(rightFuelLow && !leftFuelLow);
+    this.fuelL1Fault.set(fuelFlag('L1_FAULT'));
+    this.fuelR1Fault.set(fuelFlag('R1_FAULT'));
+    this.fuelL2Fault.set(fuelFlag('L2_FAULT'));
+    this.fuelR2Fault.set(fuelFlag('R2_FAULT'));
+    this.fuelLStbyFault.set(fuelFlag('L_STBY_FAULT'));
+    this.fuelRStbyFault.set(fuelFlag('R_STBY_FAULT'));
+    this.fuelCtrLFault.set(fuelFlag('CTR_L_FAULT'));
+    this.fuelCtrRFault.set(fuelFlag('CTR_R_FAULT'));
+    this.fuelCtrFault.set(fuelFlag('CTR_FAULT'));
+    this.fuelOutrFault.set(fuelFlag('OUTR_FAULT'));
+    this.fuelTrimFault.set(fuelFlag('TRIM_FAULT'));
 
     /* F/CTL */
     const fcdc1DiscreteWord1 = Arinc429Word.fromSimVarValue('L:A32NX_FCDC_1_DISCRETE_WORD_1');
@@ -3362,10 +3444,6 @@ export class PseudoFWC {
       (fcdc1DiscreteWord1.bitValueOr(23, false) ||
         fcdc2DiscreteWord1.bitValueOr(23, false) ||
         (!this.elac1HydConfirmNodeOutput.get() && se1f));
-    this.elac1FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(19, false) || fcdc2DiscreteWord3.bitValueOr(19, false)) &&
-        (fcdc1DiscreteWord1.bitValueOr(23, false) || fcdc2DiscreteWord1.bitValueOr(23, false)),
-    );
     this.elac1HydConfirmNodeOutput.set(
       this.elac1HydConfirmNode.write(!greenSysPressurised && !blueSysPressurised, deltaTime),
     );
@@ -3384,10 +3462,6 @@ export class PseudoFWC {
       (fcdc1DiscreteWord1.bitValueOr(24, false) ||
         fcdc2DiscreteWord1.bitValueOr(24, false) ||
         (!this.elac2HydConfirmNodeOutput.get() && se2f));
-    this.elac2FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(20, false) || fcdc2DiscreteWord3.bitValueOr(20, false)) &&
-        (fcdc1DiscreteWord1.bitValueOr(24, false) || fcdc2DiscreteWord1.bitValueOr(24, false)),
-    );
     this.elac2HydConfirmNodeOutput.set(
       this.elac2HydConfirmNode.write((!greenSysPressurised || !yellowSysPressurised) && !blueSysPressurised, deltaTime),
     );
@@ -3403,9 +3477,6 @@ export class PseudoFWC {
         !this.sdac00411Word.bitValue(29) &&
         ss1f,
     );
-    this.sec1FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(27, false) || fcdc2DiscreteWord3.bitValueOr(27, false)),
-    );
 
     // SEC 2 FAULT computation
     const ss2f = fcdc1DiscreteWord1.bitValueOr(26, false) || fcdc2DiscreteWord1.bitValueOr(26, false);
@@ -3417,9 +3488,6 @@ export class PseudoFWC {
         !this.sdac00410Word.bitValue(29) &&
         ss2f,
     );
-    this.sec2FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(28, false) || fcdc2DiscreteWord3.bitValueOr(28, false)),
-    );
 
     // SEC 3 FAULT computation
     const ss3f = fcdc1DiscreteWord1.bitValueOr(29, false) || fcdc2DiscreteWord1.bitValueOr(29, false);
@@ -3430,9 +3498,6 @@ export class PseudoFWC {
       ) &&
         !this.sdac00410Word.bitValue(29) &&
         ss3f,
-    );
-    this.sec3FaultLine123Display.set(
-      !(fcdc1DiscreteWord3.bitValueOr(29, false) || fcdc2DiscreteWord3.bitValueOr(29, false)),
     );
 
     // FCDC 1+2 FAULT computation
@@ -3981,16 +4046,25 @@ export class PseudoFWC {
     this.fireButton1.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_ENG1', 'bool'));
     this.fireButton2.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_ENG2', 'bool'));
     this.fireButtonAPU.set(SimVar.GetSimVarValue('L:A32NX_FIRE_BUTTON_APU', 'bool'));
+    this.eng1StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:1', 'number'));
+    this.eng2StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:2', 'number'));
     this.eng1FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG1', 'bool'));
     this.eng2FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG2', 'bool'));
-    this.apuFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool'));
+    // CEB DSC-26-20-20 p.5. Battery-only ground test lights the panel locally.
+    // Keep this gate on the test input only. Static inverter AC is not a main bus.
+    const apuTestHeld = !!SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool');
+    const localApuTest =
+      (onGround || this.onGroundImmediate) &&
+      !this.ac1BusPoweredVar.get() &&
+      !this.ac2BusPoweredVar.get() &&
+      this.emergencyElectricGeneratorPotential.get() < 1 &&
+      !!SimVar.GetSimVarValue('L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED', 'bool');
+    this.apuFireTest.set(apuTestHeld && !localApuTest);
     this.eng1Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT1_Discharge', 'bool'));
     this.eng1Agent2PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT2_Discharge', 'bool'));
     this.eng2Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT1_Discharge', 'bool'));
     this.eng2Agent2PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT2_Discharge', 'bool'));
     this.apuAgentPB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_APU_AGENT1_Discharge', 'bool'));
-    this.cargoFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_CARGO', 'bool'));
-    this.cargoFireAgentDisch.set(SimVar.GetSimVarValue('L:A32NX_CARGOSMOKE_FWD_DISCHARGED', 'bool'));
 
     this.agent1Eng1Discharge.set(this.agent1Eng1DischargeTimer.write(this.fireButton1.get(), deltaTime));
     this.agent2Eng1Discharge.set(
@@ -4010,21 +4084,24 @@ export class PseudoFWC {
 
     const icePercentage = SimVar.GetSimVarValue('STRUCTURAL ICE PCT', 'percent over 100');
     const tat = SimVar.GetSimVarValue('TOTAL AIR TEMPERATURE', 'celsius');
-    const inCloud = SimVar.GetSimVarValue('AMBIENT IN CLOUD', 'boolean');
-    const iceDetected1 = this.iceDetectedTimer1.write(icePercentage >= 0.1 && tat < 10 && !onGround, deltaTime);
+    // DSC-30-20/30/70. The ground-test timer does not deselect WING.
+    const ice = this.iceDetection.update(
+      deltaTime,
+      [this.dcEssBusPoweredVar.get(), this.dc2BusPoweredVar.get()],
+      icePercentage,
+      tat,
+      [
+        this.eng1AntiIce.get() && this.eng1AntiIceOperating.get(),
+        this.eng2AntiIce.get() && this.eng2AntiIceOperating.get(),
+        this.wingAntiIce.get(),
+      ],
+    );
+    const iceDetected1 = this.iceDetectedTimer1.write(ice.detected && !onGround, deltaTime);
     this.iceDetectedTimer2Status.set(
       this.iceDetectedTimer2.write(iceDetected1 && !(this.eng1AntiIce.get() && this.eng2AntiIce.get()), deltaTime),
     );
-    this.iceSevereDetectedTimerStatus.set(
-      this.iceSevereDetectedTimer.write(icePercentage >= 0.5 && tat < 10 && !onGround, deltaTime),
-    );
-    const iceNotDetected1 = this.iceNotDetTimer1.write(
-      this.eng1AntiIce.get() || this.eng2AntiIce.get() || this.wingAntiIce.get(),
-      deltaTime,
-    );
-    this.iceNotDetTimer2Status.set(
-      this.iceNotDetTimer2.write(iceNotDetected1 && !(icePercentage >= 0.1 || (tat < 10 && inCloud === 1)), deltaTime),
-    );
+    this.iceSevereDetectedTimerStatus.set(this.iceSevereDetectedTimer.write(ice.severe && !onGround, deltaTime));
+    this.iceNotDetected.set(ice.clear);
 
     /* ELECTRICAL */
     this.ratOutMemo.set(this.sdac00101Word.bitValue(28));
@@ -4419,14 +4496,42 @@ export class PseudoFWC {
 
     this.configPortableDevices.set(NXDataStore.getLegacy('CONFIG_USING_PORTABLE_DEVICES', '1') !== '0');
 
-    /* CABIN READY */
-
-    const callPushAft = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_AFT', 'bool');
-    const callPushAll = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_ALL', 'bool');
-    const callPushFwd = SimVar.GetSimVarValue('L:PUSH_OVHD_CALLS_FWD', 'bool');
-    if (callPushAft || callPushAll || callPushFwd) {
-      SimVar.SetSimVarValue('L:A32NX_CABIN_READY', 'bool', 1);
-    }
+    // DSC-35. A rejected CPC cannot vote against the remaining healthy channel.
+    const vote = (word: Arinc429Register) =>
+      !word.isNormalOperation() || word.bitValueOr(12, false) ? -1 : Number(word.bitValueOr(14, false));
+    const cabinAltitude = Arinc429Word.fromSimVarValue(
+      `L:A32NX_PRESS_CPC_${activeCpcNumber}_CABIN_ALTITUDE`,
+    ).valueOr(SimVar.GetSimVarValue('L:A32NX_PRESS_MAN_CABIN_ALTITUDE', 'feet'));
+    const ventAlerts = this.ventilation.update(deltaTime / 1000, [this.cabFanHasFault1.get(), this.cabFanHasFault2.get()]);
+    const fctl = this.flightControls.update(
+      deltaTime / 1000,
+      [fcdc1DiscreteWord1, fcdc2DiscreteWord1].some((word) => word.bitValueOr(11, false) && word.bitValueOr(16, false)),
+      [
+        this.elac1FaultConfirmNodeOutput.get(),
+        this.elac2FaultConfirmNodeOutput.get(),
+        this.sec3FaultCondition.get(),
+        this.sec1FaultCondition.get(),
+        this.sec2FaultCondition.get(),
+      ],
+    );
+    this.turbDampOff.set(fctl.off);
+    const leftPanel = this.leftOverhead.update(deltaTime / 1000);
+    this.terrStandby.set(leftPanel.standby);
+    // Mask bits represent failed, selected channels, never the transient lamp check.
+    const adrFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_ADR_FAULT_MASK', 'number');
+    const irFaults = SimVar.GetSimVarValue('L:A32NX_A339_ADIRS_IR_FAULT_MASK', 'number');
+    const equipment = this.cabinEquipment.update(
+      deltaTime / 1000, this.fwcFlightPhase.get(), cabinAltitude, vote(this.cpc1DiscreteWord), vote(this.cpc2DiscreteWord),
+    );
+    const monitoredDoors = this.doorSystem.update(deltaTime / 1000, this.engine1Running.get() || this.engine2Running.get());
+    this.systemWarnings.forEach((value, key) =>
+      value.set((key.startsWith('DOOR_') && !!(monitoredDoors.alert & (1 << Number(key.slice(5))))) ||
+        ventAlerts.has(key) || fctl.alerts.has(key) || leftPanel.alerts.has(key) ||
+        key === 'ADR_' + adrFaults || key === 'IR_' + irFaults || key === 'EMITTING_' + equipment.emitting),
+    );
+    this.passengerOxyMemo.set(equipment.oxygen);
+    this.cvrFault.set(equipment.cvr);
+    this.dfdrFault.set(equipment.dfdr);
 
     /* MASTER CAUT/WARN BUTTONS */
     if (this.masterCautionCancelPulseUp) {
@@ -4450,14 +4555,8 @@ export class PseudoFWC {
       this.eng1pumpPBisAuto.get() &&
       this.eng2pumpPBisAuto.get();
 
-    const cabinMidLeft = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent');
-    const catering1 = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:1', 'percent');
-    const catering2 = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:2', 'percent');
-    const cabinAftLeft = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:3', 'percent');
-    const cargo = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:4', 'percent');
-
     const speeds = !toSpeedsTooLow && !toV2VRV2Disagree && !fmToSpeedsNotInserted;
-    const doors = !!(cabinMidLeft === 0 && cabinAftLeft === 0 && catering1 === 0 && catering2 === 0 && cargo === 0);
+    const doors = !monitoredDoors.inhibit;
     const surfacesNotTo =
       flapsNotInToPos ||
       slatsNotInToPos ||
@@ -4547,13 +4646,18 @@ export class PseudoFWC {
       this.ecpClearPulseUpHandled = true;
     }
 
+    // CEB DSC-31-30 p.2. An empty recall displays NORMAL for three seconds.
+    this.recallNormalMs = Math.max(0, this.recallNormalMs - deltaTime);
     if (!this.ecpRecallPulseUp) {
       this.ecpRecallPulseUpHandled = false;
     }
 
     if (this.ecpRecallPulseUp && !this.ecpRecallPulseUpHandled) {
       if (this.recallFailures.length > 0) {
+        this.recallNormalMs = 0;
         this.failuresLeft.push(...this.recallFailures.splice(0));
+      } else {
+        this.recallNormalMs = 3000;
       }
 
       this.ecpRecallPulseUpHandled = true;
@@ -4578,7 +4682,7 @@ export class PseudoFWC {
 
     // fire always forces the master warning and SC aural on
     this.fireActive.set(
-      [this.eng1FireTest.get(), this.eng2FireTest.get(), this.apuFireTest.get(), this.cargoFireTest.get()].some(
+      [this.eng1FireTest.get(), this.eng2FireTest.get(), this.apuFireTest.get(), ventAlerts.has('FWD_SMOKE') || ventAlerts.has('AFT_SMOKE') || ventAlerts.has('AVNCS_SMOKE')].some(
         (e) => e,
       ),
     );
@@ -4754,7 +4858,7 @@ export class PseudoFWC {
 
     const failLeft = tempFailureArrayLeft.length > 0;
 
-    const orderedFailureArrayLeft = this.mapOrder(tempFailureArrayLeft);
+    const orderedFailureArrayLeft = this.mapOrder(combineDoorWarnings(tempFailureArrayLeft));
     const orderedFailureArrayRight = this.mapOrder(tempFailureArrayRight);
     this.ewdLeftFailureActive.set(failLeft);
 
@@ -4812,7 +4916,9 @@ export class PseudoFWC {
 
     this.activeFailureSysPage.set(activeFailureSysPage);
 
+    if (failLeft || orderedFailureArrayRight.length > 0) this.recallNormalMs = 0;
     const orderedMemoArrayLeft = this.mapOrder(tempMemoArrayLeft);
+    if (this.recallNormalMs > 0) orderedMemoArrayLeft.unshift('000000001');
     let orderedMemoArrayRight: string[] = this.mapOrder(tempMemoArrayRight);
 
     if (!failLeft) {
@@ -5242,7 +5348,7 @@ export class PseudoFWC {
       codesToReturn: ['240060001'],
       memoInhibit: () => false,
       failure: 1,
-      sysPage: EcamSysPage.ELECAC,
+      sysPage: EcamSysPage.ELECDC,
       side: 'LEFT',
     },
     2400610: {
@@ -5253,7 +5359,7 @@ export class PseudoFWC {
       codesToReturn: ['240061001'],
       memoInhibit: () => false,
       failure: 1,
-      sysPage: EcamSysPage.ELECAC,
+      sysPage: EcamSysPage.ELECDC,
       side: 'LEFT',
     },
     2400620: {
@@ -5447,11 +5553,7 @@ export class PseudoFWC {
     3400210: {
       // OVERSPEED FLAPS FULL
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 5 && computedAirSpeedToNearest2 > 184,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 180),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340021001', '340021002'],
       memoInhibit: () => false,
@@ -5463,11 +5565,7 @@ export class PseudoFWC {
     3400220: {
       // OVERSPEED FLAPS 3
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 4 && computedAirSpeedToNearest2 > 190,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 186),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340022001', '340022002'],
       memoInhibit: () => false,
@@ -5479,13 +5577,9 @@ export class PseudoFWC {
     3400230: {
       // OVERSPEED FLAPS 2
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 3 && computedAirSpeedToNearest2 > 200,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
-      whichCodeToReturn: () => [0, 1],
-      codesToReturn: ['340023001', '340023002'],
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 196 || limit === 205),
+      whichCodeToReturn: () => [0, this.overspeedFlapLimit.get() === 205 ? 2 : 1],
+      codesToReturn: ['340023001', '340023002', '340023003'],
       memoInhibit: () => false,
       failure: 3,
       sysPage: EcamSysPage.NONE,
@@ -5495,11 +5589,7 @@ export class PseudoFWC {
     3400235: {
       // OVERSPEED FLAPS 1+F
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 2 && computedAirSpeedToNearest2 > 219,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 215),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340023501', '340023502'],
       memoInhibit: () => false,
@@ -5511,11 +5601,7 @@ export class PseudoFWC {
     3400240: {
       // OVERSPEED FLAPS 1
       flightPhaseInhib: [2, 3, 4, 8, 9, 10],
-      simVarIsActive: MappedSubject.create(
-        ([flapsIndex, computedAirSpeedToNearest2]) => flapsIndex === 1 && computedAirSpeedToNearest2 > 244,
-        this.flapsIndex,
-        this.computedAirSpeedToNearest2,
-      ),
+      simVarIsActive: this.overspeedFlapLimit.map((limit) => limit === 240),
       whichCodeToReturn: () => [0, 1],
       codesToReturn: ['340024001', '340024002'],
       memoInhibit: () => false,
@@ -5578,6 +5664,68 @@ export class PseudoFWC {
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
+    2310401: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.cvrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['231040101'],
+      memoInhibit: () => false,
+      failure: 1,
+      sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
+    3160101: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.dfdrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['316010101'],
+      memoInhibit: () => false,
+      failure: 1,
+      sysPage: EcamSysPage.NONE,
+      side: 'LEFT',
+    },
+    8000010: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.eng1StartFault.map((fault) => fault > 0),
+      whichCodeToReturn: () => [0, this.eng1StartFault.get()],
+      codesToReturn: [
+        '800001001',
+        '800001002',
+        '800001003',
+        '800001004',
+        '800001005',
+        '800001006',
+        '800001007',
+        '800001008',
+        '800001009',
+        '800001010',
+      ],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.ENG,
+      side: 'LEFT',
+    },
+    8000020: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.eng2StartFault.map((fault) => fault > 0),
+      whichCodeToReturn: () => [0, this.eng2StartFault.get()],
+      codesToReturn: [
+        '800002001',
+        '800002002',
+        '800002003',
+        '800002004',
+        '800002005',
+        '800002006',
+        '800002007',
+        '800002008',
+        '800002009',
+        '800002010',
+      ],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.ENG,
       side: 'LEFT',
     },
     2600010: {
@@ -5744,91 +5892,46 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
-    2700110: {
-      // ELAC 1 FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.elac1FaultConfirmNodeOutput,
-      whichCodeToReturn: () => [
-        0,
-        this.elac1FaultLine123Display.get() ? 1 : null,
-        this.elac1FaultLine123Display.get() ? 2 : null,
-        this.elac1FaultLine123Display.get() ? 3 : null,
-        this.elac1FaultLine45Display.get() ? 4 : null,
-        this.elac1FaultLine45Display.get() ? 5 : null,
-      ],
-      codesToReturn: ['270011001', '270011002', '270011003', '270011004', '270011005', '270011006'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700120: {
-      // ELAC 2 FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.elac2FaultConfirmNodeOutput,
-      whichCodeToReturn: () => [
-        0,
-        this.elac2FaultLine123Display.get() ? 1 : null,
-        this.elac2FaultLine123Display.get() ? 2 : null,
-        this.elac2FaultLine123Display.get() ? 3 : null,
-        this.elac2FaultLine45Display.get() ? 4 : null,
-        this.elac2FaultLine45Display.get() ? 5 : null,
-      ],
-      codesToReturn: ['270012001', '270012002', '270012003', '270012004', '270012005', '270012006'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700210: {
-      // SEC 1 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec1FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec1FaultLine123Display.get() ? 1 : null,
-        this.sec1FaultLine123Display.get() ? 2 : null,
-        this.sec1FaultLine123Display.get() ? 3 : null,
-        this.speedBrakeDoNotUse.get() ? 4 : null,
-      ],
-      codesToReturn: ['270021001', '270021002', '270021003', '270021004', '270021005'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700220: {
-      // SEC 2 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec2FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec2FaultLine123Display.get() ? 1 : null,
-        this.sec2FaultLine123Display.get() ? 2 : null,
-        this.sec2FaultLine123Display.get() ? 3 : null,
-      ],
-      codesToReturn: ['270022001', '270022002', '270022003', '270022004'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
-    2700230: {
-      // SEC 3 FAULT
-      flightPhaseInhib: [3, 4, 5],
-      simVarIsActive: this.sec3FaultCondition,
-      whichCodeToReturn: () => [
-        0,
-        this.sec3FaultLine123Display.get() ? 1 : null,
-        this.sec3FaultLine123Display.get() ? 2 : null,
-        this.sec3FaultLine123Display.get() ? 3 : null,
-      ],
-      codesToReturn: ['270023001', '270023002', '270023003', '270023004'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.FCTL,
-      side: 'LEFT',
-    },
+    5298101: this.doorMessage(0, '529810101'),
+    5298102: this.doorMessage(1, '529810201'),
+    5298103: this.doorMessage(2, '529810301'),
+    5298104: this.doorMessage(3, '529810401'),
+    5298105: this.doorMessage(4, '529810501'),
+    5298106: this.doorMessage(5, '529810601'),
+    5298107: this.doorMessage(6, '529810701'),
+    5298108: this.doorMessage(7, '529810801'),
+    5298109: this.doorMessage(8, '529810901'),
+    5298110: this.doorMessage(9, '529811001'),
+    5298111: this.doorMessage(10, '529811101'),
+    2399001: this.systemMessage('EMITTING_1', '239900101', 2, EcamSysPage.NONE),
+    2399002: this.systemMessage('EMITTING_2', '239900201', 2, EcamSysPage.NONE),
+    2399003: this.systemMessage('EMITTING_3', '239900301', 2, EcamSysPage.NONE),
+    2399004: this.systemMessage('EMITTING_4', '239900401', 2, EcamSysPage.NONE),
+    2399005: this.systemMessage('EMITTING_5', '239900501', 2, EcamSysPage.NONE),
+    3498801: this.systemMessage('ADR_1', '349880101', 2, EcamSysPage.NONE),
+    3498802: this.systemMessage('ADR_2', '349880201', 2, EcamSysPage.NONE),
+    3498803: this.systemMessage('ADR_3', '349880301', 2, EcamSysPage.NONE),
+    3498804: this.systemMessage('ADR_4', '349880401', 2, EcamSysPage.NONE),
+    3498805: this.systemMessage('ADR_5', '349880501', 2, EcamSysPage.NONE),
+    3498806: this.systemMessage('ADR_6', '349880601', 2, EcamSysPage.NONE),
+    3498807: this.systemMessage('ADR_7', '349880701', 2, EcamSysPage.NONE),
+    3498811: this.systemMessage('IR_1', '349881101', 2, EcamSysPage.NONE),
+    3498812: this.systemMessage('IR_2', '349881201', 2, EcamSysPage.NONE),
+    3498813: this.systemMessage('IR_3', '349881301', 2, EcamSysPage.NONE),
+    3498814: this.systemMessage('IR_4', '349881401', 2, EcamSysPage.NONE),
+    3498815: this.systemMessage('IR_5', '349881501', 2, EcamSysPage.NONE),
+    3498816: this.systemMessage('IR_6', '349881601', 2, EcamSysPage.NONE),
+    3498817: this.systemMessage('IR_7', '349881701', 2, EcamSysPage.NONE),
+    3498601: this.systemMessage('GPWS_SYS', '349860101', 2, EcamSysPage.NONE),
+    3498602: this.systemMessage('GPWS_TERR', '349860201', 2, EcamSysPage.NONE),
+    2899101: this.systemMessage('EXCESS_AFT_CG', '289910101', 3, EcamSysPage.FUEL),
+    2498601: this.systemMessage('EMER_GEN', '249860101', 2, EcamSysPage.ELECAC),
+    2798401: this.systemMessage('PRIM_1', '279840101', 2, EcamSysPage.FCTL),
+    2798402: this.systemMessage('PRIM_2', '279840201', 2, EcamSysPage.FCTL),
+    2798403: this.systemMessage('PRIM_3', '279840301', 2, EcamSysPage.FCTL),
+    2798404: this.systemMessage('SEC_1', '279840401', 2, EcamSysPage.FCTL),
+    2798405: this.systemMessage('SEC_2', '279840501', 2, EcamSysPage.FCTL),
+    2798406: this.systemMessage('TURB_DAMP', '279840601', 2, EcamSysPage.FCTL),
     2700240: {
       // PITCH TRIM CONFIG
       flightPhaseInhib: [5, 6, 7, 8],
@@ -6053,9 +6156,8 @@ export class PseudoFWC {
         this.cabAltSetResetState2.get() ? 11 : null,
         this.cabAltSetResetState2.get() ? 12 : null,
         this.cabAltSetResetState2.get() ? 13 : null,
-        14,
-        15,
-        16,
+        this.passengerOxyMemo.get() === 0 ? 14 : null,
+        this.passengerOxyMemo.get() === 0 ? 15 : null,
       ],
       codesToReturn: [
         '213122101',
@@ -6362,21 +6464,31 @@ export class PseudoFWC {
       sysPage: EcamSysPage.COND,
       side: 'LEFT',
     },
-    2163218: {
-      // L+R CAB FAN FAULT
-      flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: MappedSubject.create(
-        ([cabFanHasFault1, cabFanHasFault2]) => cabFanHasFault1 && cabFanHasFault2,
-        this.cabFanHasFault1,
-        this.cabFanHasFault2,
-      ),
-      whichCodeToReturn: () => [0, 1],
-      codesToReturn: ['216321801', '216321802'],
-      memoInhibit: () => false,
-      failure: 2,
-      sysPage: EcamSysPage.COND,
-      side: 'LEFT',
-    },
+    2198200: this.systemMessage('EXTRACT', '219820001', 2, EcamSysPage.PRESS),
+    2198201: this.systemMessage('OVBD', '219820101', 2, EcamSysPage.PRESS),
+    2198202: this.systemMessage('CAB_L', '219820201', 2, EcamSysPage.COND),
+    2198203: this.systemMessage('CAB_R', '219820301', 2, EcamSysPage.COND),
+    2198204: this.systemMessage('CAB_BOTH', '219820401', 2, EcamSysPage.COND),
+    2198205: this.systemMessage('LANES', '219820501', 2, EcamSysPage.COND),
+    2198206: this.systemMessage('FWD_ISOL', '219820601', 2, EcamSysPage.COND),
+    2198207: this.systemMessage('FWD_VENT', '219820701', 2, EcamSysPage.COND),
+    2198208: this.systemMessage('FWD_HEAT', '219820801', 2, EcamSysPage.COND),
+    2198209: this.systemMessage('FWD_OVHT', '219820901', 2, EcamSysPage.COND),
+    2198210: this.systemMessage('BULK_ISOL', '219821001', 2, EcamSysPage.COND),
+    2198211: this.systemMessage('BULK_VENT', '219821101', 2, EcamSysPage.COND),
+    2198212: this.systemMessage('BULK_HEAT', '219821201', 2, EcamSysPage.COND),
+    2198213: this.systemMessage('BULK_OVHT', '219821301', 2, EcamSysPage.COND),
+    2698214: this.systemMessage('FWD_SMOKE', '269821401', 3, EcamSysPage.COND),
+    2698215: this.systemMessage('AFT_SMOKE', '269821501', 3, EcamSysPage.COND),
+    2698216: this.systemMessage('AVNCS_SMOKE', '269821601', 3, EcamSysPage.PRESS),
+    2698217: this.systemMessage('SDF_FAIL', '269821701', 2, EcamSysPage.COND),
+    2698218: this.systemMessage('FWD_DET', '269821801', 2, EcamSysPage.COND),
+    2698219: this.systemMessage('AFT_DET', '269821901', 2, EcamSysPage.COND),
+    2698220: this.systemMessage('AVNCS_DET', '269822001', 2, EcamSysPage.PRESS),
+    2698221: this.systemMessage('FWD_BTL_1', '269822101', 2, EcamSysPage.COND),
+    2698222: this.systemMessage('FWD_BTL_2', '269822201', 2, EcamSysPage.COND),
+    2698223: this.systemMessage('AFT_BTL_1', '269822301', 2, EcamSysPage.COND),
+    2698224: this.systemMessage('AFT_BTL_2', '269822401', 2, EcamSysPage.COND),
     2163260: {
       // LAV+GALLEY FAN FAULT
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
@@ -6419,37 +6531,6 @@ export class PseudoFWC {
       codesToReturn: ['216330501', '216330502', '216330503', '216330504', '216330505'],
       memoInhibit: () => false,
       failure: 1,
-      sysPage: EcamSysPage.NONE,
-      side: 'LEFT',
-    },
-    2600150: {
-      // SMOKE FWD CARGO SMOKE
-      flightPhaseInhib: [4, 5, 7, 8],
-      simVarIsActive: this.cargoFireTest,
-      // TODO no separate slats indication
-      whichCodeToReturn: () => [
-        0,
-        SimVar.GetSimVarValue('L:A32NX_OVHD_VENT_CAB_FANS_PB_IS_ON', 'bool') === 1 ? 2 : null,
-        [1, 10].includes(this.fwcFlightPhase.get()) && !this.cargoFireAgentDisch.get() ? 3 : null,
-        !this.cargoFireAgentDisch.get() ? 4 : null,
-        !this.aircraftOnGround.get() ? 5 : null,
-        !this.aircraftOnGround.get() ? 6 : null,
-        this.aircraftOnGround.get() ? 7 : null,
-        this.aircraftOnGround.get() ? 8 : null,
-      ],
-      codesToReturn: [
-        '260015001',
-        '260015002',
-        '260015003',
-        '260015004',
-        '260015005',
-        '260015006',
-        '260015007',
-        '260015008',
-        '260015009',
-      ],
-      memoInhibit: () => false,
-      failure: 3,
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
@@ -6626,9 +6707,9 @@ export class PseudoFWC {
       side: 'LEFT',
     },
     3243085: {
-      // BRAKES Y ACCU LO PR
+      // BRAKES B ACCU LO PR
       flightPhaseInhib: [3, 4, 5, 7, 8],
-      simVarIsActive: this.yellowAccuLoPrWarning,
+      simVarIsActive: this.blueAccuLoPrWarning,
       whichCodeToReturn: () => [
         0,
         this.fwcFlightPhase.get() === 9 ? 1 : null,
@@ -6725,12 +6806,82 @@ export class PseudoFWC {
       sysPage: EcamSysPage.NONE,
       side: 'LEFT',
     },
+    2900200: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydG1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900201: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydG2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020101'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900202: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydB1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020201'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900203: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydY2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020301'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900204: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydGFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020401'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900205: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydBFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020501'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2900206: {
+      flightPhaseInhib: [3, 4, 5, 7, 8],
+      simVarIsActive: this.hydYFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290020601'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
     2900126: {
       // *HYD  - Blue reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.blueRvrOvht,
-      whichCodeToReturn: () => [0, this.blueElecPumpPBAuto.get() ? 1 : null],
-      codesToReturn: ['290012601', '290012602'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012601'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
@@ -6740,13 +6891,8 @@ export class PseudoFWC {
       // *HYD  - Yellow reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.yellowRvrOvht,
-      whichCodeToReturn: () => [
-        0,
-        this.ptuAuto.get() ? 1 : null,
-        this.eng2pumpPBisAuto.get() ? 2 : null,
-        !this.yepumpPBisAuto.get() ? 3 : null,
-      ],
-      codesToReturn: ['290012701', '290012702', '290012703', '290012704'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012701'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
@@ -6756,11 +6902,121 @@ export class PseudoFWC {
       // *HYD  - Green reservoir overheat
       flightPhaseInhib: [3, 4, 5, 7, 8],
       simVarIsActive: this.greenRvrOvht,
-      whichCodeToReturn: () => [0, this.ptuAuto.get() ? 1 : null, this.eng1pumpPBisAuto.get() ? 2 : null],
-      codesToReturn: ['290012801', '290012802', '290012803'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['290012801'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.HYD,
+      side: 'LEFT',
+    },
+    2800200: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelL1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800201: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelR1Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020101'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800202: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelL2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020201'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800203: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelR2Fault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020301'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800204: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelLStbyFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020401'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800205: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelRStbyFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020501'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800206: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrLFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020601'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800207: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrRFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020701'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800208: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelCtrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020801'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800209: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelOutrFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280020901'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
+      side: 'LEFT',
+    },
+    2800210: {
+      flightPhaseInhib: [],
+      simVarIsActive: this.fuelTrimFault,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280021001'],
+      memoInhibit: () => false,
+      failure: 2,
+      sysPage: EcamSysPage.FUEL,
       side: 'LEFT',
     },
     2900143: {
@@ -6778,38 +7034,8 @@ export class PseudoFWC {
       // L+R WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.lrTankLow,
-      whichCodeToReturn: () => [
-        0,
-        1,
-        !this.leftFuelPump1Auto.get() ? 2 : null,
-        !this.leftFuelPump2Auto.get() ? 3 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump1Auto.get() ? 4 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump1Auto.get() ? 5 : null,
-        this.rightFuelPump1Auto.get() ? null : 6,
-        this.rightFuelPump2Auto.get() ? null : 7,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump2Auto.get() ? 8 : null,
-        this.centerFuelQuantity.get() > 250 && !this.centerFuelPump2Auto.get() ? 9 : null,
-        !this.fuelXFeedPBOn.get() ? 10 : null,
-        !this.fuelXFeedPBOn.get() ? 11 : null,
-        this.fuelXFeedPBOn.get() ? 12 : null, // TODO: Gravity feed signals
-        this.fuelXFeedPBOn.get() ? 13 : null, // TODO: Gravity feed signals
-      ],
-      codesToReturn: [
-        '280014501',
-        '280014502',
-        '280014503',
-        '280014504',
-        '280014505',
-        '280014506',
-        '280014507',
-        '280014508',
-        '280014509',
-        '280014510',
-        '280014511',
-        '280014512',
-        '280014513',
-        '280014514',
-      ],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280014501'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6819,16 +7045,8 @@ export class PseudoFWC {
       // L WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.leftFuelLow,
-      whichCodeToReturn: () => [
-        0,
-        !this.fuelCtrTankModeSelMan.get() ? 1 : null,
-        !this.fuelXFeedPBOn.get() ? 2 : null,
-        !this.fuelXFeedPBOn.get() ? 3 : null,
-        !this.fuelXFeedPBOn.get() ? 4 : null,
-        this.leftFuelPump1Auto.get() ? 5 : null,
-        this.leftFuelPump2Auto.get() ? 6 : null,
-      ],
-      codesToReturn: ['280013001', '280013002', '280013003', '280013004', '280013005', '280013006', '280013007'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280013001'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6838,16 +7056,8 @@ export class PseudoFWC {
       // R WING TK LO LVL
       flightPhaseInhib: [3, 4, 5, 7, 8, 9],
       simVarIsActive: this.rightFuelLow,
-      whichCodeToReturn: () => [
-        0,
-        !this.fuelCtrTankModeSelMan.get() ? 1 : null,
-        !this.fuelXFeedPBOn.get() ? 2 : null,
-        !this.fuelXFeedPBOn.get() ? 3 : null,
-        !this.fuelXFeedPBOn.get() ? 4 : null,
-        this.rightFuelPump1Auto.get() ? 5 : null,
-        this.rightFuelPump2Auto.get() ? 6 : null,
-      ],
-      codesToReturn: ['280014001', '280014002', '280014003', '280014004', '280014005', '280014006', '280014007'],
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['280014001'],
       memoInhibit: () => false,
       failure: 2,
       sysPage: EcamSysPage.FUEL,
@@ -6898,19 +7108,19 @@ export class PseudoFWC {
         SimVar.GetSimVarValue('A:CABIN SEATBELTS ALERT SWITCH', 'bool') && !this.elecEmergency.get() ? 3 : null,
         SimVar.GetSimVarValue('L:A32NX_CABIN_READY', 'bool') ? 5 : 4,
         this.spoilersArmed.get() ? 7 : 6,
-        !SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') &&
+        !SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') !== 4
           ? 8
           : null,
-        !SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') &&
+        !SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') === 4
           ? 9
           : null,
-        SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') === 1 &&
+        SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') === 1 &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') !== 3
           ? 10
           : null,
-        SimVar.GetSimVarValue('L:A32NX_GPWS_FLAPS3', 'bool') === 1 &&
+        SimVar.GetSimVarValue('L:A32NX_SPEEDS_LANDING_CONF3', 'bool') === 1 &&
         SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'enum') === 3
           ? 11
           : null,
@@ -6932,9 +7142,25 @@ export class PseudoFWC {
       memoInhibit: () => false,
       side: 'LEFT',
     },
+    '0000984': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.turbDampOff,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['000098401'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
+    },
+    '0000951': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.passengerOxyMemo.map((value) => value > 0),
+      whichCodeToReturn: () => [this.passengerOxyMemo.get() - 1],
+      codesToReturn: ['000095101', '000095102'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
+    },
     '0000050': {
       // REFUEL IN PROCESS
-      flightPhaseInhib: [],
+      flightPhaseInhib: [2, 3, 4, 5, 6, 7, 8, 9],
       simVarIsActive: MappedSubject.create(
         ([fuel, usrStartRefueling]) => !!(fuel === 100 || usrStartRefueling),
         this.fuel,
@@ -6956,6 +7182,10 @@ export class PseudoFWC {
         const greenFlashing = this.irAlignProblem && !this.engine1Or2Running;
 
         switch (true) {
+          case this.alignTime > 7: {
+            const style = amberSteady ? 3 : greenFlashing ? 2 : 1;
+            return '0000030' + (12 + 3 * (this.alignTime - 8) + style);
+          }
           case greenSteady && this.alignTime === 7:
             return '000003001';
           case greenFlashing && this.alignTime === 7:
@@ -7120,21 +7350,24 @@ export class PseudoFWC {
       memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),
       side: 'LEFT',
     },
+    '0000281': {
+      flightPhaseInhib: [],
+      simVarIsActive: this.outerTransfer,
+      whichCodeToReturn: () => [0],
+      codesToReturn: ['000028101'],
+      memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),
+      side: 'LEFT',
+    },
     '0000105': {
-      // OUTR TK FUEL XFRD
-      flightPhaseInhib: [], // Plus check that outer tanks not empty
-      simVarIsActive: MappedSubject.create(
-        ([leftOuterInnerValve, rightOuterInnerValve]) => !!leftOuterInnerValve || !!rightOuterInnerValve,
-        this.leftOuterInnerValve,
-        this.rightOuterInnerValve,
-      ),
+      flightPhaseInhib: [],
+      simVarIsActive: this.outerTransferred,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000010501'], // config memo
       memoInhibit: () => this.toMemo.get() || this.ldgMemo.get(),
       side: 'LEFT',
     },
     '0000305': {
-      // GPWS FLAP MODE OFF
+      // GPWS FLP OFF
       flightPhaseInhib: [],
       simVarIsActive: this.gpwsFlapMode.map((v) => !!v),
       whichCodeToReturn: () => [0],
@@ -7227,9 +7460,9 @@ export class PseudoFWC {
       side: 'RIGHT',
     },
     '0000160': {
-      // PTU ON
+      // HYD ELEC PUMP
       flightPhaseInhib: [],
-      simVarIsActive: this.hydPTU,
+      simVarIsActive: this.hydElecPump,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000016001'],
       memoInhibit: () => false,
@@ -7323,8 +7556,11 @@ export class PseudoFWC {
         this.eng1AntiIce,
         this.eng2AntiIce,
       ),
-      whichCodeToReturn: () => [0],
-      codesToReturn: ['000026001'],
+      whichCodeToReturn: () => [
+        engineIceMemo(1, this.eng1AntiIce.get(), this.eng1AntiIceOperating.get()),
+        engineIceMemo(2, this.eng2AntiIce.get(), this.eng2AntiIceOperating.get()),
+      ],
+      codesToReturn: ['000026001', '000026002', '000026003', '000026004'],
       memoInhibit: () => false,
       side: 'RIGHT',
     },
@@ -7341,8 +7577,8 @@ export class PseudoFWC {
       // ICE NOT DETECTED
       flightPhaseInhib: [1, 2, 3, 4, 8, 9, 10],
       simVarIsActive: MappedSubject.create(
-        ([iceNotDetTimer2Status, aircraftOnGround]) => iceNotDetTimer2Status && !aircraftOnGround,
-        this.iceNotDetTimer2Status,
+        ([clear, aircraftOnGround]) => clear && !aircraftOnGround,
+        this.iceNotDetected,
         this.aircraftOnGround,
       ),
       whichCodeToReturn: () => [0],
@@ -7376,11 +7612,20 @@ export class PseudoFWC {
       memoInhibit: () => false,
       side: 'RIGHT',
     },
+    '0000992': {
+      // CEB DSC-21-10-50. The memo follows the selector even when the APU overrides demand.
+      flightPhaseInhib: [],
+      simVarIsActive: this.packFlowSelector.map((pos) => pos === 0 || pos === 2),
+      whichCodeToReturn: () => [this.packFlowSelector.get() === 2 ? 1 : 0],
+      codesToReturn: ['000099201', '000099202'],
+      memoInhibit: () => false,
+      side: 'RIGHT',
+    },
     '0000190': {
       // ELEC EXT PWR
       flightPhaseInhib: [],
       simVarIsActive: this.extPwrConnected,
-      whichCodeToReturn: () => [this.engine1Running.get() || this.engine2Running.get() ? 0 : 1],
+      whichCodeToReturn: () => [this.engine1Running.get() && this.engine2Running.get() ? 0 : 1],
       codesToReturn: ['000019002', '000019001'],
       memoInhibit: () => false,
       side: 'RIGHT',
@@ -7417,9 +7662,9 @@ export class PseudoFWC {
       side: 'LEFT',
     },
     '0000300': {
-      // GPWS FLAP 3
+      // TERR STBY
       flightPhaseInhib: [],
-      simVarIsActive: this.gpwsFlaps3,
+      simVarIsActive: this.terrStandby,
       whichCodeToReturn: () => [0],
       codesToReturn: ['000030001'],
       memoInhibit: () => false,

@@ -81,32 +81,61 @@ void EngineControl_A339X::update() {
     const bool engineMasterTurnedOn  = (prevEngineMasterPos[engineIdx] < 1 && engineFuelValveFullyOpen);
     const bool engineMasterTurnedOff = (prevEngineMasterPos[engineIdx] > 0 && engineFuelValveFullyClosed);
 
-    // starts engines if Engine Master is turned on and Starter is pressurized
-    // or the engine is still spinning fast enough
-    if (!engineStarter && engineFuelValveFullyOpen && (engineStarterPressurized || simN3 >= 20)) {
-      simData.setStarterHeldEvent[engineIdx]->trigger(1);
-      engineStarter = true;
+    // The host starter flag sustains a running MSFS turbine. The physical
+    // starter air valve has a separate command and pneumatic feedback.
+    auto& seq = startIgnition[engineIdx];
+    using Start = StartIgnition_A339X;
+    const bool ground = msfsHandlerPtr->getSimOnGround();
+    const bool master = simData.simVarsDataPtr->data().master[engineIdx] != 0;
+    const bool burning = simData.simVarsDataPtr->data().combustion[engineIdx] != 0;
+    const bool wasRunning = simData.engineState[engineIdx]->get() == ON;
+    const bool hpOpen = simData.simVarsDataPtr->data().hpPosition[engineIdx] > 0.95;
+    const bool valve = simData.starterValveOpen[engineIdx]->getAsBool();
+    const bool airAvailable = valve && engineStarterPressurized > 0;
+    const double lastEgt = simData.engineEgt[engineIdx]->get();
+    const double lastN2 = simData.engineN2[engineIdx]->get();
+    const auto previousPhase = seq.phase;
+    seq.update({deltaTime, lastN2, lastEgt, engineIgniter,
+                static_cast<int>(simData.startFailures[engineIdx]->get()), ground,
+                simData.manualStartRequest[engineIdx]->getAsBool(), master, engineFuelValveFullyOpen,
+                valve, airAvailable, burning, wasRunning && (burning || simN3 > 50), hpOpen});
+    const int nativeIgnition = seq.nativeIgnition(engineIgniter);
+    if (nativeIgnition >= 0) simData.setNativeIgnition[engineIdx]->trigger(nativeIgnition);
+    simData.startAir[engineIdx]->set(seq.air ? 1 : 2);
+    simData.startFault[engineIdx]->set(seq.fault);
+    simData.startAttempt[engineIdx]->set(seq.attempt);
+    simData.startPhase[engineIdx]->set(seq.phase);
+    simData.startAvail[engineIdx]->set(seq.availability(previousPhase, deltaTime, ground, burning));
+    const bool starting = seq.phase == Start::Starting;
+    const bool motoring = seq.air && airAvailable;
+    const bool sustaining = master && (seq.phase == Start::Running ||
+                            (starting && seq.fuelPath && (simN3 >= 20 || (!ground && lastN2 >= 30))));
+    const bool drive = motoring || sustaining;
+    if (drive != engineStarter) {
+      simData.setStarterHeldEvent[engineIdx]->trigger(drive ? 1 : 0);
+      if (!drive) simData.setStarterEvent[engineIdx]->trigger(0);
+      engineStarter = drive;
     }
-    // shuts off engines if Engine Master is turned off or starter is depressurized while N3 is below 20%
-    else if (engineStarter && (engineFuelValveFullyClosed || (engineFuelValveFullyOpen && !engineStarterPressurized && simN3 < 20))) {
-      simData.setStarterHeldEvent[engineIdx]->trigger(0);
-      simData.setStarterEvent[engineIdx]->trigger(0);
-      engineStarter = false;
-    }
-
     const bool engineStarterTurnedOff = prevEngineStarterState[engineIdx] == 1 && !engineStarter;
-
-    // Set & Check Engine Status for this Cycle
-    EngineState engineState = engineStateMachine(engine,                  //
-                                                 engineIgniter,           //
-                                                 engineStarter,           //
-                                                 engineStarterTurnedOff,  //
-                                                 engineMasterTurnedOn,    //
-                                                 engineMasterTurnedOff,   //
-                                                 simN3,                   //
-                                                 idleN3,                  //
-                                                 ambientTemperature);     //
-
+    // Continue on the indicated spool-down curve after a dry crank. The
+    // raw turbine RPM and the A339 indicated N2 use different scales.
+    if (previousPhase == Start::Cranking && seq.phase == Start::Idle) {
+      simData.engineState[engineIdx]->set(SHUTTING);
+      simData.engineTimer[engineIdx]->set(1.8);
+      engineTimer = 1.8;
+    }
+    const bool startEdge = starting && (engineMasterTurnedOn || previousPhase != seq.phase);
+    EngineState engineState = engineStateMachine(engine, starting ? 2 : engineIgniter, engineStarter,
+                                                 engineStarterTurnedOff, startEdge,
+                                                 engineMasterTurnedOff || !master || seq.phase == Start::Abort,
+                                                 simN3, idleN3, ambientTemperature);
+    if (starting && engineState != ON) {
+      // An air interruption or a retry can occur without another MASTER edge.
+      if (engineState != STARTING && engineState != RESTARTING) {
+        engineState = RESTARTING;
+        simData.engineState[engineIdx]->set(engineState);
+      }
+    }
     switch (engineState) {
       case STARTING:
       case RESTARTING:
@@ -126,6 +155,43 @@ void EngineControl_A339X::update() {
         // updateOil(engine, imbalance, thrust, simN3, deltaN2, deltaTime, ambientTemp);
     }
 
+    const bool running = simData.engineState[engineIdx]->get() == ON && master;
+    const bool purge = seq.phase == Start::Cranking || seq.phase == Start::Ventilating;
+    if (!running && (purge || (starting && (!seq.fuelPath || !burning)))) {
+      // Motoring must neither synthesise a light-off from the start polynomial
+      // nor jump between native and indicated spool speeds at MASTER ON.
+      // Avoid switching to native RPM for one frame during valve transit.
+      const double target = motoring ? Polynomial_A339X::startN2(simN3, 0., idleN3) : simN3;
+      const double prior = (std::max)(0., lastN2 - 0.7);
+      const double limit = 5. * deltaTime;
+      const double n3 = (std::max)(prior - limit, (std::min)(prior + limit, target));
+      simData.engineN3[engineIdx]->set(n3);
+      simData.engineN2[engineIdx]->set(n3 > 0 ? n3 + 0.7 : 0.);
+      const double decay = motoring ? 0.025 : 0.002;
+      simData.engineEgt[engineIdx]->set(ambientTemperature + (std::max)(0., lastEgt - ambientTemperature) *
+                                       std::exp(-decay * deltaTime));
+    } else if (!ground && !master) {
+      simData.engineN2[engineIdx]->set((std::max)(simN3, simData.engineN2[engineIdx]->get()));
+    }
+    if (starting && burning && !simData.aircraftPresetQuickMode->getAsBool()) {
+      // Preserve residual temperature through the transition from motoring
+      // to the polynomial light-off curve, including an airborne restart.
+      const double limit = 45. * deltaTime;
+      const double target = simData.engineEgt[engineIdx]->get();
+      simData.engineEgt[engineIdx]->set((std::max)(lastEgt - limit, (std::min)(lastEgt + limit, target)));
+    }
+    if (!master || !hpOpen || (!running && (!seq.hp || !engineFuelValveFullyOpen || !seq.fuelPath))) {
+      simData.engineFF[engineIdx]->set(0);
+    }
+    // The light-off polynomial is inapplicable to wet motoring. Estimate fuel
+    // flow from spool speed only after the actual HP valve has opened.
+    if (seq.phase == Start::Cranking && seq.fuelPath && hpOpen && !burning) {
+      simData.engineFF[engineIdx]->set((std::min)(1., lastN2 / 25.) * simData.engineIdleFF->get());
+    }
+    simData.igniterA[engineIdx]->set(seq.ignitionA);
+    simData.igniterB[engineIdx]->set(seq.ignitionB);
+    simData.hpFuelCommand[engineIdx]->set(seq.hp || running);
+    simData.startFeed[engineIdx]->set((seq.fuelPath || running) && !simData.innerFuel.blocked[engineIdx]);
     // set highest N1 from either engine
     simN1highest                      = (std::max)(simN1highest, simN1);
     prevEngineMasterPos[engineIdx]    = engineFuelValveOpen;
@@ -192,6 +258,7 @@ void EngineControl_A339X::loadFuelConfigIfPossible() {
  * is received from the simulator.
  */
 void EngineControl_A339X::initializeEngineControlData() {
+  refuelHandoverSeconds = 0.;
   LOG_INFO("Fadec::EngineControl_A339X::initializeEngineControlData()");
 
 #ifdef PROFILING
@@ -236,14 +303,15 @@ void EngineControl_A339X::initializeEngineControlData() {
   simData.oilTempDataPtr[R]->writeDataToSim();
 
   // Initialize Engine State
-  simData.engineState[L]->set(OFF);
-  simData.engineState[R]->set(OFF);
+  simData.engineState[L]->set(engine1Combustion ? ON : OFF);
+  simData.engineState[R]->set(engine2Combustion ? ON : OFF);
 
   // Resetting Engine Timers
   simData.engineTimer[L]->set(0);
   simData.engineTimer[R]->set(0);
 
   initializeFuelTanks(timeStamp, tickCounter);
+  simData.trRestored->set(simData.startState->get() == 2);
 
   // Initialize Pump State
   simData.fuelPumpState[L]->set(0);
@@ -266,6 +334,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
   const double fuelWeightGallon = simData.simVarsDataPtr->data().fuelWeightPerGallon;  // weight of gallon of jet A in lbs
 
   const double centerQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityCenter;    // gal
+  const double trimQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityTrim;    // gal
   const double leftQuantity     = simData.simVarsDataPtr->data().fuelTankQuantityLeft;      // gal
   const double rightQuantity    = simData.simVarsDataPtr->data().fuelTankQuantityRight;     // gal
   const double leftAuxQuantity  = simData.simVarsDataPtr->data().fuelTankQuantityLeftAux;   // gal
@@ -278,6 +347,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
     fuelConfiguration.loadConfigurationFromIni();
 
     simData.fuelCenterPre->set(fuelConfiguration.getFuelCenter() * fuelWeightGallon);      // in Pounds
+    simData.fuelTrimPre->set(fuelConfiguration.getFuelTrim() * fuelWeightGallon);      // in Pounds
     simData.fuelLeftPre->set(fuelConfiguration.getFuelLeft() * fuelWeightGallon);          // in Pounds
     simData.fuelRightPre->set(fuelConfiguration.getFuelRight() * fuelWeightGallon);        // in Pounds
     simData.fuelAuxLeftPre->set(fuelConfiguration.getFuelLeftAux() * fuelWeightGallon);    // in Pounds
@@ -288,6 +358,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
     simData.fuelFeedTankDataPtr->data().fuelRightMain = fuelConfiguration.getFuelRight();
     simData.fuelFeedTankDataPtr->writeDataToSim();
     simData.fuelCandAuxDataPtr->data().fuelCenter   = fuelConfiguration.getFuelCenter();
+    simData.fuelCandAuxDataPtr->data().fuelTrim   = fuelConfiguration.getFuelTrim();
     simData.fuelCandAuxDataPtr->data().fuelLeftAux  = fuelConfiguration.getFuelLeftAux();
     simData.fuelCandAuxDataPtr->data().fuelRightAux = fuelConfiguration.getFuelRightAux();
     simData.fuelCandAuxDataPtr->writeDataToSim();
@@ -295,6 +366,7 @@ void EngineControl_A339X::initializeFuelTanks(FLOAT64 timeStamp, UINT64 tickCoun
   // on a non C/D spawn, set fuel levels from the sim
   else {
     simData.fuelCenterPre->set(centerQuantity * fuelWeightGallon);      // in Pounds
+    simData.fuelTrimPre->set(trimQuantity * fuelWeightGallon);      // in Pounds
     simData.fuelLeftPre->set(leftQuantity * fuelWeightGallon);          // in Pounds
     simData.fuelRightPre->set(rightQuantity * fuelWeightGallon);        // in Pounds
     simData.fuelAuxLeftPre->set(leftAuxQuantity * fuelWeightGallon);    // in Pounds
@@ -397,7 +469,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
 
   // Current State: OFF
   if (engineState == OFF) {
-    if (engineIgniter == 1 && engineStarter && simN3 > 20) {
+    if (engineIgniter == 1 && engineStarter && simN3 > 20 && simData.simVarsDataPtr->data().combustion[engineIdx]) {
       engineState = ON;
     } else if (engineIgniter == 2 && engineMasterTurnedOn) {
       engineState = STARTING;
@@ -407,7 +479,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: ON
   else if (engineState == ON) {
-    if (engineStarter) {
+    if (engineStarter && (simData.simVarsDataPtr->data().combustion[engineIdx] || simN3 > 50)) {
       engineState = ON;
     } else {
       engineState = SHUTTING;
@@ -415,7 +487,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: Starting.
   else if (engineState == STARTING) {
-    if (engineStarter && simN3 >= (idleN3 - 0.1)) {
+    if (engineStarter && simData.simVarsDataPtr->data().combustion[engineIdx] && simN3 >= (idleN3 - 0.1)) {
       engineState = ON;
       resetTimer  = true;
     } else if (engineStarterTurnedOff || engineMasterTurnedOff) {
@@ -427,7 +499,7 @@ EngineControl_A339X::EngineState EngineControl_A339X::engineStateMachine(int    
   }
   // Current State: Re-Starting.
   else if (engineState == RESTARTING) {
-    if (engineStarter && simN3 >= (idleN3 - 0.1)) {
+    if (engineStarter && simData.simVarsDataPtr->data().combustion[engineIdx] && simN3 >= (idleN3 - 0.1)) {
       engineState = ON;
       resetTimer  = true;
     } else if (engineStarterTurnedOff || engineMasterTurnedOff) {
@@ -503,7 +575,7 @@ void EngineControl_A339X::engineStartProcedure(int                     engine,
   }
 
   // Quick Start for expedited engine start for Aircraft Presets
-  if (simData.aircraftPresetQuickMode->getAsBool() && simData.correctedN2DataPtr[engineIdx]->data().correctedN2 < idleN3) {
+  if (simData.aircraftPresetQuickMode->getAsBool() && startIgnition[engineIdx].fault == StartIgnition_A339X::None && simData.correctedN2DataPtr[engineIdx]->data().correctedN2 < idleN3) {
     LOG_INFO("Fadec::EngineControl_A339X::engineStartProcedure() - Quick Start");
     simN3                                                     = idleN3;
     simData.correctedN2DataPtr[engineIdx]->data().correctedN2 = idleN3;
@@ -725,21 +797,6 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
 
   const double pumpStateLeft           = simData.fuelPumpState[L]->get();
   const double pumpStateRight          = simData.fuelPumpState[R]->get();
-  const bool   xfrCenterLeftManual     = simData.simVarsDataPtr->data().xfrCenterManual[L] > 1.5;                              // junction 4
-  const bool   xfrCenterRightManual    = simData.simVarsDataPtr->data().xfrCenterManual[R] > 1.5;                              // junction 5
-  const bool   xfrCenterLeftAuto       = simData.simVarsDataPtr->data().xfrValveCenterAuto[L] > 0.0 && !xfrCenterLeftManual;   // valve 11
-  const bool   xfrCenterRightAuto      = simData.simVarsDataPtr->data().xfrValveCenterAuto[R] > 0.0 && !xfrCenterRightManual;  // valve 12
-  const bool   xfrValveCenterLeftOpen  = simData.simVarsDataPtr->data().xfrValveCenterOpen[L] > 0.0                            //
-                                         && (xfrCenterLeftAuto || xfrCenterLeftManual);                                        // valve 9
-  const bool   xfrValveCenterRightOpen = simData.simVarsDataPtr->data().xfrValveCenterOpen[R] > 0.0                            //
-                                         && (xfrCenterRightAuto || xfrCenterRightManual);                                      // valve 10
-  const double xfrValveOuterLeft1      = simData.simVarsDataPtr->data().xfrValveOuter1[L];                                     // valve 6
-  const double xfrValveOuterRight1     = simData.simVarsDataPtr->data().xfrValveOuter1[R];                                     // valve 7
-  const double xfrValveOuterLeft2      = simData.simVarsDataPtr->data().xfrValveOuter2[L];                                     // valve 4
-  const double xfrValveOuterRight2     = simData.simVarsDataPtr->data().xfrValveOuter2[R];                                     // valve 5
-  const double lineLeftToCenterFlow    = simData.simVarsDataPtr->data().lineToCenterFlow[L];
-  const double lineRightToCenterFlow   = simData.simVarsDataPtr->data().lineToCenterFlow[R];
-
   const double engine1PreFF = simData.enginePreFF[L]->get();
   const double engine2PreFF = simData.enginePreFF[R]->get();
 
@@ -754,28 +811,25 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   double fuelAuxLeftPre  = simData.fuelAuxLeftPre->get();
   double fuelAuxRightPre = simData.fuelAuxRightPre->get();
   double fuelCenterPre   = simData.fuelCenterPre->get();
+  double fuelTrimPre   = simData.fuelTrimPre->get();
 
   const double leftQuantity     = simData.simVarsDataPtr->data().fuelTankQuantityLeft * weightLbsPerGallon;      // Pounds
   const double rightQuantity    = simData.simVarsDataPtr->data().fuelTankQuantityRight * weightLbsPerGallon;     // Pounds
   const double leftAuxQuantity  = simData.simVarsDataPtr->data().fuelTankQuantityLeftAux * weightLbsPerGallon;   // Pounds
   const double rightAuxQuantity = simData.simVarsDataPtr->data().fuelTankQuantityRightAux * weightLbsPerGallon;  // Pounds
   const double centerQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityCenter * weightLbsPerGallon;    // Pounds
+  const double trimQuantity   = simData.simVarsDataPtr->data().fuelTankQuantityTrim * weightLbsPerGallon;    // Pounds
 
-  const double fuelTotalActual = leftQuantity + rightQuantity + leftAuxQuantity + rightAuxQuantity + centerQuantity;    // Pounds
-  const double fuelTotalPre    = fuelLeftPre + fuelRightPre + fuelAuxLeftPre + fuelAuxRightPre + fuelCenterPre;         // Pounds
-  const double deltaFuelRate   = (std::abs)(fuelTotalActual - fuelTotalPre) / (weightLbsPerGallon * deltaTimeSeconds);  // Pounds/ sec
+  const double fuelTotalActual = leftQuantity + rightQuantity + leftAuxQuantity + rightAuxQuantity + centerQuantity + trimQuantity;    // Pounds
+  const double fuelTotalPre    = fuelLeftPre + fuelRightPre + fuelAuxLeftPre + fuelAuxRightPre + fuelCenterPre + fuelTrimPre;         // Pounds
 
   const EngineState engine1State = static_cast<EngineState>(simData.engineState[L]->get());
   const EngineState engine2State = static_cast<EngineState>(simData.engineState[R]->get());
 
   const double xFeedValve  = simData.simVarsDataPtr->data().xFeedValve;
-  const double leftPump1   = simData.simVarsDataPtr->data().fuelPump1[L];
-  const double rightPump1  = simData.simVarsDataPtr->data().fuelPump1[R];
-  const double leftPump2   = simData.simVarsDataPtr->data().fuelPump2[L];
-  const double rightPump2  = simData.simVarsDataPtr->data().fuelPump2[R];
   const double apuNpercent = simData.apuRpmPercent->get();
 
-  int isTankClosed = 0;
+  auto& inner = simData.innerFuel;
 
   /// Delta time for this update in hours
   const double deltaTimeHours = deltaTimeSeconds / 3600;
@@ -827,12 +881,151 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
   const bool   isReadyVar          = msfsHandlerPtr->getAircraftIsReadyVar();
   const double refuelRate          = simData.refuelRate->get();
   const bool   refuelStartedByUser = simData.refuelStartedByUser->getAsBool();
-  if ((isReadyVar && !refuelStartedByUser && deltaFuelRate > FUEL_RATE_THRESHOLD) ||
-      (isReadyVar && refuelStartedByUser && deltaFuelRate > FUEL_RATE_THRESHOLD && refuelRate < 2)) {
+  // The MCDU sends a batch every 150 ms. Measuring that batch over one FADEC frame
+  // can reject legitimate Fast transfers, especially when wings and centre fill together.
+  // The stop switch and the last batch of six MSFS writes can arrive on
+  // adjacent frames. Read back through one MCDU interval before resuming
+  // transfer and burn. Do not write old tank quantities over a late batch.
+  const bool parked = msfsHandlerPtr->getSimOnGround() && engine1State == OFF && engine2State == OFF;
+  if (!parked) refuelHandoverSeconds = 0.;
+  else if (refuelStartedByUser) refuelHandoverSeconds = REFUEL_INTERVAL_SECONDS;
+  const bool servicing = refuelStartedByUser || refuelHandoverSeconds > 0.;
+  if (!refuelStartedByUser) refuelHandoverSeconds = std::max(0., refuelHandoverSeconds - deltaTimeSeconds);
+  const double sampleTime = parked && servicing ? std::max(deltaTimeSeconds, REFUEL_INTERVAL_SECONDS) : deltaTimeSeconds;
+  const double deltaFuelRate = (std::abs)(fuelTotalActual - fuelTotalPre) / (weightLbsPerGallon * sampleTime);
+  if (isReadyVar && deltaFuelRate > FUEL_RATE_THRESHOLD && !(refuelStartedByUser && refuelRate >= 2)) {
     uiFuelTamper = true;
   }
 
   const FLOAT64 aircraftDevelopmentStateVar = msfsHandlerPtr->getAircraftDevelopmentStateVar();
+
+  simData.trimFwdFlow->set(0);
+  simData.trL->set(0);
+  simData.trR->set(0);
+  simData.trCL->set(0);
+  simData.trCR->set(0);
+  simData.trMode->set(0);
+  simData.trPump->set(0);
+  simData.trFault->set(0);
+  const auto& v = simData.simVarsDataPtr->data();
+  const double kg = 1.0 / Fadec::KGS_TO_LBS;
+  const bool simulate = isReadyVar && !uiFuelTamper && weightLbsPerGallon > 0 &&
+                        deltaTimeSeconds > 0 && msfsHandlerPtr->getPauseState() == 0;
+  // Keep the refuel command separate from its actuator readback. A
+  // blocked service must never write through a closed inlet.
+  const TrimControl::Valves valves{
+      static_cast<unsigned>(simData.refuelShut->getAsInt64()),
+      static_cast<unsigned>(simData.refuelOpen->getAsInt64()),
+      simData.trimIsoShut->getAsBool(), simData.trimIsoOpen->getAsBool()};
+  const unsigned request = refuelStartedByUser && refuelRate < 2
+      ? static_cast<unsigned>(simData.refuelCommand->getAsInt64()) & 63u : 0u;
+  const bool isolated = simData.trIsol->getAsBool();
+  const unsigned allowed = isolated ? request & ~TrimControl::Valves::trimBit : request;
+  const unsigned position = valves.position(allowed);
+  simData.refuelPosition->set(position);
+  bool isoCommand = false;
+  bool inletCommand = (allowed & TrimControl::Valves::trimBit) != 0;
+
+  WingControl::Inputs inputs{};
+  inputs.refuelling = servicing;
+  inputs.dt = simulate ? deltaTimeSeconds : 0.;
+  inputs.kgPerGal = weightLbsPerGallon * kg;
+  inputs.center = (servicing ? centerQuantity : fuelCenterPre) * kg;
+  inputs.ctrManual = simData.ctrManual->getAsBool();
+  inputs.outerManual = simData.trOuter->getAsBool();
+  inputs.autoFailed = simData.autoFailed->getAsBool();
+  inputs.trimPipeOpen = simData.pipeOpen->getAsBool();
+  inputs.cold = simData.trLowTemp->getAsBool();
+  // The native bus can stay alive at a cold gate. Use 235VU's actual AC distribution.
+  const bool wingAC = simData.trimAC->getAsBool() || simData.wingAC2->getAsBool();
+  // DSC-28-10-50. Transfer the emergency feed if L2 fails or is deselected.
+  const bool emergencyFeed = !wingAC && simData.emergencyFuelSupply->getAsBool();
+  const int emergencyPump = inner.emergencySource(emergencyFeed, v.mainSelected[2] > 0.,
+      simData.pumpFailed[2]->getAsBool(), simData.wingControl.state[0].delay[1] >= 1.);
+  simData.emergencyPump->set(emergencyFeed && v.mainSelected[emergencyPump] > 0. &&
+      !simData.pumpFailed[emergencyPump]->getAsBool() ? emergencyPump - 1 : 0);
+  auto motor = [&](int n, double active) {
+    return WingControl::Pump{(wingAC || (n == emergencyPump && emergencyFeed)) && active > 0., simData.pumpFailed[n]->getAsBool(), v.pumpPressure[n]};
+  };
+  for (int i = 0; i < 2; ++i) {
+    auto& w = inputs.wing[i];
+    w.inner = (i == 0 ? fuelLeftPre : fuelRightPre) * kg;
+    w.outer = (i == 0 ? fuelAuxLeftPre : fuelAuxRightPre) * kg;
+    if (servicing) {
+      w.inner = (i == 0 ? leftQuantity : rightQuantity) * kg;
+      w.outer = (i == 0 ? leftAuxQuantity : rightAuxQuantity) * kg;
+    }
+    auto& pool = inner.side[i];
+    pool.sync(w.inner, simData.splitShut[i]->getAsBool());
+    w.frontDry = pool.mains(w.inner) <= 1e-6;
+    w.aftDry = pool.backup(w.inner) <= 1e-6;
+    simData.frontKg[i]->set(pool.front(w.inner));
+    simData.aftKg[i]->set(pool.aft);
+    simData.engineDraw[i]->set(0.);
+    if (servicing) inner.blocked[i] = false;
+    w.selected[0] = v.mainSelected[i] > 0.;
+    w.selected[1] = v.mainSelected[i+2] > 0.;
+    w.main[0] = motor(i, v.fuelPump1[i]);
+    w.main[1] = motor(i+2, v.fuelPump2[i]);
+    w.standby = motor(i+4, v.standbyActive[i]);
+    w.ctr = motor(i+6, v.ctrActive[i]);
+    w.ctr.pressureFailure = (simData.ctrPressureLoss->getAsInt64() & (1 << i)) != 0;
+    w.ctrSelected = v.xfrValveCenterOpen[i] > 0.;
+    w.standbyOff = simData.standbyOff[i]->getAsBool();
+    w.inletShut = simData.inletShut[i]->getAsBool();
+    w.inletOpen = simData.inletOpen[i]->getAsBool();
+    w.outerShut = simData.outerShut[i]->getAsBool();
+    w.outerInletOpen = simData.outerOpen[i]->getAsBool();
+    w.dry = simData.drySensor[i]->getAsBool();
+  }
+  if (!wingAC) {
+    // Neither normal bus available. Keep the mechanical selections for repowering.
+    for (auto& side : inputs.wing) {
+      side.ctrSelected = false;
+      side.standbyOff = true;
+      side.selected[0] = false;
+      side.selected[1] = side.selected[1] && emergencyFeed && (&side == &inputs.wing[emergencyPump-2]);
+    }
+  }
+  const auto wing = simData.wingControl.step(inputs);
+  auto indicate = [&](int n, WingControl::Status pump) {
+    simData.pumpSymbol[n]->set(pump.symbol);
+    simData.pumpFault[n]->set(pump.fault);
+    if (n >= 4) simData.pumpRun[n-4]->set(wingAC && pump.run && !simData.pumpFailed[n]->getAsBool());
+  };
+  for (int i = 0; i < 2; ++i) {
+    const auto& d = wing.side[i];
+    indicate(i, d.main[0]);
+    indicate(i+2, d.main[1]);
+    indicate(i+4, d.standby);
+    indicate(i+6, d.ctr);
+    simData.innerLow[i]->set(d.low);
+    simData.innerValve[i]->set(d.inlet);
+    simData.outerValve[i]->set(d.outerValve);
+    simData.outerGPS[i]->set(simulate ? (d.gravity-d.toOuter)/(inputs.kgPerGal * inputs.dt) : 0.);
+  }
+  simData.ctrDelivery->set((wing.side[0].ctrPressure ? 1 : 0) | (wing.side[1].ctrPressure ? 2 : 0));
+  simData.centerFault->set(wing.ctrFault);
+  simData.outerFault->set(wing.outerFault);
+  simData.outerDone->set(wing.transferred);
+
+  const bool ground = msfsHandlerPtr->getSimOnGround();
+  const bool apuCommand = !simData.apuFire->getAsBool() &&
+      ((simData.apuMaster->getAsBool() && simData.apuEcb->get() > 0.) || apuNpercent > 7.);
+  simData.apuLp->set(apuCommand);
+  auto apuFeed = [&](double transfer, double trim, double collector) {
+    const auto feed = inner.apuFeed(inputs.dt, ground, apuCommand, v.pressureAltitude, transfer,
+        servicing && (position & allowed & TrimControl::Valves::trimBit), trim,
+        inner.side[L].mains(collector), isolated, simData.apuFwdFailed->getAsBool(),
+        simData.apuAftFailed->getAsBool(), v.apuValvePosition >= .99);
+    simData.apuForward->set(feed.source == InnerFuel::Collector);
+    simData.apuIsol->set(feed.source == InnerFuel::Collector);
+    simData.apuAft->set(feed.aft() && feed.running);
+    simData.apuTrim->set(feed.source == InnerFuel::Trim && feed.available);
+    simData.apuPipe->set(feed.source == InnerFuel::Pipe && feed.available);
+    simData.apuSupply->set(!apuCommand ? 0 : feed.available ? static_cast<int>(feed.source) : -1);
+    return feed;
+  };
 
   if (uiFuelTamper && aircraftDevelopmentStateVar == 0) {
     simData.fuelLeftPre->set(fuelLeftPre);          // in Pounds
@@ -840,24 +1033,29 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     simData.fuelAuxLeftPre->set(fuelAuxLeftPre);    // in Pounds
     simData.fuelAuxRightPre->set(fuelAuxRightPre);  // in Pounds
     simData.fuelCenterPre->set(fuelCenterPre);      // in Pounds
+    simData.fuelTrimPre->set(fuelTrimPre);      // in Pounds
 
     simData.fuelFeedTankDataPtr->data().fuelLeftMain  = (fuelLeftPre / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->data().fuelRightMain = (fuelRightPre / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->writeDataToSim();
 
     simData.fuelCandAuxDataPtr->data().fuelCenter   = (fuelCenterPre / weightLbsPerGallon);
+    simData.fuelCandAuxDataPtr->data().fuelTrim   = (fuelTrimPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->data().fuelLeftAux  = (fuelAuxLeftPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->data().fuelRightAux = (fuelAuxRightPre / weightLbsPerGallon);
     simData.fuelCandAuxDataPtr->writeDataToSim();
 
   }
   // Detects refueling from the EFB
-  else if (!uiFuelTamper && refuelStartedByUser == 1) {
+  else if (!uiFuelTamper && servicing) {
+    // The refuel controller owns quantities until handover. Never write a second tank set.
+    if (simulate) apuFeed(0., trimQuantity * kg, leftQuantity * kg);
     simData.fuelLeftPre->set(leftQuantity);          // in Pounds
     simData.fuelRightPre->set(rightQuantity);        // in Pounds
     simData.fuelAuxLeftPre->set(leftAuxQuantity);    // in Pounds
     simData.fuelAuxRightPre->set(rightAuxQuantity);  // in Pounds
     simData.fuelCenterPre->set(centerQuantity);      // in Pounds
+    simData.fuelTrimPre->set(trimQuantity);      // in Pounds
   } else {
     if (uiFuelTamper == 1) {
       fuelLeftPre     = leftQuantity;      // Pounds
@@ -865,158 +1063,125 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
       fuelAuxLeftPre  = leftAuxQuantity;   // Pounds
       fuelAuxRightPre = rightAuxQuantity;  // Pounds
       fuelCenterPre   = centerQuantity;    // Pounds
+      fuelTrimPre   = trimQuantity;    // Pounds
     }
     //-----------------------------------------------------------
-    // Cross-feed Logic
-    // isTankClosed = 0, x-feed valve closed
-    // isTankClosed = 1, left tank does not supply fuel
-    // isTankClosed = 2, right tank does not supply fuel
-    // isTankClosed = 3, left & right tanks do not supply fuel
-    // isTankClosed = 4, both tanks supply fuel
-    if (xFeedValve > 0.0) {
-      if (leftPump1 == 0 && leftPump2 == 0 && rightPump1 == 0 && rightPump2 == 0)
-        isTankClosed = 3;
-      else if (leftPump1 == 0 && leftPump2 == 0)
-        isTankClosed = 1;
-      else if (rightPump1 == 0 && rightPump2 == 0)
-        isTankClosed = 2;
-      else
-        isTankClosed = 4;
+    // Integrate engine demand independently from the quantity in its own wing.
+    const double hours = simulate && aircraftDevelopmentStateVar != 2 ? deltaTimeHours : 0.;
+    const double demand[] = {std::max(0., (engine1FF + engine1PreFF) * hours * .5),
+                             std::max(0., (engine2FF + engine2PreFF) * hours * .5)};
+    const double initial[] = {std::max(0., fuelLeftPre * kg), std::max(0., fuelRightPre * kg)};
+    InnerFuel::Supply supply[2]{};
+    for (int i=0; i<2; ++i) {
+      inner.side[i].sync(initial[i], simData.splitShut[i]->getAsBool());
+      supply[i] = {wing.side[i].mainCount, wing.side[i].standbyFeed};
     }
-
-    double xfrCenterToLeft  = 0;
-    double xfrCenterToRight = 0;
-    double xfrAuxLeft       = 0;
-    double xfrAuxRight      = 0;
-
-    double fuelFlowRateChange   = 0;
-    double previousFuelFlowRate = 0;
-    double fuelBurn1            = 0;
-    double fuelBurn2            = 0;
-    double apuBurn1             = 0;
-    double apuBurn2             = 0;
-    double apuFuelConsumption   = 0;
-
-    //--------------------------------------------
-    // Left Engine and Wing routine
-    if (fuelLeftPre > 0) {
-      // Cycle Fuel Burn for Engine 1
-      if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0) {
-        fuelFlowRateChange   = (engine1FF - engine1PreFF) / deltaTimeHours;
-        previousFuelFlowRate = engine1PreFF;
-        fuelBurn1            = (fuelFlowRateChange * pow(deltaTimeHours, 2) / 2) + (previousFuelFlowRate * deltaTimeHours);  // KG
-      }
-      // Fuel transfer routine for Left Wing
-      if (xfrValveOuterLeft1 > 0.0 || xfrValveOuterLeft2 > 0.0) {
-        xfrAuxLeft = fuelAuxLeftPre - leftAuxQuantity;
-      }
-    } else {
-      fuelBurn1   = 0;
-      fuelLeftPre = 0;
+    auto burn = inner.burn(initial, demand, supply, xFeedValve >= .99);
+    for (int i=0; i<2; ++i) {
+      simData.engineDraw[i]->set(initial[i] - burn.remaining[i]);
+      simData.engineFuelUsed[i]->set(simData.engineFuelUsed[i]->get() + burn.used[i]);
     }
-
-    //--------------------------------------------
-    // Right Engine and Wing routine
-    if (fuelRightPre > 0) {
-      // Cycle Fuel Burn for Engine 2
-      if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0) {
-        fuelFlowRateChange   = (engine2FF - engine2PreFF) / deltaTimeHours;
-        previousFuelFlowRate = engine2PreFF;
-        fuelBurn2            = (fuelFlowRateChange * pow(deltaTimeHours, 2) / 2) + (previousFuelFlowRate * deltaTimeHours);  // KG
-      }
-      // Fuel transfer routine for Right Wing
-      if (xfrValveOuterRight1 > 0.0 || xfrValveOuterRight2 > 0.0) {
-        xfrAuxRight = fuelAuxRightPre - rightAuxQuantity;
-      }
-    } else {
-      fuelBurn2    = 0;
-      fuelRightPre = 0;
+    double fuelLeft = burn.remaining[L] / kg;
+    double fuelRight = burn.remaining[R] / kg;
+    const auto& left = wing.side[L];
+    const auto& right = wing.side[R];
+    for (int i=0; i<2; ++i) {
+      const auto& d=wing.side[i];
+      inner.side[i].receive(d.fromCenter - d.toOuter + d.gravity);
     }
+    const double xfrCenterToLeft = (left.fromCenter - left.toOuter) / kg;
+    const double xfrCenterToRight = (right.fromCenter - right.toOuter) / kg;
+    fuelLeft += xfrCenterToLeft + left.gravity / kg;
+    fuelRight += xfrCenterToRight + right.gravity / kg;
+    fuelCenterPre = std::max(0., fuelCenterPre - wing.used() / kg);
+    fuelAuxLeftPre = std::max(0., fuelAuxLeftPre + (left.toOuter - left.gravity) / kg);
+    fuelAuxRightPre = std::max(0., fuelAuxRightPre + (right.toOuter - right.gravity) / kg);
 
-    /// apu fuel consumption for this frame in pounds
-    if (aircraftDevelopmentStateVar != 2 && msfsHandlerPtr->getPauseState() == 0 || apuNpercent <= 0.0) {
-      apuFuelConsumption = simData.simVarsDataPtr->data().apuFuelConsumption * weightLbsPerGallon * deltaTimeHours;
-    }
-
-    apuBurn1 = apuFuelConsumption;
-    apuBurn2 = 0;
-
-    //--------------------------------------------
-    // Fuel used accumulators
-    double fuelUsedLeft  = simData.engineFuelUsed[L]->get() + fuelBurn1;
-    double fuelUsedRight = simData.engineFuelUsed[R]->get() + fuelBurn2;
-
-    //--------------------------------------------
-    // Cross-feed fuel burn routine
-    // If fuel pumps for a given tank are closed,
-    // all fuel will be burnt on the other tank
-    switch (isTankClosed) {
-      case 1:
-        fuelBurn2 = fuelBurn1 + fuelBurn2;
-        fuelBurn1 = 0;
-        apuBurn1  = 0;
-        apuBurn2  = apuFuelConsumption;
-        break;
-      case 2:
-        fuelBurn1 = fuelBurn1 + fuelBurn2;
-        fuelBurn2 = 0;
-        break;
-      case 3:
-        fuelBurn1 = 0;
-        fuelBurn2 = 0;
-        apuBurn1  = apuFuelConsumption * 0.5;
-        apuBurn2  = apuFuelConsumption * 0.5;
-        break;
-      case 4:
-        apuBurn1 = apuFuelConsumption * 0.5;
-        apuBurn2 = apuFuelConsumption * 0.5;
-        break;
-      default:
-        break;
-    }
-
-    //--------------------------------------------
-    // Center Tank transfer routine
-    double lineFlowRatio = 0;
-    if (xfrValveCenterLeftOpen && xfrValveCenterRightOpen) {
-      if (lineLeftToCenterFlow < 0.1 && lineRightToCenterFlow < 0.1)
-        lineFlowRatio = 0.5;
-      else
-        lineFlowRatio = lineLeftToCenterFlow / (lineLeftToCenterFlow + lineRightToCenterFlow);
-
-      xfrCenterToLeft  = (fuelCenterPre - centerQuantity) * lineFlowRatio;
-      xfrCenterToRight = (fuelCenterPre - centerQuantity) * (1 - lineFlowRatio);
-    } else if (xfrValveCenterLeftOpen)
-      xfrCenterToLeft = fuelCenterPre - centerQuantity;
-    else if (xfrValveCenterRightOpen)
-      xfrCenterToRight = fuelCenterPre - centerQuantity;
-
-    //--------------------------------------------
-    // Final Fuel levels for left and right inner tanks
-    const double fuelLeft  = (fuelLeftPre - (fuelBurn1 * Fadec::KGS_TO_LBS)) + xfrAuxLeft + xfrCenterToLeft - apuBurn1;     // Pounds
-    const double fuelRight = (fuelRightPre - (fuelBurn2 * Fadec::KGS_TO_LBS)) + xfrAuxRight + xfrCenterToRight - apuBurn2;  // Pounds
-
-    //--------------------------------------------
     // Setting new pre-cycle conditions
     simData.enginePreFF[L]->set(engine1FF);
     simData.enginePreFF[R]->set(engine2FF);
 
-    simData.engineFuelUsed[L]->set(fuelUsedLeft);
-    simData.engineFuelUsed[R]->set(fuelUsedRight);
-
-    simData.fuelAuxLeftPre->set(leftAuxQuantity);
-    simData.fuelAuxRightPre->set(rightAuxQuantity);
-    simData.fuelCenterPre->set(centerQuantity);
-
-    simData.fuelLeftPre->set(fuelLeft);    // in Pounds
-    simData.fuelRightPre->set(fuelRight);  // in Pounds
-
+    // Apply each transfer only once, then settle the separate APU demand.
+    if (simulate) {
+      const double gps = 1.0 / (weightLbsPerGallon * deltaTimeSeconds);
+      simData.trCL->set(std::max(0.,xfrCenterToLeft * gps));
+      simData.trCR->set(std::max(0.,xfrCenterToRight * gps));
+      const bool ac = simData.trimAC->getAsBool();
+      auto flow = simData.trimControl.step({
+          deltaTimeSeconds, v.pressureAltitude, v.cgPercent, v.grossPounds * kg, simData.trPitch->get(),
+          simData.trMinutes->get(), weightLbsPerGallon * kg, fuelCenterPre * kg,
+          fuelLeft * kg, fuelRight * kg, fuelTrimPre * kg, !!msfsHandlerPtr->getSimOnGround(),
+          simData.trClean->getAsBool(), simData.trimManualFwd->getAsBool(), simData.trIsol->getAsBool(),
+          ac, simData.trEmergency->getAsBool(), simData.trFailed->getAsBool(),
+          inputs.ctrManual || inputs.outerManual || wing.used() > 0.,
+          left.feed, right.feed,
+          left.ctrPressure || right.ctrPressure,
+          false, simData.trDegraded->getAsBool() || !simData.trZfw->getAsBool(), valves, v.speedbrake > .1});
+      simData.trExcess->set(flow.excess);
+      simData.trLimit->set(flow.limit);
+      simData.trCaution->set(flow.caution);
+      isoCommand = flow.isoCommand;
+      inletCommand |= flow.inletCommand;
+      simData.trTarget->set(flow.target);
+      simData.trMode->set(flow.mode);
+      simData.trPump->set(flow.pump);
+      simData.trFault->set(flow.fault || simData.trLowTemp->getAsBool());
+      auto settle = [&](int i, double& transfer, double& pounds) {
+        double mass = pounds * kg;
+        if (transfer < 0.) {
+          transfer = -inner.side[i].draw(mass, -transfer, supply[i].mains, supply[i].standby);
+        } else {
+          mass += transfer;
+          inner.side[i].receive(transfer);
+        }
+        pounds = mass / kg;
+      };
+      settle(L,flow.left,fuelLeft);
+      settle(R,flow.right,fuelRight);
+      double remainingTrim = std::max(0.,fuelTrimPre * kg - flow.moved());
+      double collector = fuelLeft * kg;
+      const auto feed = apuFeed(flow.moved(), remainingTrim, collector);
+      // Line 18 is the native metering point. If the trim source is the only one wet,
+      // MSFS cannot meter its flow through the left tank. Use the configured APU rate.
+      const double gph = v.apuFuelConsumption > 0. ? v.apuFuelConsumption :
+          (apuNpercent >= 95. && feed.aft() ? 55. : 0.);
+      const double apuBurn = inner.apuDraw(feed, gph * inputs.kgPerGal * hours,
+                                          -flow.moved(), remainingTrim, collector);
+      fuelLeft = collector / kg;
+      simData.apuUsed->set(inner.apuUsedKg);
+      // Persist engine burn even when every transfer valve is closed and the APU is off.
+      simData.fuelLeftPre->set(fuelLeft);
+      simData.fuelRightPre->set(fuelRight);
+      if (flow.moved()!=0 || wing.moved() || apuBurn>0.) {
+        const double center = fuelCenterPre + flow.center / kg;
+        const double trim = remainingTrim / kg;
+        simData.fuelAuxLeftPre->set(fuelAuxLeftPre);
+        simData.fuelAuxRightPre->set(fuelAuxRightPre);
+        simData.fuelCenterPre->set(center);
+        simData.fuelTrimPre->set(trim);
+        auto& tanks = simData.fuelCandAuxDataPtr->data();
+        tanks.fuelCenter = center / weightLbsPerGallon;
+        tanks.fuelTrim = trim / weightLbsPerGallon;
+        tanks.fuelLeftAux = fuelAuxLeftPre / weightLbsPerGallon;
+        tanks.fuelRightAux = fuelAuxRightPre / weightLbsPerGallon;
+        simData.fuelCandAuxDataPtr->writeDataToSim();
+        simData.trimFwdFlow->set(flow.center / kg * gps);
+        simData.trL->set(flow.left / kg * gps);
+        simData.trR->set(flow.right / kg * gps);
+      }
+    }
     simData.fuelFeedTankDataPtr->data().fuelLeftMain  = (fuelLeft / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->data().fuelRightMain = (fuelRight / weightLbsPerGallon);
     simData.fuelFeedTankDataPtr->writeDataToSim();
   }
 
   //--------------------------------------------
+  simData.trimIsoCmd->set(isoCommand);
+  simData.trimInletCmd->set(inletCommand);
+  simData.trimIsoPosition->set(valves.isolation(isoCommand));
+  simData.trimInletPosition->set((valves.position(inletCommand ? TrimControl::Valves::trimBit : 0u)
+                                  & TrimControl::Valves::trimBit) != 0);
+
   // Will save the current fuel quantities at a certain interval
   // if the simulation is ready
   // and the aircraft is on the ground and the engines are off/shutting down
@@ -1027,6 +1192,7 @@ void EngineControl_A339X::updateFuel(double deltaTimeSeconds) {
     fuelConfiguration.setFuelLeft(simData.fuelLeftPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelRight(simData.fuelRightPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelCenter(simData.fuelCenterPre->get() / weightLbsPerGallon);
+    fuelConfiguration.setFuelTrim(simData.fuelTrimPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelLeftAux(simData.fuelAuxLeftPre->get() / weightLbsPerGallon);
     fuelConfiguration.setFuelRightAux(simData.fuelAuxRightPre->get() / weightLbsPerGallon);
 

@@ -10,6 +10,7 @@ import { ComponentPositionProps } from '../../Common/ComponentPositionProps';
 import { SvgGroup } from '../../Common/SvgGroup';
 import { Spoilers } from '../../Common/Spoilers';
 
+import { brakeReleased, hottestBrake } from './BrakeIndications';
 import '../../Common/CommonStyles.scss';
 import '../../Common/animations.scss';
 
@@ -27,20 +28,20 @@ export const WheelPage = () => {
   const tempBrake7 = useArinc429Var('L:A32NX_REPORTED_BRAKE_TEMPERATURE_7', maxStaleness);
   const tempBrake8 = useArinc429Var('L:A32NX_REPORTED_BRAKE_TEMPERATURE_8', maxStaleness);
 
-  const roundedTemperatures = [
-    tempBrake1,
-    tempBrake2,
-    tempBrake3,
-    tempBrake4,
-    tempBrake5,
-    tempBrake6,
-    tempBrake7,
-    tempBrake8,
-  ].map((temp) => (temp.isNormalOperation() ? roundTemperature(temp.value) : null));
-  const maxTemperature = roundedTemperatures
-    .filter((temp) => temp !== null)
-    .reduce((maxTemp, element) => Math.max(maxTemp, element), 0);
-  const isHottest = roundedTemperatures.map((temp) => temp !== null && temp == maxTemperature);
+  // Compare before rounding for display. Two different sensors can show the same 5 °C increment.
+  const hottest = hottestBrake([
+    tempBrake1, tempBrake2, tempBrake3, tempBrake4, tempBrake5, tempBrake6, tempBrake7, tempBrake8,
+  ].map((temp) => temp.isNormalOperation() ? temp.value : null));
+  const { active } = useBrakeControl();
+  const [ground] = useSimVar('SIM ON GROUND', 'bool', maxStaleness);
+  const [leftGear] = useSimVar('GEAR LEFT POSITION', 'percent over 100', maxStaleness);
+  const [rightGear] = useSimVar('GEAR RIGHT POSITION', 'percent over 100', maxStaleness);
+  const [normalLeft] = useSimVar('L:A32NX_HYD_BRAKE_NORM_LEFT_PRESS', 'number', maxStaleness);
+  const [normalRight] = useSimVar('L:A32NX_HYD_BRAKE_NORM_RIGHT_PRESS', 'number', maxStaleness);
+  const [alternateLeft] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_LEFT_PRESS', 'number', maxStaleness);
+  const [alternateRight] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_RIGHT_PRESS', 'number', maxStaleness);
+  const releasedLeft = brakeReleased(active, ground, leftGear, normalLeft, alternateLeft);
+  const releasedRight = brakeReleased(active, ground, rightGear, normalRight, alternateRight);
 
   const lgciu1DiscreteWord1 = useArinc429Var('L:A32NX_LGCIU_1_DISCRETE_WORD_1');
   const lgciu2DiscreteWord1 = useArinc429Var('L:A32NX_LGCIU_2_DISCRETE_WORD_1');
@@ -75,7 +76,7 @@ export const WheelPage = () => {
         <AlternateBraking x={276} y={433} />
       </HydraulicsProvider>
 
-      <AutoBrake x={318} y={465} />
+      <AutoBrake x={318} y={545} />
 
       <Gear
         x={40}
@@ -88,16 +89,18 @@ export const WheelPage = () => {
       />
       <Wheels
         x={36}
+        released={releasedLeft}
         y={350}
-        left={{ number: 1, temperature: tempBrake1, hottest: isHottest[0] }}
-        right={{ number: 2, temperature: tempBrake2, hottest: isHottest[1] }}
+        left={{ number: 1, temperature: tempBrake1, hottest: hottest === 0 }}
+        right={{ number: 2, temperature: tempBrake2, hottest: hottest === 1 }}
       />
 
       <Wheels
         x={36}
+        released={releasedLeft}
         y={500}
-        left={{ number: 5, temperature: tempBrake1, hottest: isHottest[4] }}
-        right={{ number: 6, temperature: tempBrake2, hottest: isHottest[5] }}
+        left={{ number: 5, temperature: tempBrake5, hottest: hottest === 4 }}
+        right={{ number: 6, temperature: tempBrake6, hottest: hottest === 5 }}
       />
 
       <Gear
@@ -123,55 +126,54 @@ export const WheelPage = () => {
       />
       <Wheels
         x={551}
+        released={releasedRight}
         y={350}
-        left={{ number: 3, temperature: tempBrake1, hottest: isHottest[2] }}
-        right={{ number: 4, temperature: tempBrake2, hottest: isHottest[3] }}
+        left={{ number: 3, temperature: tempBrake3, hottest: hottest === 2 }}
+        right={{ number: 4, temperature: tempBrake4, hottest: hottest === 3 }}
       />
 
       <Wheels
         x={551}
+        released={releasedRight}
         y={500}
-        left={{ number: 7, temperature: tempBrake1, hottest: isHottest[6] }}
-        right={{ number: 8, temperature: tempBrake2, hottest: isHottest[7] }}
+        left={{ number: 7, temperature: tempBrake7, hottest: hottest === 6 }}
+        right={{ number: 8, temperature: tempBrake8, hottest: hottest === 7 }}
       />
     </svg>
   );
 };
 
+// The switch can remain ON after loss of both BSCU supplies.
+function useBrakeControl() {
+  const [ch1] = useSimVar('L:A32NX_A339_BSCU_1_POWERED', 'bool', maxStaleness);
+  const [ch2] = useSimVar('L:A32NX_A339_BSCU_2_POWERED', 'bool', maxStaleness);
+  const [selected] = useSimVar('ANTISKID BRAKES ACTIVE', 'bool', maxStaleness);
+  const [active] = useSimVar('L:A32NX_A339_ANTISKID_AVAILABLE', 'bool', maxStaleness);
+  return { ch1, ch2, selected, active, powered: ch1 || ch2 };
+}
+
 const NoseWheelSteering = ({ x, y }: ComponentPositionProps) => {
-  const [antiSkidActive] = useSimVar('ANTISKID BRAKES ACTIVE', 'Bool', maxStaleness);
-
-  return !antiSkidActive ? (
+  const { selected, powered } = useBrakeControl();
+  return !selected || !powered ? (
     <SvgGroup x={x} y={y}>
-      <HydraulicIndicator x={0} y={0} type="Y" />
-
-      <text x={38} y={21} className="Large Amber">
-        N/W STEERING
-      </text>
+      <HydraulicIndicator x={0} y={0} type="G" />
+      <text x={38} y={21} className="Large Amber">N/W STRG</text>
     </SvgGroup>
   ) : null;
 };
 
 const AntiSkid = ({ x, y }: ComponentPositionProps) => {
-  const [antiSkidActive] = useSimVar('ANTISKID BRAKES ACTIVE', 'Bool', maxStaleness);
-
-  return !antiSkidActive ? (
+  const { ch1, ch2, selected, active, powered } = useBrakeControl();
+  const [onGround] = useSimVar('SIM ON GROUND', 'bool', maxStaleness);
+  const [eng1] = useSimVar('ENG COMBUSTION:1', 'bool', maxStaleness);
+  const [eng2] = useSimVar('ENG COMBUSTION:2', 'bool', maxStaleness);
+  return !selected || !powered || (!onGround && (eng1 || eng2) && !active) ? (
     <SvgGroup x={x} y={y}>
-      {/* <!-- Text --> */}
-      <text x={0} y={0} className="Large Amber">
-        ANTI SKID
-      </text>
-
-      {/* <!-- Brake and Steering Control Units --> */}
+      <text x={0} y={0} className="Large Amber">ANTISKID</text>
       <path className="LightGreyLine" d="m 166 5 h 22 v -27" />
-      <text className="Large Green" x={171} y={0}>
-        1
-      </text>
-
+      <text className={ch1 ? 'Large Green' : 'Large Amber'} x={171} y={0}>1</text>
       <path className="LightGreyLine" d="m 196 5 h 22 v -27" />
-      <text className="Large Green" x={200} y={0}>
-        2
-      </text>
+      <text className={ch2 ? 'Large Green' : 'Large Amber'} x={200} y={0}>2</text>
     </SvgGroup>
   ) : null;
 };
@@ -213,8 +215,9 @@ const LandingGearCtl = ({ x, y, lgciu1DiscreteWord1, lgciu2DiscreteWord1 }: Land
 
 const NormalBraking = ({ x, y }: ComponentPositionProps) => {
   const hydraulics = useHydraulics();
+  const { powered, selected } = useBrakeControl();
 
-  return !hydraulics.G.available ? (
+  return !hydraulics.G.available || !powered || !selected ? (
     <SvgGroup x={x} y={y}>
       <HydraulicIndicator x={0} y={0} type="G" />
 
@@ -227,15 +230,21 @@ const NormalBraking = ({ x, y }: ComponentPositionProps) => {
 
 const AlternateBraking = ({ x, y }: ComponentPositionProps) => {
   const hydraulics = useHydraulics();
+  const { powered, selected } = useBrakeControl();
+  const [accumulatorPsi] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_ACC_PRESS', 'number', maxStaleness);
+  // Match ALTERNATE_BRAKE_ACCUMULATOR_GAS_PRE_CHARGE. An empty circuit still reports ambient pressure.
+  const prechargePsi = 1000;
+  const accumulatorOnly = !hydraulics.B.available && accumulatorPsi > prechargePsi;
+  const alternate = hydraulics.B.available || accumulatorOnly;
 
-  return !hydraulics.G.available ? (
+  return !hydraulics.G.available || !powered || !selected ? (
     <SvgGroup x={x} y={y}>
-      <HydraulicIndicator x={0} y={0} type="Y" />
+      <HydraulicIndicator x={0} y={0} type="B" />
 
-      <text x={42} y={28} className="Large Green">
+      <text x={42} y={28} className={alternate ? 'Large Green' : 'Large Amber'}>
         ALTN BRK
       </text>
-      <AccumulatorOnly x={53} y={45} />
+      {accumulatorOnly && <AccumulatorOnly x={53} y={45} />}
     </SvgGroup>
   ) : null;
 };
@@ -253,9 +262,7 @@ const AccumulatorOnly = ({ x, y }: ComponentPositionProps) => (
 );
 
 const AutoBrake = ({ x, y }: ComponentPositionProps) => {
-  const [eng1] = useSimVar('ENG COMBUSTION:1', 'Bool');
-  const [eng2] = useSimVar('ENG COMBUSTION:2', 'Bool');
-  const available = eng1 === 1 && eng2 === 1;
+  const { powered, active: available } = useBrakeControl();
 
   const [autoBrakeLevel] = useSimVar('L:A32NX_AUTOBRAKES_ARMED_MODE', 'Number', maxStaleness);
   const [autoBrakeActive] = useSimVar('L:A32NX_AUTOBRAKES_ACTIVE', 'boolean', maxStaleness);
@@ -273,16 +280,19 @@ const AutoBrake = ({ x, y }: ComponentPositionProps) => {
     setAutoBrakeWasActive(!!autoBrakeActive);
   }
 
+  if (!powered) {
+    return <text x={x} y={y} className="Large Amber">AUTO BRK</text>;
+  }
   if (autoBrakeLevel !== 0) {
     return (
       <SvgGroup x={x} y={y}>
         <text className={`Large ${available ? 'Green' : 'Amber'}`}>AUTO BRK</text>
 
-        <SvgGroup x={40} y={32}>
+        {available && <SvgGroup x={40} y={32}>
           {autoBrakeLevel === 1 ? <AutoBrakeLevel text="LO" available={available} /> : null}
           {autoBrakeLevel === 2 ? <AutoBrakeLevel text="MED" available={available} /> : null}
           {autoBrakeLevel === 3 ? <AutoBrakeLevel text="MAX" available={available} /> : null}
-        </SvgGroup>
+        </SvgGroup>}
       </SvgGroup>
     );
   }
@@ -609,11 +619,12 @@ interface Brake {
 }
 
 interface WheelsProps extends ComponentPositionProps {
+  released: boolean;
   left: Brake;
   right: Brake;
 }
 
-const Wheels = ({ x, y, left, right }: WheelsProps) => {
+const Wheels = ({ x, y, left, right, released }: WheelsProps) => {
   const brakeAmberThreshold = 300;
   const leftTemperature = left.temperature.valueOr(NaN);
   const rightTemperature = right.temperature.valueOr(NaN);
@@ -641,6 +652,9 @@ const Wheels = ({ x, y, left, right }: WheelsProps) => {
       <text className="Cyan Standard" x={73} y={40}>
         °C
       </text>
+      {released && (
+        <path className="GreenLine" d="M56 49v17 M63 49v17 M70 49v17 M114 49v17 M121 49v17 M128 49v17" />
+      )}
       <text className="Standard" x={87} y={66}>
         R
       </text>

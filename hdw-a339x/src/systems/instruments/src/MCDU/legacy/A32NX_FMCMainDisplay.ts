@@ -641,6 +641,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (this.fmsUpdateThrottler.canUpdate(deltaTime) !== -1) {
       this.checkSpeedLimit();
       this.navigation.update(deltaTime);
+      // The active plan alone drives pack AUTO. A cleared field restores the cabin headcount.
+      const pax = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData.paxNumber?.get() : null;
+      SimVar.SetSimVarValue('L:A32NX_A339_PACK_PAX_NBR', 'number', pax ?? 0);
+      SimVar.SetSimVarValue('L:A32NX_A339_PACK_PAX_VALID', 'bool', pax != null);
       this.getGW();
       this.checkGWParams();
       this.toSpeedsChecks();
@@ -667,6 +671,12 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     if (this.fuelPredUpdateThrottler.canUpdate(deltaTime) !== -1) {
+      const active = this.flightPlanService.hasActive ? this.flightPlanService.active : undefined;
+      const eta = active && this.guidanceController?.vnavDriver?.getDestinationPrediction()?.secondsFromPresent;
+      const weights = active?.performanceData;
+      SimVar.SetSimVarValue('L:A32NX_A339_DEST_MIN', 'number', eta && eta > 0 ? eta / 60 : -1);
+      SimVar.SetSimVarValue('L:A32NX_A339_ZFW_VALID', 'number',
+        Number.isFinite(weights?.zeroFuelWeight.get()) && Number.isFinite(weights?.zeroFuelWeightCenterOfGravity.get()) ? 1 : 0);
       this.runFuelPredComputation(FlightPlanIndex.Active);
 
       if (this.flightPlanService.has(FlightPlanIndex.FirstSecondary)) {

@@ -48,8 +48,6 @@ export class AvailRev extends DisplayComponent<AvailRevProps> {
 
   private reverserDeployed: boolean = false;
 
-  private state: number = 0;
-
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
@@ -90,15 +88,9 @@ export class AvailRev extends DisplayComponent<AvailRevProps> {
         this.reverserDeployed = rev;
       });
 
-    sub
-      .on(`engine${this.props.engine}State`)
-      .whenChanged()
-      .handle((state) => {
-        this.state = state;
-      });
-
-    sub.on('realTime').handle((_t) => {
-      const availVisible = this.n1 > Math.floor(this.idleN1) && this.state === 2;
+    sub.on('realTime').handle(() => {
+      const commanded = SimVar.GetSimVarValue(`L:A32NX_A339_START_AVAIL:${this.props.engine}`, 'bool');
+      const availVisible = !!commanded && this.fadec && this.n1 >= Math.floor(this.idleN1) - 1;
       const isVisible = availVisible || this.reverserInTransit || this.reverserDeployed || !this.fadec;
       const revReady = this.fadec && this.reverserDeployed;
 

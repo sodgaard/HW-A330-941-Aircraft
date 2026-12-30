@@ -26,6 +26,7 @@ pub enum A320FuelTankType {
     LeftOuter,
     RightInner,
     RightOuter,
+    Trim,
 }
 
 impl From<A320FuelTankType> for usize {
@@ -41,20 +42,23 @@ impl From<usize> for A320FuelTankType {
             2 => A320FuelTankType::LeftOuter,
             3 => A320FuelTankType::RightInner,
             4 => A320FuelTankType::RightOuter,
+            5 => A320FuelTankType::Trim,
             i => panic!("Cannot convert from {} to A320FuelTankType.", i),
         }
     }
 }
 
 pub struct A320Fuel {
-    fuel_system: FuelSystem<5, 5>,
+    fuel_system: FuelSystem<6, 9>,
+    apu_feed_id: systems::simulation::VariableIdentifier,
+    apu_feed: f64,
 }
 impl A320Fuel {
-    pub const A320_FUEL: [FuelInfo<'static>; 5] = [
+    pub const A320_FUEL: [FuelInfo<'static>; 6] = [
         FuelInfo {
             fuel_tank_id: "FUEL TANK CENTER QUANTITY",
             position: (-20.3, 0., 4.),
-            total_capacity_gallons: 12625.,
+            total_capacity_gallons: 10979.,
         },
         FuelInfo {
             fuel_tank_id: "FUEL TANK LEFT MAIN QUANTITY",
@@ -76,10 +80,17 @@ impl A320Fuel {
             position: (-41.0, 70.0, 6.1),
             total_capacity_gallons: 964.,
         },
+        FuelInfo {
+            fuel_tank_id: "FUELSYSTEM TANK QUANTITY:6",
+            position: (-120., 0., 10.),
+            total_capacity_gallons: 1646.,
+        },
     ];
 
-    // TODO: connect MSFS fuel pumps to power logic
-    const FUEL_PUMPS: [(usize, FuelPumpProperties); 5] = [
+    // Use actual MSFS motor feedback, never pushbutton position, for generator load.
+    // The four additional motors provisionally use the same 8 A as the wing main
+    // pumps and the on-side normal AC bus. No extra feed via emergency 2XE.
+    const FUEL_PUMPS: [(usize, FuelPumpProperties); 9] = [
         // Left main tank pump 1
         (
             2,
@@ -92,7 +103,7 @@ impl A320Fuel {
         (
             5,
             FuelPumpProperties {
-                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_2_SUPPLY"),
+                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_L2_SUPPLY"),
                 consumption_current_ampere: 8.,
             },
         ),
@@ -108,7 +119,7 @@ impl A320Fuel {
         (
             6,
             FuelPumpProperties {
-                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_2_SUPPLY"),
+                powered_by: ElectricalBusType::Virtual("FUEL_PUMP_R2_SUPPLY"),
                 consumption_current_ampere: 8.,
             },
         ),
@@ -120,6 +131,38 @@ impl A320Fuel {
                 consumption_current_ampere: 1.,
             },
         ),
+        // Left centre transfer
+        (
+            1,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(1),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Right centre transfer
+        (
+            4,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(2),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Left standby
+        (
+            8,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(1),
+                consumption_current_ampere: 8.,
+            },
+        ),
+        // Right standby
+        (
+            9,
+            FuelPumpProperties {
+                powered_by: ElectricalBusType::AlternatingCurrent(2),
+                consumption_current_ampere: 8.,
+            },
+        ),
     ];
 
     pub fn new(context: &mut InitContext) -> Self {
@@ -128,6 +171,17 @@ impl A320Fuel {
             Self::FUEL_PUMPS.map(|(id, properties)| FuelPump::new(context, id, properties));
         A320Fuel {
             fuel_system: FuelSystem::new(context, fuel_tanks, fuel_pumps),
+            apu_feed_id: context.get_identifier("A339_APU_SUPPLY".into()),
+            apu_feed: 0.,
+        }
+    }
+
+    pub fn apu_fuel_available(&self) -> bool {
+        // Zero before the fuel controller starts. Negative means commanded but unavailable.
+        if self.apu_feed == 0. {
+            self.left_inner_tank_has_fuel_remaining()
+        } else {
+            self.apu_feed > 0.
         }
     }
 
@@ -209,6 +263,11 @@ impl FuelCG for A320Fuel {
     }
 }
 impl SimulationElement for A320Fuel {
+    fn read(&mut self, reader: &mut systems::simulation::SimulatorReader) {
+        use systems::simulation::Read;
+        self.apu_feed = reader.read(&self.apu_feed_id);
+    }
+
     fn accept<T: SimulationElementVisitor>(&mut self, visitor: &mut T) {
         self.fuel_system.accept(visitor);
         visitor.visit(self);

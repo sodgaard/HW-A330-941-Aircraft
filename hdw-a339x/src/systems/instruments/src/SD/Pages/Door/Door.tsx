@@ -3,14 +3,57 @@ import { useSimVar, useArinc429Var } from '@flybywiresim/fbw-sdk-react';
 
 import './Door.scss';
 
+// DSC-52-20. Each symbol, leader, caption and slide uses the same sample.
+function DoorIndications() {
+  const [unlocked] = useSimVar('L:A32NX_A339_DOOR_NOT_LOCKED_MASK', 'number', 100);
+  const [invalid] = useSimVar('L:A32NX_A339_DOOR_INVALID_MASK', 'number', 100);
+  const [slides] = useSimVar('L:A32NX_SLIDES_ARMED', 'bool', 250);
+  const hatches = ['FwdLeft', 'FwdRight', 'FwdMiddleLeft', 'FwdMiddleRight',
+    'AftMiddleLeft', 'AftMiddleRight', 'AftLeft', 'AftRight', 'FwdCargo', 'AftCargo', 'BulkCargo'];
+  return (
+    <g id="DoorIndications" textAnchor="middle" alignmentBaseline="central">
+      {hatches.map((name, i) => {
+        const cabin = i < 8;
+        const left = cabin && i % 2 === 0;
+        const y = [135, 135, 210, 210, 334, 334, 437, 437, 175, 375, 406][i];
+        const x = left ? 270 : cabin ? 330 : i === 10 ? 322 : 327;
+        const width = cabin ? 12 : 17;
+        const unknown = !!(invalid & (1 << i));
+        const open = !!(unlocked & (1 << i));
+        const caption = cabin ? 'CABIN' : i === 10 ? 'BULK' : 'CARGO';
+        const color = unknown ? 'DoorInvalidText' : 'DoorAmberText';
+        return (
+          <g id={'Door' + name} key={name}>
+            {unknown ? (
+              <path className="DoorCross" d={`M${x - 6},${y - 9}l12,18m0,-18l-12,18`} />
+            ) : (
+              <rect className={open ? 'WarningShape' : 'DoorShape'} x={x - width / 2} y={y - 10} width={width} height={20} />
+            )}
+            {(open || unknown) && (
+              <g className={color}>
+                <path className="DoorLeader" d={`M${left ? 144 : 397},${y}h${left ? 54 : 51}`} />
+                <text x={left ? 99 : 497} y={y + 6}>{caption}</text>
+              </g>
+            )}
+            {cabin && (unknown || slides || open) && (
+              <text className={unknown || !slides ? 'DoorAmberText' : 'DoorInvalidText'} x={left ? 231 : 369} y={y + 6}>
+                {unknown ? 'XX' : slides ? 'SLIDE' : '- - -'}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export const DoorPage = () => {
-  const [cabinMid] = useSimVar('INTERACTIVE POINT OPEN:0', 'percent', 1000);
-  const [cabinAft] = useSimVar('INTERACTIVE POINT OPEN:2', 'percent', 1000);
-  const [catering1] = useSimVar('INTERACTIVE POINT OPEN:1', 'percent', 1000);
-  const [catering2] = useSimVar('INTERACTIVE POINT OPEN:3', 'percent', 1000);
-  const [cargo] = useSimVar('INTERACTIVE POINT OPEN:4', 'percent', 1000);
-  const [oxygen] = useSimVar('L:PUSH_OVHD_OXYGEN_CREW', 'bool', 1000);
-  const [slides] = useSimVar('L:A32NX_SLIDES_ARMED', 'bool', 1000);
+  const [supplyOff] = useSimVar('L:PUSH_OVHD_OXYGEN_CREW', 'bool', 200);
+  const [capt] = useSimVar('L:A32NX_A339_OXY_PSI:1', 'number', 200);
+  const [fo] = useSimVar('L:A32NX_A339_OXY_PSI:2', 'number', 200);
+  const [low1] = useSimVar('L:A32NX_A339_OXY_REG_LOW:1', 'bool', 200);
+  const [low2] = useSimVar('L:A32NX_A339_OXY_REG_LOW:2', 'bool', 200);
+  const oxygen = supplyOff || low1 || low2 || Math.min(capt, fo) < 200;
   const [cockpit] = useSimVar('L:A32NX_COCKPIT_DOOR_LOCKED', 'bool', 1000);
 
   const cpc1DiscreteWord = useArinc429Var('L:A32NX_PRESS_CPC_1_DISCRETE_WORD');
@@ -39,91 +82,7 @@ export const DoorPage = () => {
 
         <g id="hatches">
           <path id="DoorCockpit" className={cockpit ? 'DoorShape' : 'WarningShape'} d="M295 105 l0 -15 l9 0 l0 15Z" />
-          <path id="DoorFwdCargo" className={!cargo ? 'DoorShape' : 'WarningShape'} d="M336 185 l0 -20 l-18 0 l0 20Z" />
-          <path id="DoorAftCargo" className={!cargo ? 'DoorShape' : 'WarningShape'} d="M336 385 l0 -20 l-18 0 l0 20Z" />
-          <path
-            id="DoorBulkCargo"
-            className={!cargo ? 'DoorShape' : 'WarningShape'}
-            d="M326 417.5 l0 -22 l-8 0 l0 22Z"
-          />
-        </g>
-
-        <g id="slides">
-          <path id="DoorFwdLeft" className="DoorShape" d="M264 145 l0 -20 l12 0 l0 20Z" />
-          <path
-            id="DoorFwdRight"
-            className={catering1 > 20 ? 'WarningShape' : 'DoorShape'}
-            d="M336 145 l0 -20 l-12 0 l0 20Z"
-          />
-          <path
-            id="DoorFwdMiddleLeft"
-            className={cabinMid > 20 ? 'WarningShape' : 'DoorShape'}
-            d="M264 220 l0 -20 l12 0 l0 20Z"
-          />
-          <path
-            id="DoorFwdMiddleRight"
-            className={catering2 > 20 ? 'WarningShape' : 'DoorShape'}
-            d="M336 220 l0 -20 l-12 0 l0 20Z"
-          />
-          <path id="DoorAftMiddleLeft" className="DoorShape" d="M264 344 l0 -20 l12 0 l0 20Z" />
-          <path id="DoorAftMiddleRight" className="DoorShape" d="M336 344 l0 -20 l-12 0 l0 20Z" />
-          <path
-            id="DoorAftLeft"
-            className={cabinAft > 20 ? 'WarningShape' : 'DoorShape'}
-            d="M264 447.5 l0 -20 l12 0 l0 20Z"
-          />
-          <path id="DoorAftRight" className="DoorShape" d="M336 447.5 l0 -20 l-12 0 l0 20Z" />
-        </g>
-
-        <g id="dashes">
-          <path id="DoorFwdLeftDash" strokeDasharray="7,4" d="M138, 136 l121 0" />
-          <path
-            id="DoorFwdRightDash"
-            className={catering1 > 20 ? 'WarningShape' : 'Hide'}
-            strokeDasharray="7,4"
-            d="M346, 136 l77 0"
-          />
-          <path
-            id="DoorFwdMiddleLeftDash"
-            className={cabinMid > 20 ? 'WarningShape' : 'Hide'}
-            strokeDasharray="7,4"
-            d="M138, 210 l121 0"
-          />
-          <path
-            id="DoorFwdMiddleRightDash"
-            className={catering2 > 20 ? 'WarningShape' : 'Hide'}
-            strokeDasharray="7,4"
-            d="M346, 210 l77 0"
-          />
-          <path id="DoorAftMiddleLeftDash" strokeDasharray="7,4" d="M138, 335 l121 0" />
-          <path id="DoorAftMiddleRightDash" strokeDasharray="7,4" d="M346, 335 l77 0" />
-          <path
-            id="DoorAftLeftDash"
-            className={cabinAft > 20 ? 'WarningShape' : 'Hide'}
-            strokeDasharray="7,4"
-            d="M138, 438 l121 0"
-          />
-          <path id="DoorAftRightDash" strokeDasharray="7,4" d="M346, 438 l77 0" />
-
-          <path
-            id="FwdCargoDoorDash"
-            className={!cargo ? 'Hide' : 'WarningShape'}
-            strokeDasharray="7,4"
-            d="M346, 175 l77 0"
-          />
-          <path
-            id="AftCargoDoorDash"
-            className={!cargo ? 'Hide' : 'WarningShape'}
-            strokeDasharray="7,4"
-            d="M346, 375 l77 0"
-          />
-          <path
-            id="BulkCargoDoorDash"
-            className={!cargo ? 'Hide' : 'WarningShape'}
-            strokeDasharray="7,4"
-            d="M346, 405 l77 0"
-          />
-
+          <DoorIndications />
           <g
             id="vsArrow"
             className={!aircraftOnGround && (cabinVs * 60 <= -50 || cabinVs * 60 >= 50) && autoMode ? '' : 'Hide'}
@@ -149,170 +108,6 @@ export const DoorPage = () => {
           </text>
 
           <text
-            id="slide1"
-            className={slides ? 'Slide' : 'Hide'}
-            x="232"
-            y="136"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide2"
-            className={slides ? 'Slide' : 'Hide'}
-            x="368"
-            y="136"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide3"
-            className={slides ? 'Slide' : 'Hide'}
-            x="232"
-            y="210"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide4"
-            className={slides ? 'Slide' : 'Hide'}
-            x="368"
-            y="210"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide5"
-            className={slides ? 'Slide' : 'Hide'}
-            x="232"
-            y="335"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide6"
-            className={slides ? 'Slide' : 'Hide'}
-            x="368"
-            y="335"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide7"
-            className={slides ? 'Slide' : 'Hide'}
-            x="232"
-            y="438"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-          <text
-            id="slide8"
-            className={slides ? 'Slide' : 'Hide'}
-            x="368"
-            y="438"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            SLIDE
-          </text>
-
-          <text id="FwdDoorLeftCabin" x="103" y="136" textAnchor="middle" alignmentBaseline="central">
-            CABIN
-          </text>
-          <text
-            id="FwdDoorRightCabin"
-            className={catering1 > 20 ? 'Warning' : 'Hide'}
-            x="455"
-            y="136"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CABIN
-          </text>
-          <text
-            id="FwdMiddleDoorLeftCabin"
-            className={cabinMid > 20 ? 'Warning' : 'Hide'}
-            x="103"
-            y="210"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CABIN
-          </text>
-          <text
-            id="FwdMiddleDoorRightCabin"
-            className={catering2 > 20 ? 'Warning' : 'Hide'}
-            x="455"
-            y="210"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CABIN
-          </text>
-          <text id="AftMiddleDoorLeftCabin" x="103" y="335" textAnchor="middle" alignmentBaseline="central">
-            CABIN
-          </text>
-          <text id="AftMiddleDoorRightCabin" x="455" y="335" textAnchor="middle" alignmentBaseline="central">
-            CABIN
-          </text>
-          <text
-            id="AftLeftDoorCabin"
-            className={cabinAft > 20 ? 'Warning' : 'Hide'}
-            x="103"
-            y="438"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CABIN
-          </text>
-          <text id="AftRightDoorCabin" x="455" y="438" textAnchor="middle" alignmentBaseline="central">
-            CABIN
-          </text>
-          <text
-            id="FwdCargoDoor"
-            className={!cargo ? 'Hide' : 'Warning'}
-            x="455"
-            y="175"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CARGO
-          </text>
-          <text
-            id="AftCargoDoor"
-            className={!cargo ? 'Hide' : 'Warning'}
-            x="455"
-            y="375"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            CARGO
-          </text>
-          <text
-            id="BulkCargoDoor"
-            className={!cargo ? 'Hide' : 'Warning'}
-            x="455"
-            y="405"
-            textAnchor="middle"
-            alignmentBaseline="central"
-          >
-            BULK
-          </text>
-
-          <text
             id="oxy"
             className={oxygen ? 'OxyWarn' : 'Oxygen'}
             x="490"
@@ -323,15 +118,19 @@ export const DoorPage = () => {
             CKPT OXY
           </text>
 
-          <text id="psi_val" className="Value" x="432" y="42" textAnchor="middle" alignmentBaseline="central">
-            1700
-          </text>
-          <text id="psi_unit" className="Unit" x="486" y="43" textAnchor="middle" alignmentBaseline="central">
-            PSI
-          </text>
-          <text id="psi_val_right" className="Value" x="538" y="42" textAnchor="middle" alignmentBaseline="central">
-            1700
-          </text>
+          {[capt, fo].map((psi, i) => (
+            <g key={i} transform={`translate(${i ? 552 : 426} 48)`}>
+              {psi < 800 && <path d="M-32 -16 V14 H32" className="OxyBracket" />}
+              <text className={psi < 200 ? 'OxyWarn' : psi < 500 ? 'Value OxyPulse' : 'Value'}
+                textAnchor="middle" alignmentBaseline="central">{psi}</text>
+            </g>
+          ))}
+          <text className="Unit" x="489" y="48" textAnchor="middle" alignmentBaseline="central">PSI</text>
+          {!!(low1 || low2) && (
+            <text className="Warning" x="489" y="86" textAnchor="middle">
+              REGUL {low1 && low2 ? '1+2' : low1 ? '1' : '2'} LO PR
+            </text>
+          )}
 
           <text
             id="cab_vs"

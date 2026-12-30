@@ -1,5 +1,6 @@
-import React, { FC, useEffect, useState } from 'react';
-import { useSimVar, useArinc429Var, usePersistentSetting } from '@flybywiresim/fbw-sdk-react';
+import React from 'react';
+import { NXUnits } from '@flybywiresim/fbw-sdk';
+import { useSimVar, usePersistentSetting } from '@flybywiresim/fbw-sdk-react';
 import { fuelForDisplay, fuelInTanksForDisplay } from '../../Common/FuelFunctions';
 import { Triangle } from '../../Common/Shapes';
 import { PageTitle } from '../../Common/PageTitle';
@@ -8,17 +9,47 @@ import { EcamPage } from '../../Common/EcamPage';
 import './Fuel.scss';
 
 export const FuelPage = () => {
-  const [crossFeedPosition] = useSimVar('FUELSYSTEM VALVE OPEN:3', 'number', 500);
+  const [crossFeedPosition] = useSimVar('FUELSYSTEM VALVE OPEN:3', 'percent over 100', 500);
 
   const [tankLeftOuter] = useSimVar('FUEL TANK LEFT AUX QUANTITY', 'gallons', 500);
+  const [leftInnerLow] = useSimVar('L:A32NX_A339_L_INNER_LOW', 'number', 250);
   const [tankLeftInner] = useSimVar('FUEL TANK LEFT MAIN QUANTITY', 'gallons', 500);
   const [tankCenter] = useSimVar('FUEL TANK CENTER QUANTITY', 'gallons', 500);
+  const [trimFlow] = useSimVar('L:A32NX_A339_TRIM_TO_CENTER_GPS', 'number', 250);
+  const [tankTrim] = useSimVar('FUELSYSTEM TANK QUANTITY:6', 'gallons', 500);
+  const [rightInnerLow] = useSimVar('L:A32NX_A339_R_INNER_LOW', 'number', 250);
   const [tankRightInner] = useSimVar('FUEL TANK RIGHT MAIN QUANTITY', 'gallons', 500);
   const [tankRightOuter] = useSimVar('FUEL TANK RIGHT AUX QUANTITY', 'gallons', 500);
-  const [leftOuterInnerValve] = useSimVar('FUELSYSTEM VALVE OPEN:4', 'bool', 500);
-  const [rightOuterInnerValve] = useSimVar('FUELSYSTEM VALVE OPEN:5', 'bool', 500);
-  const [modelSelectManual] = useSimVar('L:A32NX_OVHD_FUEL_MODESEL_MANUAL', 'bool', 500);
-  const [autoShutoffRequired] = useSimVar('FUELSYSTEM TRIGGER STATUS:9', 'bool', 500);
+  const [leftOuterFlow] = useSimVar('L:A32NX_A339_L_OUTR_GPS', 'number', 250);
+  const [rightOuterFlow] = useSimVar('L:A32NX_A339_R_OUTR_GPS', 'number', 250);
+  const [outerManual] = useSimVar('L:A32NX_A339_OUTR_MAN', 'bool', 250);
+  const [outerFault] = useSimVar('L:A32NX_A339_OUTR_FAULT', 'bool', 250);
+  const [centerFault] = useSimVar('L:A32NX_A339_CTR_FAULT', 'bool', 250);
+  const [modelSelectManual] = useSimVar('L:A32NX_OVHD_FUEL_MODESEL_MANUAL', 'bool', 250);
+  const [centerLeft] = useSimVar('L:A32NX_A339_CENTER_TO_LEFT_GPS', 'number', 250);
+  const [centerRight] = useSimVar('L:A32NX_A339_CENTER_TO_RIGHT_GPS', 'number', 250);
+  const [trimLeft] = useSimVar('L:A32NX_A339_TRIM_TO_LEFT_GPS', 'number', 250);
+  const [trimRight] = useSimVar('L:A32NX_A339_TRIM_TO_RIGHT_GPS', 'number', 250);
+  const [manual] = useSimVar('L:A32NX_A339_T_TANK_FWD', 'bool', 250);
+  const [excess] = useSimVar('L:A32NX_A339_CG_EXCESS_AFT', 'bool', 500);
+  const [cg] = useSimVar('CG PERCENT', 'percent', 500);
+  // Use the status strip's inputs and quantization in the selected user unit.
+  const [emptyWeight] = useSimVar('EMPTY WEIGHT', 'kg', 500);
+  const [fuelWeight] = useSimVar('FUEL TOTAL QUANTITY WEIGHT', 'kg', 500);
+  const [stations] = useSimVar('PAYLOAD STATION COUNT', 'number', 1000);
+  let payloadWeight = 0;
+  for (let i = 1; i <= stations; ++i) {
+    payloadWeight += SimVar.GetSimVarValue('PAYLOAD STATION WEIGHT:' + i, 'kg');
+  }
+  const weight = Math.round(NXUnits.kgToUser(emptyWeight + fuelWeight + payloadWeight));
+  const [valid] = useSimVar('L:A32NX_A339_ZFW_VALID', 'bool', 500);
+  // DSC-28-20. The symbol combines trim inlet and isolation. Ground filling is not a tank transfer.
+  const [inlet] = useSimVar('L:A32NX_A339_TRIM_INLET_OPEN', 'bool', 100);
+  const [isolation] = useSimVar('L:A32NX_A339_TRIM_ISO_OPEN', 'bool', 100);
+  const [inletCommand] = useSimVar('L:A32NX_A339_TRIM_INLET_CMD', 'bool', 100);
+  const [isoCommand] = useSimVar('L:A32NX_A339_TRIM_ISO_CMD', 'bool', 100);
+  const trimPathOpen = inlet || isolation;
+  const abnormal = trimPathOpen ? (inlet && !inletCommand) || (isolation && !isoCommand) : inletCommand || isoCommand;
 
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
 
@@ -30,7 +61,9 @@ export const FuelPage = () => {
 
   const [fuelWeightPerGallon] = useSimVar('FUEL WEIGHT PER GALLON', 'kilogram', 60_000);
 
-  const [onGround] = useSimVar('SIM ON GROUND', 'bool', 1000);
+  const [onGround] = useSimVar('SIM ON GROUND', 'bool', 500);
+  const computed = valid || !onGround;
+  const iso = abnormal ? '#ffb500' : '#00ff00';
 
   return (
     // This is already in an svg so we should remove the containing one - TODO remove style once we are not in the Asobo ECAM
@@ -81,22 +114,22 @@ export const FuelPage = () => {
         <line className="FlowShape" x1={195} y1={190} x2={195} y2={215} />
 
         {/* Pumps */}
-        <Pump x={145} y={215} pumpNumber={2} />
-        <Pump x={180} y={215} onBus="DC_2" pumpNumber={5} />
+        <path className="FlowShape" d="M125 215V190H160" />
+        <Pump x={110} y={215} pump="L_STBY" />
+        <Pump x={145} y={215} pump="L1" />
+        <Pump x={180} y={215} pump="L2" />
 
         {/* Quantities */}
-        <text className="TankQuantity" x={80} y={285}>
+        <text className="TankQuantity" x={50} y={285} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankLeftOuter, useMetric, fuelWeightPerGallon)}
         </text>
-        <text className="TankQuantity" x={190} y={285}>
+        <text className="TankQuantity" x={153} y={285} style={{ textAnchor: 'middle', fill: leftInnerLow ? '#ffb500' : undefined }}>
           {fuelInTanksForDisplay(tankLeftInner, useMetric, fuelWeightPerGallon)}
         </text>
 
-        {leftOuterInnerValve ? <Triangle x={77} y={319} colour="Green" fill={0} orientation={90} /> : null}
+        <Transfer x={77} y={319} flow={leftOuterFlow} manual={outerManual} fault={outerFault} />
 
-        <text className="UnitTemp" x="70" y="355">
-          °C
-        </text>
+
       </>
 
       {/* Center */}
@@ -104,7 +137,7 @@ export const FuelPage = () => {
         {/* CrossFeed valve */}
         <CrossFeedValve x={300} y={150} />
 
-        {crossFeedPosition === 1 && (
+        {crossFeedPosition >= 0.99 && (
           <>
             {/* Center valve lines */}
             <line className="FlowShape" x1="317" y1="150" x2="440" y2="150" />
@@ -112,28 +145,11 @@ export const FuelPage = () => {
           </>
         )}
 
-        {/* Centre Tank Transfer Valves */}
-        <CentreToInnerTransfer
-          x={267}
-          y={223}
-          side="L"
-          centreTankLevel={tankCenter}
-          modeSelectManual={!!modelSelectManual}
-          autoShutoffRequired={!!autoShutoffRequired}
-          onGround={!!onGround}
-        />
-        <CentreToInnerTransfer
-          x={302}
-          y={223}
-          side="R"
-          centreTankLevel={tankCenter}
-          modeSelectManual={!!modelSelectManual}
-          autoShutoffRequired={!!autoShutoffRequired}
-          onGround={!!onGround}
-        />
-
-        {/* Quantities */}
-        <text className="TankQuantity" x={330} y={315}>
+        <Pump x={267} y={222} pump="CTR_L" />
+        <Pump x={303} y={222} pump="CTR_R" />
+        <Transfer x={233} y={275} flow={-centerLeft} manual={modelSelectManual || outerManual} fault={centerFault} />
+        <Transfer x={367} y={275} flow={centerRight} manual={modelSelectManual || outerManual} fault={centerFault} />
+        <text className="TankQuantity" x={300} y={291} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankCenter, useMetric, fuelWeightPerGallon)}
         </text>
       </>
@@ -152,22 +168,49 @@ export const FuelPage = () => {
         <line className="FlowShape" x1={405} y1={190} x2={405} y2={215} />
 
         {/* Pumps */}
-        <Pump x={390} y={215} pumpNumber={3} />
-        <Pump x={425} y={215} onBus="DC_2" pumpNumber={6} />
+        <Pump x={390} y={215} pump="R1" />
+        <path className="FlowShape" d="M475 215V190H440" />
+        <Pump x={460} y={215} pump="R_STBY" />
+        <Pump x={425} y={215} pump="R2" />
 
         {/* Quantities */}
-        <text className="TankQuantity" x={472} y={285}>
+        <text className="TankQuantity" x={447} y={285} style={{ textAnchor: 'middle', fill: rightInnerLow ? '#ffb500' : undefined }}>
           {fuelInTanksForDisplay(tankRightInner, useMetric, fuelWeightPerGallon)}
         </text>
-        <text className="TankQuantity" x={580} y={285}>
+        <text className="TankQuantity" x={550} y={285} style={{ textAnchor: 'middle' }}>
           {fuelInTanksForDisplay(tankRightOuter, useMetric, fuelWeightPerGallon)}
         </text>
-        {rightOuterInnerValve && <Triangle x={522} y={319} colour="Green" fill={0} orientation={-90} />}
+        <Transfer x={522} y={319} flow={-rightOuterFlow} manual={outerManual} fault={outerFault} />
 
-        <text className="UnitTemp" x="510" y="355">
-          °C
-        </text>
+
       </>
+
+      {/* Signed flow is positive out of the stabiliser. Draw only the active branches. */}
+      <g>
+        <TrimArrow x={180} flow={trimLeft} />
+        <TrimArrow x={420} flow={trimRight} />
+        <TrimArrow x={300} flow={trimFlow} manual={!!manual} />
+        <g transform="translate(300 380)" stroke={iso} strokeWidth={2.5} fill="none">
+          <circle r={12} />
+          <path d={trimPathOpen ? 'M0 -12V12' : 'M-12 0H12'} />
+        </g>
+        <path className="ThickShape" d="M240 400 H360 L347 439 H253 Z" />
+        <text className="TankQuantity" x={300} y={420} style={{ textAnchor: 'middle' }}>
+          {fuelInTanksForDisplay(tankTrim, useMetric, fuelWeightPerGallon)}
+        </text>
+        <g fontSize={20} fill="white">
+          <text x={420} y={453}>GW</text>
+          <text x={420} y={482}>CG</text>
+          <text x={548} y={453} textAnchor="end" fill={computed ? 'lime' : 'cyan'}>
+            {computed ? Math.floor(weight / 100) * 100 : '--'}
+          </text>
+          <text x={548} y={482} textAnchor="end" fill={!computed ? 'cyan' : excess ? 'red' : 'lime'}>
+            {computed ? Number(cg).toFixed(1) : '--'}
+          </text>
+          <text x={557} y={453} fill="cyan" fontSize={16}>{useMetric ? 'KG' : 'LB'}</text>
+          <text x={557} y={482} fill="cyan" fontSize={16}>%</text>
+        </g>
+      </g>
 
       {/* F. FLOW */}
       <FuelFlow useMetric={useMetric} />
@@ -179,28 +222,25 @@ export const FuelPage = () => {
 };
 
 const Apu = () => {
-  // Use as a surrogate for fire valve being open or closed.
-  const apuN = useArinc429Var('L:A32NX_APU_N', 500);
-  const [apuFirePB] = useSimVar('L:A32NX_FIRE_BUTTON_APU', 'boolean', 1000);
-  // APU fire P/B out = Amber APU only
-  // White APU and triangle only if APU off
-  // If APU on and powered green line and triangle
-  const apuNAtOrBelow20 = apuN.valueOr(0) <= 20;
-  let color = 'Green';
-  if (apuFirePB) {
-    color = 'Amber';
-  } else if (apuNAtOrBelow20) {
-    color = 'White';
-  }
-  const fill = apuFirePB ? 1 : 0;
-
+  const [valve] = useSimVar('FUELSYSTEM VALVE OPEN:8', 'percent over 100', 200);
+  const [command] = useSimVar('L:A32NX_A339_APU_LP_CMD', 'bool', 200);
+  const [asu] = useSimVar('L:A32NX_ASU_TURNED_ON', 'bool', 200);
+  const [supply] = useSimVar('L:A32NX_A339_APU_SUPPLY', 'number', 200);
+  const [settled, setSettled] = React.useState(false);
+  React.useEffect(() => {
+    setSettled(false);
+    // Native valve 8 has a three second stroke. Allow one readback interval.
+    const timer = setTimeout(() => setSettled(true), 3250);
+    return () => clearTimeout(timer);
+  }, [command, asu]);
+  const failedOpen = settled && !command && !asu && valve > 0.01;
+  const failedClosed = settled && command && valve < 0.99;
+  const color = failedOpen ? 'Amber' : command && supply > 0 && valve >= 0.99 ? 'Green' : 'White';
   return (
     <g id="APU">
-      <text className={apuFirePB ? 'Amber' : 'White'} x="122" y="150" textAnchor="end" alignmentBaseline="central">
-        APU
-      </text>
-      {apuFirePB && apuNAtOrBelow20 ? null : <Triangle x={129} y={150} colour={color} fill={fill} orientation={-90} />}
-      <path id="apuFuelLine" className={`${color}Line ${apuNAtOrBelow20 ? 'Hide' : ''}`} d="M147,150 l13,0" />
+      <text className={failedClosed || failedOpen ? 'Amber' : 'White'} x="122" y="150" textAnchor="end" alignmentBaseline="central">APU</text>
+      {!failedClosed && <Triangle x={129} y={150} colour={color} fill={failedOpen ? 1 : 0} orientation={-90} />}
+      {color !== 'White' && <path id="apuFuelLine" className={color + 'Line'} d="M147,150 l13,0" />}
     </g>
   );
 };
@@ -230,7 +270,7 @@ const FuelFlow = ({ useMetric }: FuelFlowProps) => {
         {fuelForDisplay(leftFuelFlow + rightFuelFlow, useMetric, 60)}
       </text>
 
-      <text id="FuelFlowUnit" x={190} y={455}>
+      <text id="FuelFlowUnit" x={172} y={455}>
         {useMetric ? 'KG' : 'LBS'}
         /MIN
       </text>
@@ -271,8 +311,8 @@ const Wings = () => (
     <path className="ThickShape" d="M 15, 255 l 0, 75 l 570, 0 l 0,-75" strokeLinecap="round" />
 
     {/* Top line */}
-    <path className="ThickShape" d="M 585, 255 l -124.2, -21.6" />
-    <path className="ThickShape" d="M 15,  255 l 124.2, -21.6" />
+    <path className="ThickShape" d="M 585, 255 l -94, -16.3" />
+    <path className="ThickShape" d="M 15,  255 l 94, -16.3" />
     <path className="ThickShape" d="M 245, 215 l 110, 0" />
     <path className="ThickShape" d="M 245, 215 l -29.9, 5.2" />
     <path className="ThickShape" d="M 355, 215 l 29.9, 5.2" />
@@ -357,9 +397,11 @@ const CrossFeedValveLine = ({ x, y, position }: EngineValveProps) => {
 
 const CrossFeedValve = ({ x, y }: EngineLpValveProps) => {
   const [position] = useSimVar('FUELSYSTEM VALVE OPEN:3', 'percent', 500);
+  const [command] = useSimVar('FUELSYSTEM VALVE SWITCH:3', 'bool', 500);
+  const disagree = command ? position < 100 : position > 0;
 
   return (
-    <g className={`ThickShape ${position > 0 && position < 100 ? 'ValveAmber' : 'ValveGreen'}`}>
+    <g className={`ThickShape ${disagree ? 'ValveAmber' : 'ValveGreen'}`}>
       <circle cx={x} cy={y} r={15} />
 
       <CrossFeedValveLine x={x} y={y} position={position} />
@@ -367,173 +409,37 @@ const CrossFeedValve = ({ x, y }: EngineLpValveProps) => {
   );
 };
 
-type PumpProps = {
-  x: number;
-  y: number;
-  onBus?: string;
-  pumpNumber: number;
-  centreTank?: boolean;
-  tankQuantity?: number;
-};
+type PumpProps = { x: number; y: number; pump: string };
 
-const Pump = ({ x, y, onBus = 'DC_ESS', pumpNumber, centreTank, tankQuantity }: PumpProps) => {
-  const [active] = useSimVar(`FUELSYSTEM PUMP ACTIVE:${pumpNumber}`, 'bool', 500);
-  const [busIsPowered] = useSimVar(`L:A32NX_ELEC_${onBus}_BUS_IS_POWERED`, 'bool', 1000);
-  const [centreTankGreen, setCentreTankGreen] = useState(false);
-  const [pushButton] = useSimVar(`FUELSYSTEM PUMP SWITCH:${pumpNumber}`, 'bool', 500);
-  const [simOnGround] = useSimVar('SIM ON GROUND', 'bool', 1000);
-  // FIXME add centre tank logic once fuel system implemented
-  useEffect(() => {
-    if (centreTank) {
-      setCentreTankGreen(pushButton && (tankQuantity === 0 || simOnGround));
-    }
-  }, [pushButton]);
-
+const Pump = ({ x, y, pump }: PumpProps) => {
+  const [state] = useSimVar('L:A32NX_A339_' + pump + '_STATE', 'number', 250);
+  const colour = state === 1 || state === 2 ? 'lime' : '#ffb500';
   return (
-    <g className={(active && busIsPowered) || centreTankGreen ? 'ThickShape PumpActive' : 'ThickShape PumpInactive'}>
-      <rect x={x} y={y} width="30" height="30" />
-      {active && busIsPowered ? <line x1={x + 15} y1={y} x2={x + 15} y2={y + 30} /> : null}
-      {!active && busIsPowered ? <line x1={x + 5} y1={y + 15} x2={x + 25} y2={y + 15} /> : null}
-      {busIsPowered ? null : (
-        <text className="LoIndication" x={x + 15} y={y + 20}>
-          LO
-        </text>
-      )}
-      {(pumpNumber === 1 || pumpNumber === 4) && active && (
-        <g className="ThickShape PumpActive">
-          <line x1={x + 15} y1={y + 30} x2={x + 15} y2={y + 60} />
-          <line
-            x1={pumpNumber === 1 ? x + 16 : x + 14}
-            y1={y + 60}
-            x2={pumpNumber === 1 ? x - 8 : x + 40}
-            y2={y + 60}
-          />
-          {pumpNumber === 1 && <Triangle x={x - 26} y={y + 60} colour="Green" fill={0} orientation={-90} />}
-          {pumpNumber === 4 && <Triangle x={x + 59} y={y + 60} colour="Green" fill={0} orientation={90} />}
-        </g>
-      )}
+    <g transform={'translate(' + x + ' ' + y + ')'} stroke={colour} fill="black" strokeWidth={2.4}>
+      <rect width="30" height="30" />
+      {state === 3 ? <text x={15} y={21} textAnchor="middle" stroke="none" fill={colour} fontSize={17}>LO</text>
+        : <path d={state === 0 || state === 1 ? 'M0 15H30' : 'M15 0V30'} />}
     </g>
   );
 };
 
-interface CentreToInnerTransferProps {
-  x: number;
-  y: number;
-  side: 'L' | 'R';
-  /** centre tank level in gallons */
-  centreTankLevel: number;
-  modeSelectManual: boolean;
-  autoShutoffRequired: boolean;
-  onGround: boolean;
-}
-
-const CentreToInnerTransfer: FC<CentreToInnerTransferProps> = ({
-  side,
-  centreTankLevel,
-  x,
-  y,
-  modeSelectManual,
-  autoShutoffRequired,
-  onGround,
-}) => {
-  // the valve is actually implemented as a pair of valves in series due to the way the MSFS fuel system triggers work
-  const [transferValveAuto] = useSimVar(`A:FUELSYSTEM VALVE OPEN:${side === 'R' ? 12 : 11}`, 'percent over 100', 1000);
-  const [transferValveInhibit] = useSimVar(
-    `A:FUELSYSTEM VALVE OPEN:${side === 'R' ? 10 : 9}`,
-    'percent over 100',
-    1000,
-  );
-  const [transferValveSwitch] = useSimVar(`A:FUELSYSTEM VALVE SWITCH:${side === 'R' ? 10 : 9}`, 'boolean', 1000);
-  const [transferJunction] = useSimVar(`A:FUELSYSTEM JUNCTION SETTING:${side === 'R' ? 5 : 4}`, 'number', 1000);
-  const [transferValveFullyOpen, setTransferValveFullyOpen] = useState(false);
-  const [transferValveFullyClosed, setTransferValveFullyClosed] = useState(false);
-  const [centreTankLowLevel, setCentreTankLowLevel] = useState(false);
-
-  const [pumpClass, setPumpClass] = useState('GreenLine');
-  const [closedClass, setClosedClass] = useState('Hide');
-  const [openClass, setOpenClass] = useState('Hide');
-  const [faultClass, setFaultClass] = useState('Hide');
-  const [transferClass, setTransferClass] = useState('Hide');
-
-  useEffect(() => setCentreTankLowLevel(centreTankLevel <= 1), [centreTankLevel]);
-
-  useEffect(() => {
-    const manualTransfer = transferJunction > 1.5;
-    const autoTransfer = transferValveAuto > 0.0 && !manualTransfer;
-    const valvePosition = autoTransfer || manualTransfer ? transferValveInhibit : 0;
-    setTransferValveFullyOpen(valvePosition > 0.99);
-    setTransferValveFullyClosed(valvePosition < 0.01);
-  }, [transferValveAuto, transferValveInhibit, transferJunction]);
-
-  // "pump" state
-  useEffect(() => {
-    // FIXME autoShutoffRequired is useless at the moment as FUELSYSTEM version 4 does not reflect the trigger delay in this simvar state
-    // https://devsupport.flightsimulator.com/questions/15441/fuel-fuelsystem-trigger-status-simvar-unaffected-b.html
-    const autoShutoffRequired = !modeSelectManual && !transferValveFullyOpen;
-
-    const fault = transferValveFullyOpen && transferValveFullyClosed; // FIXME also data valid, or neither state for >= 6 seconds
-
-    const amber =
-      !fault &&
-      ((transferValveFullyClosed && !modeSelectManual && transferValveSwitch > 0 && !autoShutoffRequired) ||
-        (!transferValveFullyClosed && (transferValveSwitch === 0 || (!modeSelectManual && autoShutoffRequired))));
-
-    const colourClass = amber ? 'AmberLine' : 'GreenLine';
-    setPumpClass(colourClass);
-    setClosedClass(transferValveFullyClosed && !fault ? colourClass : 'Hide');
-    setOpenClass(!transferValveFullyClosed && !fault ? colourClass : 'Hide');
-    setFaultClass(fault ? 'AmberLine' : 'Hide');
-  }, [
-    transferValveFullyOpen,
-    transferValveFullyClosed,
-    modeSelectManual,
-    onGround,
-    centreTankLowLevel,
-    transferValveSwitch,
-    autoShutoffRequired,
-  ]);
-
-  // transfer state
-  useEffect(() => {
-    // FIXME autoShutoffRequired is useless at the moment as FUELSYSTEM version 4 does not reflect the trigger delay in this simvar state
-    // https://devsupport.flightsimulator.com/questions/15441/fuel-fuelsystem-trigger-status-simvar-unaffected-b.html
-    const autoShutoffRequired = !modeSelectManual && !transferValveFullyOpen;
-
-    if (transferValveFullyClosed) {
-      setTransferClass('Hide'); // FIXME also data invalid
-    } else if (!transferValveSwitch || (autoShutoffRequired && !modeSelectManual)) {
-      setTransferClass('AmberLine');
-    } else {
-      setTransferClass('GreenLine');
-    }
-  }, [transferValveFullyClosed, transferValveSwitch, autoShutoffRequired, modeSelectManual, transferValveFullyOpen]);
-
+type TransferProps = { x: number; y: number; flow: number; manual: boolean; fault: boolean };
+const Transfer = ({ x, y, flow, manual, fault }: TransferProps) => {
+  if (!flow) return null;
+  const colour = fault ? '#ffb500' : 'lime';
   return (
-    <g id={`CentreToInnerTransferValve${side}`} className="ThickShape">
-      {/* "pump" symbol */}
-      <rect x={x} y={y} width="30" height="30" className={pumpClass} />
-      <line x1={x + 15} y1={y} x2={x + 15} y2={y + 30} className={openClass} />
-      <line x1={x + 5} y1={y + 15} x2={x + 25} y2={y + 15} className={closedClass} />
-      <text fontSize={16} className={faultClass} x={x + 6} y={y + 19}>
-        XX
-      </text>
-      {/* transfer arrow */}
-      <line x1={x + 15} y1={y + 30} x2={x + 15} y2={y + 60} className={transferClass} />
-      <line
-        x1={side === 'R' ? x + 16 : x + 14}
-        y1={y + 60}
-        x2={side === 'L' ? x - 8 : x + 40}
-        y2={y + 60}
-        className={transferClass}
-      />
-      <Triangle
-        x={x + (side === 'L' ? -26 : 59)}
-        y={y + 60}
-        colour={transferClass === 'AmberLine' ? 'Amber' : 'Green'}
-        fill={transferClass === 'AmberLine' ? 1 : 0}
-        orientation={side === 'L' ? -90 : 90}
-        hidden={transferClass === 'Hide'}
-      />
+    <path transform={'translate(' + x + ' ' + y + ')'} stroke={colour} strokeWidth={2.4}
+      fill={manual || fault ? colour : 'none'} d={flow > 0 ? 'M12 0L-8 10V-10Z' : 'M-12 0L8 10V-10Z'} />
+  );
+};
+
+const TrimArrow = ({ x, flow, manual }: { x: number; flow: number; manual?: boolean }) => {
+  if (!flow) return null;
+  // Point towards the receiving tank. A 60Â° roll reverses the apparent tip of a near-equilateral symbol.
+  const arrow = flow > 0 ? 'M0 -12 L10 8 H-10 Z' : 'M0 12 L10 -8 H-10 Z';
+  return (
+    <g transform={`translate(${x} 351)`}>
+      <path d={arrow} stroke="lime" strokeWidth={2.4} fill={manual ? 'lime' : 'none'} />
     </g>
   );
 };

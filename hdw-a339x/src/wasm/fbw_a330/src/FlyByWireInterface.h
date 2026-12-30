@@ -406,8 +406,9 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idElevFaultRight[2];
   std::unique_ptr<LocalVariable> idAilFaultLeft[2];
   std::unique_ptr<LocalVariable> idAilFaultRight[2];
-  std::unique_ptr<LocalVariable> idSplrFaultLeft[5];
-  std::unique_ptr<LocalVariable> idSplrFaultRight[5];
+  static constexpr int spoilersPerWing = 6;
+  std::unique_ptr<LocalVariable> idSplrFaultLeft[spoilersPerWing];
+  std::unique_ptr<LocalVariable> idSplrFaultRight[spoilersPerWing];
 
   // THS Override Signal LVar
   std::unique_ptr<LocalVariable> idThsOverrideActive;
@@ -430,8 +431,8 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idLeftAileronCommandedPosition[2];
   std::unique_ptr<LocalVariable> idRightAileronSolenoidEnergized[2];
   std::unique_ptr<LocalVariable> idRightAileronCommandedPosition[2];
-  std::unique_ptr<LocalVariable> idLeftSpoilerCommandedPosition[5];
-  std::unique_ptr<LocalVariable> idRightSpoilerCommandedPosition[5];
+  std::unique_ptr<LocalVariable> idLeftSpoilerCommandedPosition[spoilersPerWing];
+  std::unique_ptr<LocalVariable> idRightSpoilerCommandedPosition[spoilersPerWing];
   std::unique_ptr<LocalVariable> idLeftElevatorSolenoidEnergized[2];
   std::unique_ptr<LocalVariable> idLeftElevatorCommandedPosition[2];
   std::unique_ptr<LocalVariable> idRightElevatorSolenoidEnergized[2];
@@ -488,8 +489,8 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idRudderTrimPosition;
   std::unique_ptr<LocalVariable> idRudderTravelLimiterPosition;
 
-  std::unique_ptr<LocalVariable> idLeftSpoilerPosition[5];
-  std::unique_ptr<LocalVariable> idRightSpoilerPosition[5];
+  std::unique_ptr<LocalVariable> idLeftSpoilerPosition[spoilersPerWing];
+  std::unique_ptr<LocalVariable> idRightSpoilerPosition[spoilersPerWing];
 
   std::unique_ptr<LocalVariable> idElecDcBus2Powered;
   std::unique_ptr<LocalVariable> idElecDcEssShedBusPowered;

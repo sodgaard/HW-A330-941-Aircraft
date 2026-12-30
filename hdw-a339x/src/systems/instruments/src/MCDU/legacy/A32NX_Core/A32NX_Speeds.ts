@@ -1,3 +1,4 @@
+import { Arinc429Word } from '@flybywiresim/fbw-sdk';
 import { NXSpeeds } from '../NXSpeeds';
 import { FmgcFlightPhase } from '@shared/flightphase';
 
@@ -6,6 +7,7 @@ import { FmgcFlightPhase } from '@shared/flightphase';
  */
 export class A32NX_Speeds {
   private lastGw = 50;
+  private lastRelief = false;
   private lastFhi = -1;
   private curFhi = -1;
   private ldgPos = -1;
@@ -45,7 +47,14 @@ export class A32NX_Speeds {
     const ldg = Math.round(SimVar.GetSimVarValue('GEAR POSITION:0', 'Enum'));
     const alt = this.round(Simplane.getAltitude());
 
-    if (fhi === this.lastFhi && gw === this.lastGw && ldg === this.ldgPos && alt === this.alt && isTo === this.isTo) {
+    const relieved = fhi === 2 && [1, 2].some((i) => {
+      const sfcc = Arinc429Word.fromSimVarValue('L:A32NX_SFCC_' + i + '_SLAT_FLAP_SYSTEM_STATUS_WORD');
+      return sfcc.isNormalOperation() && sfcc.bitValue(22);
+    });
+    if (
+      fhi === this.lastFhi && gw === this.lastGw && ldg === this.ldgPos &&
+      alt === this.alt && isTo === this.isTo && relieved === this.lastRelief
+    ) {
       return;
     }
 
@@ -58,6 +67,7 @@ export class A32NX_Speeds {
     }
 
     this.lastFhi = fhi;
+    this.lastRelief = relieved;
     this.lastGw = gw;
     this.cgw = Math.ceil(((gw > 80 ? 80 : gw) - 40) / 5);
     this.ldgPos = ldg;
@@ -71,7 +81,7 @@ export class A32NX_Speeds {
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_F', 'number', speeds.f);
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_S', 'number', speeds.s);
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_GD', 'number', speeds.gd);
-    SimVar.SetSimVarValue('L:A32NX_SPEEDS_VMAX', 'number', speeds.vmax);
+    SimVar.SetSimVarValue('L:A32NX_SPEEDS_VMAX', 'number', relieved ? 205 : speeds.vmax);
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_VFEN', 'number', speeds.vfeN);
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_ALPHA_PROTECTION_CALC', 'number', speeds.vs * 1.1);
     SimVar.SetSimVarValue('L:A32NX_SPEEDS_ALPHA_MAX_CALC', 'number', speeds.vs * 1.03);

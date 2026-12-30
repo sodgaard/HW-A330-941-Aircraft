@@ -8,9 +8,17 @@ import { Position } from '@instruments/common/types';
 
 import './Eng.scss';
 
+// DSC-70-90-40. Dry crank and automatic relight can outlast the selector position.
+function useStartIndications() {
+  const [selector] = useSimVar('TURB ENG IGNITION SWITCH EX1:1', 'Enum', 100);
+  const [left] = useSimVar('L:A32NX_A339_START_PHASE:1', 'number', 100);
+  const [right] = useSimVar('L:A32NX_A339_START_PHASE:2', 'number', 100);
+  return selector !== 1 || (left > 0 && left < 6) || (right > 0 && right < 6);
+}
+
 export const EngPage: FC = () => {
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
-  const [engSelectorPosition] = useSimVar('L:XMLVAR_ENG_MODE_SEL', 'Enum');
+  const showStart = useStartIndications();
   const [fadec1On] = useSimVar('L:A32NX_FADEC_POWERED_ENG1', 'bool');
   const [fadec2On] = useSimVar('L:A32NX_FADEC_POWERED_ENG2', 'bool');
 
@@ -72,18 +80,18 @@ export const EngPage: FC = () => {
       </text>
       <line className="Indicator" x1={350} y1={390} x2={375} y2={392} />
 
-      <text x={300} y={420} className={`FillWhite FontSmall TextCenter ${engSelectorPosition == 2 && 'Hidden'}`}>
+      <text x={300} y={420} className={`FillWhite FontSmall TextCenter ${showStart && 'Hidden'}`}>
         NAC
       </text>
-      <text x={300} y={440} className={`FillCyan FontSmall TextCenter ${engSelectorPosition == 2 && 'Hidden'}`}>
+      <text x={300} y={440} className={`FillCyan FontSmall TextCenter ${showStart && 'Hidden'}`}>
         °C
       </text>
 
-      <text x={300} y={425} className={`FillWhite FontSmall TextCenter ${engSelectorPosition !== 2 && 'Hidden'}`}>
+      <text x={300} y={425} className={`FillWhite FontSmall TextCenter ${!showStart && 'Hidden'}`}>
         IGN
       </text>
 
-      <SvgGroup x={0} y={0} className={`${engSelectorPosition !== 2 && 'Hidden'}`}>
+      <SvgGroup x={0} y={0} className={`${!showStart && 'Hidden'}`}>
         <line className="Indicator" x1={250} y1={488} x2={225} y2={490} />
         <text x={300} y={490} className="FillCyan FontSmall TextCenter">
           PSI
@@ -122,7 +130,7 @@ const PressureGauge = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) 
   const [pressureAboveHigh, setPressureAboveHigh] = useState(false);
   const [pressureBelowLow, setPressureBelowLow] = useState(false);
   const [shouldPressurePulse, setShouldPressurePulse] = useState(false);
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
   const [engine1State] = useSimVar('L:A32NX_ENGINE_STATE:1', 'number');
   const [engine2State] = useSimVar('L:A32NX_ENGINE_STATE:2', 'number');
 
@@ -268,39 +276,47 @@ const QuantityGauge = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) 
 
 const ValveGroup = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) => {
   const [isValveOpen] = useSimVar(`L:A32NX_PNEU_ENG_${engineNumber}_STARTER_VALVE_OPEN`, 'bool', 250);
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
-  const [engSelectorPosition] = useSimVar('L:XMLVAR_ENG_MODE_SEL', 'Enum');
-  const [igniterAactive] = useSimVar(`L:A32NX_FADEC_IGNITER_A_ACTIVE_ENG${engineNumber}`, 'bool', 300);
-  const [igniterBactive] = useSimVar(`L:A32NX_FADEC_IGNITER_B_ACTIVE_ENG${engineNumber}`, 'bool', 300);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
+  const showStart = useStartIndications();
+  const [igniterAactive] = useSimVar(`L:A32NX_FADEC_IGNITER_A_ACTIVE_ENG${engineNumber}`, 'bool', 50);
+  const [igniterBactive] = useSimVar(`L:A32NX_FADEC_IGNITER_B_ACTIVE_ENG${engineNumber}`, 'bool', 50);
   const [precoolerInletPressure] = useSimVar(
-    `L:A32NX_PNEU_ENG_${engineNumber}_REGULATED_TRANSDUCER_PRESSURE`,
+    `L:A32NX_A339_STARTER_INLET_PSI:${engineNumber}`,
     'psi',
     250,
   );
   const [bleedOverpressure] = useSimVar(`L:A32NX_PNEU_ENG_${engineNumber}_OVERPRESSURE`, 'bool', 250);
 
-  // From a document
-  const LOW_BLEED_PRESSURE_THRESHOLD = 21;
+  const [command] = useSimVar(`L:A32NX_A339_START_AIR:${engineNumber}`, 'number', 100);
+  const [fault] = useSimVar(`L:A32NX_A339_START_FAULT:${engineNumber}`, 'number', 100);
+  const [disagree, setDisagree] = useState(false);
+  useEffect(() => {
+    setDisagree(false);
+    if (!command || (command === 1) === !!isValveOpen) return undefined;
+    const timeout = setTimeout(() => setDisagree(true), 2000);
+    return () => clearTimeout(timeout);
+  }, [command, isValveOpen]);
+  const LOW_BLEED_PRESSURE_THRESHOLD = 15;
   // TODO: Should be ARINC429. For now, -1 indicates a failed state
   const pressureIsValid = precoolerInletPressure >= 0;
   const precoolerInletPressureTwo = Math.max(0, Math.min(512, 2 * Math.round(precoolerInletPressure / 2)));
   const pressureIndicationAmber =
     !pressureIsValid ||
-    (precoolerInletPressureTwo < LOW_BLEED_PRESSURE_THRESHOLD && n2Percent >= 10 && isValveOpen) ||
+    (precoolerInletPressure < LOW_BLEED_PRESSURE_THRESHOLD && n2Percent > 10 && isValveOpen) ||
     bleedOverpressure;
 
   const activeVisibility = fadecOn ? 'visible' : 'hidden';
   const inactiveVisibility = fadecOn ? 'hidden' : 'visible';
 
   return (
-    <SvgGroup x={0} y={0} className={`${engSelectorPosition !== 2 && 'Hidden'}`}>
+    <SvgGroup x={0} y={0} className={`${!showStart && 'Hidden'}`}>
       <text x={x - 7} y={y} className={`FillGreen FontMedium TextCenter ${!igniterAactive && 'Hidden'}`}>
         A
       </text>
       <text x={x + 7} y={y} className={`FillGreen FontMedium TextCenter ${!igniterBactive && 'Hidden'}`}>
         B
       </text>
-      <g className="StartValveDiagram">
+      <g className="StartValveDiagram" style={disagree || fault === 6 ? { stroke: '#ffbf00' } : undefined}>
         {/* 375 to 30 */}
         <circle r={14} cx={x} cy={y + 30} />
         <g visibility={activeVisibility}>
@@ -330,7 +346,7 @@ interface NacelleTemperatureGaugeProps {
 }
 
 const NacelleTemperatureGauge: FC<NacelleTemperatureGaugeProps> = ({ x, y, engineNumber, active, value }) => {
-  const [engSelectorPosition] = useSimVar('L:XMLVAR_ENG_MODE_SEL', 'Enum');
+  const showStart = useStartIndications();
   const radius = 35;
   const startAngle = -90;
   const endAngle = 90;
@@ -338,7 +354,7 @@ const NacelleTemperatureGauge: FC<NacelleTemperatureGaugeProps> = ({ x, y, engin
   const max = 500;
 
   return (
-    <SvgGroup x={0} y={0} className={`${engSelectorPosition == 2 && 'Hidden'}`}>
+    <SvgGroup x={0} y={0} className={`${showStart && 'Hidden'}`}>
       <g id={`NacelleTemperatureGauge-${engineNumber}`}>
         {/* Pack inlet flow */}
         <GaugeComponent
@@ -431,7 +447,7 @@ const IgnitionBorder: React.FC<ComponentPositionProps & Position> = ({ x, y, eng
   const [engineState] = useSimVar(`L:A32NX_ENGINE_STATE:${engineNumber}`, 'number', 500);
   const [N1Percent] = useSimVar(`L:A32NX_ENGINE_N1:${engineNumber}`, 'number', 100);
   const [N1Idle] = useSimVar('L:A32NX_ENGINE_IDLE_N1', 'number', 1000);
-  const showBorder = !!(N1Percent < Math.floor(N1Idle) - 1 && engineState === 2);
+  const showBorder = !!(N1Percent < Math.floor(N1Idle) - 1 && (engineState === 2 || engineState === 3));
 
   return (
     <>
@@ -450,7 +466,7 @@ const IgnitionBorder: React.FC<ComponentPositionProps & Position> = ({ x, y, eng
 const EngineColumn = ({ x, y, engineNumber, fadecOn }: ComponentPositionProps) => {
   // Fuel used has a step of 10 when in Kilograms and 20 when in imperial pounds
   const [useMetric] = usePersistentSetting('CONFIG_USING_METRIC_UNIT');
-  const [n2Percent] = useSimVar(`ENG N2 RPM:${engineNumber}`, 'percent', 50);
+  const [n2Percent] = useSimVar(`L:A32NX_ENGINE_N2:${engineNumber}`, 'number', 50);
   const [fuelUsed] = useSimVar(`L:A32NX_FUEL_USED:${engineNumber}`, 'number', 500);
   const displayedFuelUsed = useMetric ? Math.round(fuelUsed / 10) * 10 : Math.round(fuelUsed / 0.4535934 / 20) * 20;
 

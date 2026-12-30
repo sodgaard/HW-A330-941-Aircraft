@@ -238,7 +238,8 @@ void SecComputer::step()
       SecComputer_DWork.Memory_PreviousInput_n = SecComputer_P.SRFlipFlop_initial_condition_k;
       SecComputer_DWork.Delay1_DSTATE_i = SecComputer_P.Delay1_InitialCondition_l;
       SecComputer_DWork.Delay_DSTATE_n = SecComputer_P.Delay_InitialCondition_j;
-      SecComputer_DWork.Delay2_DSTATE = SecComputer_P.Delay2_InitialCondition;
+      SecComputer_DWork.landingQualified = false;
+      SecComputer_DWork.mainsFreeSeconds = 0.0;
       SecComputer_DWork.Delay_DSTATE = SecComputer_P.Delay_InitialCondition;
       SecComputer_DWork.icLoad = true;
       SecComputer_MATLABFunction_e_Reset(&SecComputer_DWork.sf_MATLABFunction_jk);
@@ -626,11 +627,13 @@ void SecComputer::step()
                             (SecComputer_U.in.discrete_inputs.pitch_not_avail_elac_1 &&
         SecComputer_U.in.discrete_inputs.pitch_not_avail_elac_2));
       if (SecComputer_U.in.discrete_inputs.is_unit_2) {
-        spoilerPair1SupplyAvail = rtb_y_a;
-        rtb_AND1_h = false;
-      } else {
+        // Pair 5 green, pair 6 yellow.
         spoilerPair1SupplyAvail = rtb_y_a;
         rtb_AND1_h = rtb_y_g;
+      } else {
+        // Pair 1 green, pair 2 blue.
+        spoilerPair1SupplyAvail = rtb_y_a;
+        rtb_AND1_h = rtb_y_ji;
       }
     }
 
@@ -726,14 +729,8 @@ void SecComputer::step()
       SecComputer_P.BitfromLabel6_bit_f, &rtb_Switch7_c);
     SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.elac_2_bus.discrete_status_word_2, &rtb_AND4_a);
     rtb_y_az = ((rtb_Switch7_c != 0U) && rtb_AND4_a);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_actual_position_word,
-      SecComputer_P.BitfromLabel_bit_l, &rtb_Switch7_c);
-    SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_actual_position_word, &rtb_AND4_a);
-    rtb_AND4_a = ((rtb_Switch7_c != 0U) && rtb_AND4_a);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.sfcc_2_bus.slat_flap_actual_position_word,
-      SecComputer_P.BitfromLabel1_bit_p, &rtb_Switch7_c);
-    SecComputer_MATLABFunction_l(&SecComputer_U.in.bus_inputs.sfcc_2_bus.slat_flap_actual_position_word, &rtb_AND1_h);
-    rtb_AND1_h = ((rtb_Switch7_c != 0U) && rtb_AND1_h);
+    // CEB DSC-27-10-20 p.8: FULL reduces travel via the SFCC schedule below.
+    // Actual flap extension alone must not latch the A320 speedbrake inhibit.
     SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_1_bus.discrete_status_word_1,
       SecComputer_P.BitfromLabel5_bit_p, &rtb_Switch7_c);
     rtb_NOT2_b = (rtb_Switch7_c == 0U);
@@ -745,7 +742,7 @@ void SecComputer::step()
     rtb_NOT_g = (rtb_Switch7_c == 0U);
     SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_2_bus.discrete_status_word_1,
       SecComputer_P.BitfromLabel2_bit_p, &rtb_Switch7_c);
-    rtb_NOT_bl = (rtb_NOT_bl || rtb_y_az || (rtb_AND4_a || rtb_AND1_h) || (((!rtb_AND1_e_tmp) && rtb_NOT2_b &&
+    rtb_NOT_bl = (rtb_NOT_bl || rtb_y_az || (((!rtb_AND1_e_tmp) && rtb_NOT2_b &&
       (rtb_NOT_g || (rtb_Switch7_c == 0U))) || (rtb_AND1_e_tmp &&
       ((SecComputer_U.in.discrete_inputs.left_elev_not_avail_sec_opp && (!leftElevatorAvail)) ||
        (SecComputer_U.in.discrete_inputs.right_elev_not_avail_sec_opp && (!rightElevatorAvail))))) ||
@@ -768,52 +765,53 @@ void SecComputer::step()
       &SecComputer_DWork.sf_MATLABFunction_n);
     SecComputer_DWork.Memory_PreviousInput_n = SecComputer_P.Logic_table_ii[(((static_cast<uint32_T>(rtb_NOT_bl) << 1) +
       rtb_y_a) << 1) + SecComputer_DWork.Memory_PreviousInput_n];
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_1_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel4_bit_a, &rtb_Switch7_c);
-    rtb_AND1_h = (rtb_Switch7_c != 0U);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_2_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel6_bit_d, &rtb_Switch7_c);
-    rtb_y_a = (rtb_AND1_h && (rtb_Switch7_c != 0U));
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_1_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel5_bit_i, &rtb_Switch7_c);
-    rtb_AND1_h = (rtb_Switch7_c != 0U);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_2_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel7_bit_ms, &rtb_Switch7_c);
-    SecComputer_MATLABFunction_e((rtb_y_a || (rtb_AND1_h && (rtb_Switch7_c != 0U))),
-      SecComputer_P.PulseNode1_isRisingEdge_k, &rtb_y_ji, &SecComputer_DWork.sf_MATLABFunction_a);
+    // CEB DSC-27-10-20, pp. 8-9. A manual lever demand is not ARM.
+    // LGCIU discrete word 2, bits 13 and 14 indicate main compression.
+    const auto& gear1 = SecComputer_U.in.bus_inputs.lgciu_1_bus.discrete_word_2;
+    const auto& gear2 = SecComputer_U.in.bus_inputs.lgciu_2_bus.discrete_word_2;
+    uint32_T left1, left2, right1, right2;
+    SecComputer_MATLABFunction(&gear1, 13, &left1);
+    SecComputer_MATLABFunction(&gear2, 13, &left2);
+    SecComputer_MATLABFunction(&gear1, 14, &right1);
+    SecComputer_MATLABFunction(&gear2, 14, &right2);
+    const bool leftMain = left1 || left2;
+    const bool rightMain = right1 || right2;
+    const bool bothMains = leftMain && rightMain;
+    const bool oneMain = leftMain != rightMain;
     rtb_NOT_bl = (SecComputer_U.in.analog_inputs.spd_brk_lever_pos < SecComputer_P.CompareToConstant_const_m);
-    rtb_AND1_h = ((((SecComputer_U.in.analog_inputs.spd_brk_lever_pos > SecComputer_P.CompareToConstant15_const) ||
-                    rtb_NOT_bl) && ((SecComputer_U.in.analog_inputs.thr_lever_1_pos <
-      SecComputer_P.CompareToConstant1_const_l) && (SecComputer_U.in.analog_inputs.thr_lever_2_pos <
-      SecComputer_P.CompareToConstant2_const))) || (((SecComputer_U.in.analog_inputs.thr_lever_1_pos <
-      SecComputer_P.CompareToConstant3_const_a) && (SecComputer_U.in.analog_inputs.thr_lever_2_pos <=
-      SecComputer_P.CompareToConstant4_const_j)) || ((SecComputer_U.in.analog_inputs.thr_lever_1_pos <=
-      SecComputer_P.CompareToConstant13_const) && (SecComputer_U.in.analog_inputs.thr_lever_2_pos <
-      SecComputer_P.CompareToConstant14_const))));
-    SecComputer_DWork.Delay1_DSTATE_i = (rtb_AND1_h && (rtb_y_ji || ((SecComputer_U.in.analog_inputs.wheel_speed_left >=
-      SecComputer_P.CompareToConstant5_const) && (SecComputer_U.in.analog_inputs.wheel_speed_right >=
-      SecComputer_P.CompareToConstant6_const) && SecComputer_DWork.Memory_PreviousInput_n) ||
-      SecComputer_DWork.Delay1_DSTATE_i));
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_1_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel_bit_g, &rtb_Switch7_c);
-    rtb_AND4_a = (rtb_Switch7_c != 0U);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_2_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel2_bit_l, &rtb_Switch7_c);
-    rtb_y_a = (rtb_AND4_a || (rtb_Switch7_c != 0U));
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_1_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel1_bit_a, &rtb_Switch7_c);
-    rtb_AND4_a = (rtb_Switch7_c != 0U);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.lgciu_2_bus.discrete_word_2,
-      SecComputer_P.BitfromLabel3_bit_m, &rtb_Switch7_c);
-    SecComputer_Y.out.discrete_outputs.batt_power_supply = (rtb_Switch7_c != 0U);
-    SecComputer_MATLABFunction_e((rtb_y_a || (rtb_AND4_a || (rtb_Switch7_c != 0U))),
-      SecComputer_P.PulseNode_isRisingEdge_hj, &rtb_y_g, &SecComputer_DWork.sf_MATLABFunction_e3);
-    SecComputer_DWork.Delay_DSTATE_n = (rtb_AND1_h && (rtb_y_g || SecComputer_DWork.Delay_DSTATE_n));
-    rtb_AND4_a = (SecComputer_U.in.analog_inputs.thr_lever_2_pos <= SecComputer_P.CompareToConstant8_const);
-    SecComputer_DWork.Delay2_DSTATE = (rtb_NOT_bl && ((SecComputer_U.in.analog_inputs.thr_lever_1_pos <=
-      SecComputer_P.CompareToConstant7_const) && rtb_AND4_a) && (rtb_y_ji || SecComputer_DWork.Delay2_DSTATE));
-    rtb_AND1_h = ((!SecComputer_DWork.Delay1_DSTATE_i) && (SecComputer_DWork.Delay_DSTATE_n ||
-      SecComputer_DWork.Delay2_DSTATE));
+    const auto& input = SecComputer_U.in.analog_inputs;
+    const bool bothIdleOrReverse = input.thr_lever_1_pos <= 0.0 && input.thr_lever_2_pos <= 0.0;
+    const bool reverseSelected = input.thr_lever_1_pos < 0.0 || input.thr_lever_2_pos < 0.0;
+    const bool wheelsAboveThreshold = input.wheel_speed_left > SecComputer_P.CompareToConstant5_const &&
+                                      input.wheel_speed_right > SecComputer_P.CompareToConstant6_const;
+
+    // A parked load must never look like a touchdown. Qualify the airborne
+    // phase on valid gear words. The two seconds are a simulator startup filter.
+    const auto normal = static_cast<uint32_T>(SignStatusMatrix::NormalOperation);
+    if (!leftMain && !rightMain && gear1.SSM == normal && gear2.SSM == normal) {
+      SecComputer_DWork.mainsFreeSeconds = std::fmin(2.0, SecComputer_DWork.mainsFreeSeconds + SecComputer_U.in.time.dt);
+      if (SecComputer_DWork.mainsFreeSeconds >= 2.0) {
+        SecComputer_DWork.landingQualified = true;
+      }
+    } else {
+      SecComputer_DWork.mainsFreeSeconds = 0.0;
+    }
+
+    // Compression precedes wheel spin-up. Keep landing eligibility for a late
+    // idle or reverse selection. A subsequent takeoff uses the wheel-speed test.
+    const bool fullRequest = bothIdleOrReverse && (rtb_NOT_bl || reverseSelected);
+    const bool landing = bothMains && SecComputer_DWork.landingQualified;
+    const bool rejectedTakeoff = bothMains && wheelsAboveThreshold && SecComputer_DWork.Memory_PreviousInput_n;
+    SecComputer_DWork.Delay1_DSTATE_i = fullRequest &&
+      (SecComputer_DWork.Delay1_DSTATE_i || landing || rejectedTakeoff);
+    if (bothMains && (SecComputer_DWork.Delay1_DSTATE_i ||
+        input.thr_lever_1_pos >= 35.0 || input.thr_lever_2_pos >= 35.0)) {
+      SecComputer_DWork.landingQualified = false;
+    }
+
+    // Partial lift dump requires reverse. Arming alone is insufficient.
+    SecComputer_DWork.Delay_DSTATE_n = oneMain && bothIdleOrReverse && reverseSelected;
+    rtb_AND1_h = !SecComputer_DWork.Delay1_DSTATE_i && SecComputer_DWork.Delay_DSTATE_n;
     SecComputer_Y.out.logic.total_sidestick_roll_command = pair1SpdBrkCommand;
     rtb_y_ji = rtb_NOT_bl;
     if (SecComputer_DWork.Delay1_DSTATE_i) {
@@ -828,26 +826,12 @@ void SecComputer::step()
       SecComputer_P.RateLimiterVariableTs6_lo, SecComputer_U.in.time.dt,
       SecComputer_P.RateLimiterVariableTs6_InitialCondition, &rtb_handleIndex, &SecComputer_DWork.sf_RateLimiter_c);
     rtb_NOT_bl = (SecComputer_DWork.Delay1_DSTATE_i || rtb_AND1_h);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_1_bus.discrete_status_word_2,
-      SecComputer_P.BitfromLabel4_bit_m, &rtb_Switch7_c);
-    SecComputer_MATLABFunction(&SecComputer_U.in.bus_inputs.elac_2_bus.discrete_status_word_2,
-      SecComputer_P.BitfromLabel5_bit_h, &rtb_y);
     if (rtb_y_az) {
       rtb_Switch3 = SecComputer_P.Constant3_Value;
     } else {
-      if ((rtb_Switch7_c != 0U) || (rtb_y != 0U)) {
-        rtb_Switch5 = SecComputer_P.Constant4_Value_k;
-      } else {
-        rtb_Switch5 = SecComputer_P.Constant5_Value;
-      }
-
-      if (SecComputer_U.in.analog_inputs.spd_brk_lever_pos <= rtb_Switch5) {
-        rtb_Switch5 *= SecComputer_P.Gain_Gain;
-        if (SecComputer_U.in.analog_inputs.spd_brk_lever_pos >= rtb_Switch5) {
-          rtb_Switch5 = SecComputer_U.in.analog_inputs.spd_brk_lever_pos;
-        }
-      }
-
+      // A330 DSC-27-10-20 p.8. Schedule travel by configuration below.
+      // The A320 half-lever limit with the autopilot engaged does not apply.
+      rtb_Switch5 = std::fmin(1.0, std::fmax(0.0, SecComputer_U.in.analog_inputs.spd_brk_lever_pos));
       rtb_Switch3 = look1_binlxpw(rtb_Switch5, SecComputer_P.uDLookupTable_bp01Data,
         SecComputer_P.uDLookupTable_tableData, 4U);
     }
@@ -881,32 +865,21 @@ void SecComputer::step()
     }
 
     rollCommand = std::fmax(std::fmin(pair1SpdBrkCommand, 35.0), -35.0);
-    if (SecComputer_U.in.discrete_inputs.is_unit_1) {
-      if (rtb_y_a) {
-        pair1RollCommand = rollCommand;
-      } else {
-        pair1RollCommand = 0.0;
-      }
-
-      rtb_Switch3 = rollCommand;
-      pair1SpdBrkCommand = rtb_Switch5;
-      rtb_zeta_deg = rtb_Switch5;
-    } else if (SecComputer_U.in.discrete_inputs.is_unit_2) {
-      pair1RollCommand = rollCommand;
-      rtb_Switch3 = 0.0;
-      pair1SpdBrkCommand = 0.0;
-      rtb_zeta_deg = 0.0;
-    } else {
-      pair1RollCommand = 0.0;
-      if (rtb_y_g) {
-        rtb_Switch3 = rollCommand;
-      } else {
-        rtb_Switch3 = 0.0;
-      }
-
-      pair1SpdBrkCommand = 0.0;
-      rtb_zeta_deg = rtb_Switch5 / 2.0;
-    }
+    // CEB DSC-27-10-20 pp 7-8. Existing computational pairs are
+    // 3/4, 5/6 and 1/2. Retain the native roll law and ground overrides.
+    const bool inboardPair = SecComputer_U.in.discrete_inputs.is_unit_3;
+    pair1RollCommand = inboardPair ? 0.0 : rollCommand;
+    rtb_Switch3 = rollCommand;
+    const auto& sfcc = SecComputer_U.in.bus_inputs.sfcc_1_bus.slat_flap_system_status_word;
+    uint32_T conf2, conf3, confFull;
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel2_bit_n, &conf2);
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel3_bit_l, &conf3);
+    SecComputer_MATLABFunction(&sfcc, SecComputer_P.BitfromLabel4_bit_n, &confFull);
+    // Reduced travel in CONF 2/3/FULL. Two thirds is a provisional calibration.
+    const double limitScale = (conf2 || conf3 || confFull) ? 2.0 / 3.0 : 1.0;
+    const double demand = std::fmax(-1.0, std::fmin(rtb_Switch5 / 40.0, 0.0)) * limitScale;
+    pair1SpdBrkCommand = demand * (inboardPair ? 25.0 : 30.0);
+    rtb_zeta_deg = demand * 30.0;
 
     if (rollCommand >= 0.0) {
       rollCommand = pair1SpdBrkCommand - pair1RollCommand;
@@ -1417,7 +1390,8 @@ void SecComputer::initialize()
   SecComputer_DWork.Memory_PreviousInput_n = SecComputer_P.SRFlipFlop_initial_condition_k;
   SecComputer_DWork.Delay1_DSTATE_i = SecComputer_P.Delay1_InitialCondition_l;
   SecComputer_DWork.Delay_DSTATE_n = SecComputer_P.Delay_InitialCondition_j;
-  SecComputer_DWork.Delay2_DSTATE = SecComputer_P.Delay2_InitialCondition;
+  SecComputer_DWork.landingQualified = false;
+  SecComputer_DWork.mainsFreeSeconds = 0.0;
   SecComputer_DWork.Delay_DSTATE = SecComputer_P.Delay_InitialCondition;
   SecComputer_DWork.icLoad = true;
   LawMDLOBJ2.init();

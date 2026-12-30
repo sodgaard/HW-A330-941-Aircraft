@@ -10,6 +10,7 @@
 #include "logging.h"
 
 #include "FuelConfiguration_A339X.h"
+#include <algorithm>
 
 void FuelConfiguration_A339X::loadConfigurationFromIni() {
   if (configFilename.empty()) {
@@ -31,6 +32,10 @@ void FuelConfiguration_A339X::loadConfigurationFromIni() {
   }
 
   fuelCenter   = mINI::INITypeConversion::getDouble(ini, INI_SECTION_FUEL, INI_SECTION_FUEL_CENTER_QUANTITY, fuelCenterDefault);
+  fuelTrim   = mINI::INITypeConversion::getDouble(ini, INI_SECTION_FUEL, INI_SECTION_FUEL_TRIM_QUANTITY, fuelTrimDefault);
+  // Earlier snapshots stored both volumes in the center tank.
+  fuelTrim = std::clamp(fuelTrim + std::max(0.0, fuelCenter - 10979.0), 0.0, 1646.0);
+  fuelCenter = std::clamp(fuelCenter, 0.0, 10979.0);
   fuelLeft     = mINI::INITypeConversion::getDouble(ini, INI_SECTION_FUEL, INI_SECTION_FUEL_LEFT_QUANTITY, fuelLeftDefault);
   fuelRight    = mINI::INITypeConversion::getDouble(ini, INI_SECTION_FUEL, INI_SECTION_FUEL_RIGHT_QUANTITY, fuelRightDefault);
   fuelLeftAux  = mINI::INITypeConversion::getDouble(ini, INI_SECTION_FUEL, INI_SECTION_FUEL_LEFT_AUX_QUANTITY, fuelLeftAuxDefault);
@@ -50,6 +55,7 @@ void FuelConfiguration_A339X::saveConfigurationToIni() {
   iniFile.read(ini);
 
   ini[INI_SECTION_FUEL][INI_SECTION_FUEL_CENTER_QUANTITY]    = std::to_string(this->fuelCenter);
+  ini[INI_SECTION_FUEL][INI_SECTION_FUEL_TRIM_QUANTITY]    = std::to_string(this->fuelTrim);
   ini[INI_SECTION_FUEL][INI_SECTION_FUEL_LEFT_QUANTITY]      = std::to_string(this->fuelLeft);
   ini[INI_SECTION_FUEL][INI_SECTION_FUEL_RIGHT_QUANTITY]     = std::to_string(this->fuelRight);
   ini[INI_SECTION_FUEL][INI_SECTION_FUEL_LEFT_AUX_QUANTITY]  = std::to_string(this->fuelLeftAux);
@@ -69,6 +75,7 @@ std::string FuelConfiguration_A339X::toString() const {
   std::ostringstream oss;
   oss << "FuelConfiguration_A339X: { "
       << "fuelCenter: " << fuelCenter        //
+      << "fuelTrim: " << fuelTrim        //
       << ", fuelLeft: " << fuelLeft          //
       << ", fuelRight: " << fuelRight        //
       << ", fuelLeftAux: " << fuelLeftAux    //

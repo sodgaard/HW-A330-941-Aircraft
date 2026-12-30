@@ -9,6 +9,7 @@
 // Define constants for the INI file sections and keys
 #define INI_SECTION_FUEL "FUEL"
 #define INI_SECTION_FUEL_CENTER_QUANTITY "FUEL_CENTER_QUANTITY"
+#define INI_SECTION_FUEL_TRIM_QUANTITY "FUEL_TRIM_QUANTITY"
 #define INI_SECTION_FUEL_LEFT_QUANTITY "FUEL_LEFT_QUANTITY"
 #define INI_SECTION_FUEL_RIGHT_QUANTITY "FUEL_RIGHT_QUANTITY"
 #define INI_SECTION_FUEL_LEFT_AUX_QUANTITY "FUEL_LEFT_AUX_QUANTITY"
@@ -25,6 +26,7 @@ class FuelConfiguration_A339X {
  private:
   // Fuel tank default quantities in gallons
   static constexpr double fuelCenterDefault   = 0;
+  static constexpr double fuelTrimDefault   = 0;
   static constexpr double fuelLeftDefault     = 1645.0;
   static constexpr double fuelRightDefault    = fuelLeftDefault;
   static constexpr double fuelLeftAuxDefault  = 0;
@@ -32,6 +34,7 @@ class FuelConfiguration_A339X {
 
   // Actual fuel tank quantities in gallons
   double fuelCenter   = fuelCenterDefault;
+  double fuelTrim   = fuelTrimDefault;
   double fuelLeft     = fuelLeftDefault;
   double fuelRight    = fuelRightDefault;
   double fuelLeftAux  = fuelLeftAuxDefault;
@@ -84,12 +87,14 @@ class FuelConfiguration_A339X {
   // === Getters and setters ===
 
   double getFuelCenter() const { return fuelCenter; }
+  double getFuelTrim() const { return fuelTrim; }
   double getFuelLeft() const { return fuelLeft; }
   double getFuelRight() const { return fuelRight; }
   double getFuelLeftAux() const { return fuelLeftAux; }
   double getFuelRightAux() const { return fuelRightAux; }
 
   void setFuelCenter(double fuelCenter) { this->fuelCenter = fuelCenter; }
+  void setFuelTrim(double fuelTrim) { this->fuelTrim = fuelTrim; }
   void setFuelLeft(double fuelLeft) { this->fuelLeft = fuelLeft; }
   void setFuelRight(double fuelRight) { this->fuelRight = fuelRight; }
   void setFuelLeftAux(double fuelLeftAux) { this->fuelLeftAux = fuelLeftAux; }

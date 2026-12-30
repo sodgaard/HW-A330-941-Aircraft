@@ -16,6 +16,7 @@ use systems::simulation::{
 use uom::si::{angle::degree, f64::*, velocity::knot};
 use uom::ConstZero;
 
+use super::load_relief::{LoadRelief, ReliefDetent};
 use super::utils::SlatFlapControlComputerMisc;
 
 pub(super) struct FlapsChannel {
@@ -44,6 +45,7 @@ pub(super) struct FlapsChannel {
     flap_auto_command_active: bool,
     flap_auto_command_engaged: bool,
     flap_auto_command_angle: Angle,
+    relief: LoadRelief,
 }
 
 impl FlapsChannel {
@@ -84,6 +86,7 @@ impl FlapsChannel {
             flap_auto_command_active: false,
             flap_auto_command_engaged: false,
             flap_auto_command_angle: Angle::default(),
+            relief: LoadRelief::default(),
         }
     }
 
@@ -394,7 +397,12 @@ impl FlapsChannel {
         }
     }
 
+    pub(super) fn relief_active(&self) -> bool {
+        self.relief.active()
+    }
+
     fn power_loss_reset(&mut self) {
+        self.relief = LoadRelief::default();
         self.flap_auto_command_active = false;
         self.flap_auto_command_engaged = false;
         self.flap_auto_command_angle = Angle::ZERO;
@@ -406,6 +414,22 @@ impl FlapsChannel {
         }
 
         self.update_flap_auto_command(adirs);
+
+        // A new detent must not inherit the previous relief threshold. Hold
+        // the last target between valid detents, as in the normal channel.
+        let selection = match self.csu_monitor.get_current_detent() {
+            CSU::Conf2 => Some(ReliefDetent::Two),
+            CSU::Conf3 => Some(ReliefDetent::Three),
+            CSU::ConfFull => Some(ReliefDetent::Full),
+            CSU::OutOfDetent => return self.flaps_demanded_angle,
+            _ => None,
+        };
+        let (a, b) = self.get_cas(adirs);
+        // Model assumption: use the higher valid CAS for relief.
+        let cas = a.into_iter().chain(b).map(|v| v.get::<knot>()).reduce(f64::max);
+        if let Some(position) = self.relief.update(selection, cas) {
+            return Angle::new::<degree>(position.relieved_fppu_deg());
+        }
 
         if self.flap_auto_command_active {
             return self.flap_auto_command_angle;

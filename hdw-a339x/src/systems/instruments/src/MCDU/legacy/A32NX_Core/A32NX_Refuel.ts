@@ -2,11 +2,41 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-import { NXUnits } from '@flybywiresim/fbw-sdk';
+import { NXDataStore, NXUnits } from '@flybywiresim/fbw-sdk';
 
-// total refuel time for all fuel tank for A330 are roughly 33 minutes (1980 seconds) -> 1300 seconds wing + 680 seconds center
-const WING_FUELRATE_GAL_SEC = 18.5523; // 2 * (inner + outer wing fuel)/ 1300 seconds = 2 * (11095 + 964)/1300
-const CENTER_MODIFIER = 1.00075; // (center + trim)/680 seconds / WING_FUELRATE_GAL_SEC = 12625/680 /18.5523
+// DSC-28-10-110. Nominal two-coupling flow at 50 psi. The one-coupling
+// estimate assumes equal supply from each side. All volumes are US gallons.
+const TANK_TOLERANCE_GAL = 0.001;
+const GALLERY_GPS = 36743 / (33 * 60);
+const TANKS = [
+  ['CENTER', 'FUEL TANK CENTER QUANTITY', 10979],
+  ['LEFT_MAIN', 'FUEL TANK LEFT MAIN QUANTITY', 11095],
+  ['RIGHT_MAIN', 'FUEL TANK RIGHT MAIN QUANTITY', 11095],
+  ['LEFT_AUX', 'FUEL TANK LEFT AUX QUANTITY', 964],
+  ['RIGHT_AUX', 'FUEL TANK RIGHT AUX QUANTITY', 964],
+  ['TRIM', 'FUELSYSTEM TANK QUANTITY:6', 1646],
+] as const;
+
+// Split the gallery budget between the open branches. Close short branches
+// at their target and redistribute unused flow during this same update.
+// Mixed loads share the budget by direction to keep total mass monotonic.
+function distributeFuel(delta: number[], budget: number): number[] {
+  const demand = delta.reduce((sum, d) => sum + Math.abs(d), 0);
+  if (demand <= budget) return delta;
+  const step = delta.map(() => 0);
+  for (const sign of [-1, 1]) {
+    const branches = delta.map((d, i) => ({ i, need: d * sign }))
+      .filter(({ need }) => need > 0).sort((a, b) => a.need - b.need);
+    let remaining = budget * branches.reduce((sum, b) => sum + b.need, 0) / demand;
+    branches.forEach(({ i, need }, j) => {
+      const flow = Math.min(need, remaining / (branches.length - j));
+      step[i] = sign * flow;
+      remaining -= flow;
+    });
+  }
+  return step;
+}
+
 enum RefuelRateNumeric {
   REAL = 0,
   FAST = 1,
@@ -15,174 +45,148 @@ enum RefuelRateNumeric {
 
 // FIXME move to systems host
 export class A32NX_Refuel {
-  constructor() {}
+  private startupTargets?: number[];
+  private previousLoad?: number[];
+  private stableMs = 0;
+
+  private targets(): number[] {
+    return TANKS.map(([name]) =>
+      SimVar.GetSimVarValue(`L:A32NX_FUEL_${name}_DESIRED`, 'number'),
+    );
+  }
+
+  // FADEC restores its per-registration fuel after the MCDU starts. Only reconcile
+  // untouched defaults, once, and never write fuel into the simulator here.
+  private reconcile(deltaMs: number, refuelling: boolean) {
+    const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+    if (!this.startupTargets || refuelling || !SimVar.GetSimVarValue('SIM ON GROUND', 'bool') ||
+        !same(this.targets(), this.startupTargets)) {
+      this.startupTargets = undefined;
+      return;
+    }
+    if (!SimVar.GetSimVarValue('L:A32NX_A339_FUEL_RESTORED', 'number')) return;
+    const load = [1, 2, 3, 4, 5, 6].map((i) => SimVar.GetSimVarValue(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons'));
+    this.stableMs = this.previousLoad && same(load, this.previousLoad) ? this.stableMs + deltaMs : 0;
+    this.previousLoad = load;
+    if (this.stableMs < 800) return;
+    if (!same(load, this.startupTargets)) this.seedFromAircraft();
+    this.startupTargets = undefined;
+  }
 
   init() {
+    this.setValves(0);
+    this.stableMs = 0;
+    this.previousLoad = undefined;
+    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+    this.seedFromAircraft();
+  }
+
+  private seedFromAircraft() {
     const totalFuelGallons = 36743;
     const fuelWeight = SimVar.GetSimVarValue('FUEL WEIGHT PER GALLON', 'kilograms');
     const centerCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons');
+    const trimCurrentSimVar = SimVar.GetSimVarValue('FUELSYSTEM TANK QUANTITY:6', 'Gallons');
     const LInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons');
     const LOutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons');
     const RInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons');
     const ROutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons');
-    const total = Math.round(
-      Math.max(LInnCurrentSimVar + LOutCurrentSimVar + RInnCurrentSimVar + ROutCurrentSimVar + centerCurrentSimVar, 0),
-    );
+    const total = Math.max(LInnCurrentSimVar + LOutCurrentSimVar + RInnCurrentSimVar + ROutCurrentSimVar + centerCurrentSimVar + trimCurrentSimVar, 0);
     const totalConverted = Math.round(NXUnits.kgToUser(total * fuelWeight));
-    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+    this.startupTargets = [centerCurrentSimVar, LInnCurrentSimVar, RInnCurrentSimVar,
+      LOutCurrentSimVar, ROutCurrentSimVar, trimCurrentSimVar];
     SimVar.SetSimVarValue('L:A32NX_FUEL_TOTAL_DESIRED', 'Number', total);
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED', 'Number', totalConverted); // TODO this looks sus... should not be user units in simvars
     SimVar.SetSimVarValue('L:A32NX_FUEL_DESIRED_PERCENT', 'Number', Math.round((total / totalFuelGallons) * 100));
     SimVar.SetSimVarValue('L:A32NX_FUEL_CENTER_DESIRED', 'Number', centerCurrentSimVar);
+    SimVar.SetSimVarValue('L:A32NX_FUEL_TRIM_DESIRED', 'Number', trimCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_LEFT_MAIN_DESIRED', 'Number', LInnCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_LEFT_AUX_DESIRED', 'Number', LOutCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_RIGHT_MAIN_DESIRED', 'Number', RInnCurrentSimVar);
     SimVar.SetSimVarValue('L:A32NX_FUEL_RIGHT_AUX_DESIRED', 'Number', ROutCurrentSimVar);
   }
 
-  defuelTank(multiplier: number) {
-    return -WING_FUELRATE_GAL_SEC * multiplier;
-  }
-  refuelTank(multiplier: number) {
-    return WING_FUELRATE_GAL_SEC * multiplier;
+  private valveState = -1;
+  private valveCommand = -1;
+  private disagreementMs = 0;
+
+  // One bit per TANKS entry. WASM owns actuator positions and failures.
+  // Never infer an open path from a tank write or from the request itself.
+  private setValves(command: number): number {
+    if (this.valveCommand !== command) {
+      this.valveCommand = command;
+      this.disagreementMs = 0;
+      SimVar.SetSimVarValue('L:A32NX_A339_REFUEL_COMMAND', 'Number', command);
+    }
+    const mask = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_POSITION', 'Number');
+    if (this.valveState === mask) return mask;
+    TANKS.forEach(([name], i) => {
+      SimVar.SetSimVarValue('L:A32NX_A339_REFUEL_' + name + '_OPEN', 'Bool', !!(mask & (1 << i)));
+    });
+    this.valveState = mask;
+    return mask;
   }
 
-  update(_deltaTime: number) {
-    const refuelStartedByUser = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
-    if (!refuelStartedByUser) {
+  private stop() {
+    this.setValves(0);
+    SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+  }
+
+  update(deltaMs: number) {
+    const started = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
+    if (this.startupTargets) this.reconcile(deltaMs, started);
+    if (!started) {
+      this.setValves(0);
       return;
     }
-    const busDC2 = SimVar.GetSimVarValue('L:A32NX_ELEC_DC_2_BUS_IS_POWERED', 'Bool');
-    const busDCHot1 = SimVar.GetSimVarValue('L:A32NX_ELEC_DC_HOT_1_BUS_IS_POWERED', 'Bool');
-    const gs = SimVar.GetSimVarValue('GPS GROUND SPEED', 'knots');
-    const onGround = SimVar.GetSimVarValue('SIM ON GROUND', 'Bool');
-    const eng1Running = SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool');
-    const eng2Running = SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool');
-    const refuelRate = SimVar.GetSimVarValue('L:A32NX_EFB_REFUEL_RATE_SETTING', 'number');
-    if (refuelRate !== RefuelRateNumeric.INSTANT) {
-      if (!onGround || eng1Running || eng2Running || gs > 0.1 || (!busDC2 && !busDCHot1)) {
-        return;
-      }
+    const rate = SimVar.GetSimVarValue('L:A32NX_EFB_REFUEL_RATE_SETTING', 'number');
+    const instant = rate === RefuelRateNumeric.INSTANT;
+    // GSX may keep the service active while its hose is disconnected.
+    // Stop timed flow on the first disconnected tick. The adapter starts a
+    // fresh transfer on reconnection, retaining all six original targets.
+    if (!instant && NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1' &&
+        !SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'Bool')) {
+      return this.stop();
     }
-    const centerTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_CENTER_DESIRED', 'Number');
-    const LInnTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_LEFT_MAIN_DESIRED', 'Number');
-    const LOutTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_LEFT_AUX_DESIRED', 'Number');
-    const RInnTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_RIGHT_MAIN_DESIRED', 'Number');
-    const ROutTargetSimVar = SimVar.GetSimVarValue('L:A32NX_FUEL_RIGHT_AUX_DESIRED', 'Number');
-    const centerCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons');
-    const LInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons');
-    const LOutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons');
-    const RInnCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons');
-    const ROutCurrentSimVar = SimVar.GetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons');
-    let centerCurrent = centerCurrentSimVar;
-    let LInnCurrent = LInnCurrentSimVar;
-    let LOutCurrent = LOutCurrentSimVar;
-    let RInnCurrent = RInnCurrentSimVar;
-    let ROutCurrent = ROutCurrentSimVar;
-    const centerTarget = centerTargetSimVar;
-    const LInnTarget = LInnTargetSimVar;
-    const LOutTarget = LOutTargetSimVar;
-    const RInnTarget = RInnTargetSimVar;
-    const ROutTarget = ROutTargetSimVar;
-    if (refuelRate === RefuelRateNumeric.INSTANT) {
-      SimVar.SetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons', centerTarget);
-      SimVar.SetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons', LInnTarget);
-      SimVar.SetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons', LOutTarget);
-      SimVar.SetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons', RInnTarget);
-      SimVar.SetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons', ROutTarget);
-    } else {
-      let multiplier = 1;
-      if (refuelRate === RefuelRateNumeric.FAST) {
-        multiplier = 5;
-      }
-      multiplier *= _deltaTime / 1000;
-      //DEFUELING (center tank first, then main, then aux)
-      if (centerCurrent > centerTarget) {
-        centerCurrent += this.defuelTank(multiplier) * CENTER_MODIFIER;
-        if (centerCurrent < centerTarget) {
-          centerCurrent = centerTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons', centerCurrent);
-      }
-      if (LInnCurrent > LInnTarget || RInnCurrent > RInnTarget) {
-        LInnCurrent += this.defuelTank(multiplier) / 2;
-        RInnCurrent += this.defuelTank(multiplier) / 2;
-        if (LInnCurrent < LInnTarget) {
-          LInnCurrent = LInnTarget;
-        }
-        if (RInnCurrent < RInnTarget) {
-          RInnCurrent = RInnTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons', RInnCurrent);
-        SimVar.SetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons', LInnCurrent);
-        if (LInnCurrent != LInnTarget || RInnCurrent != RInnTarget) {
-          return;
-        }
-      }
-      if (LOutCurrent > LOutTarget || ROutCurrent > ROutTarget) {
-        LOutCurrent += this.defuelTank(multiplier) / 2;
-        ROutCurrent += this.defuelTank(multiplier) / 2;
-        if (LOutCurrent < LOutTarget) {
-          LOutCurrent = LOutTarget;
-        }
-        if (ROutCurrent < ROutTarget) {
-          ROutCurrent = ROutTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons', ROutCurrent);
-        SimVar.SetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons', LOutCurrent);
-        if (LOutCurrent != LOutTarget || ROutCurrent != ROutTarget) {
-          return;
-        }
-      }
-      // REFUELING (aux first, then main, then center tank)
-      if (centerCurrent < centerTarget) {
-        centerCurrent += this.refuelTank(multiplier) * CENTER_MODIFIER;
-        if (centerCurrent > centerTarget) {
-          centerCurrent = centerTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK CENTER QUANTITY', 'Gallons', centerCurrent);
-      }
-      if (LOutCurrent < LOutTarget || ROutCurrent < ROutTarget) {
-        LOutCurrent += this.refuelTank(multiplier) / 2;
-        ROutCurrent += this.refuelTank(multiplier) / 2;
-        if (LOutCurrent > LOutTarget) {
-          LOutCurrent = LOutTarget;
-        }
-        if (ROutCurrent > ROutTarget) {
-          ROutCurrent = ROutTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK RIGHT AUX QUANTITY', 'Gallons', ROutCurrent);
-        SimVar.SetSimVarValue('FUEL TANK LEFT AUX QUANTITY', 'Gallons', LOutCurrent);
-        if (LOutCurrent != LOutTarget || ROutCurrent != ROutTarget) {
-          return;
-        }
-      }
-      if (LInnCurrent < LInnTarget || RInnCurrent < RInnTarget) {
-        LInnCurrent += this.refuelTank(multiplier) / 2;
-        RInnCurrent += this.refuelTank(multiplier) / 2;
-        if (LInnCurrent > LInnTarget) {
-          LInnCurrent = LInnTarget;
-        }
-        if (RInnCurrent > RInnTarget) {
-          RInnCurrent = RInnTarget;
-        }
-        SimVar.SetSimVarValue('FUEL TANK RIGHT MAIN QUANTITY', 'Gallons', RInnCurrent);
-        SimVar.SetSimVarValue('FUEL TANK LEFT MAIN QUANTITY', 'Gallons', LInnCurrent);
-        if (LInnCurrent != LInnTarget || RInnCurrent != RInnTarget) {
-          return;
-        }
-      }
+    if (!instant && (!SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') ||
+        SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool') || SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool') ||
+        SimVar.GetSimVarValue('GPS GROUND SPEED', 'knots') > 0.1 ||
+        !(SimVar.GetSimVarValue('L:A32NX_ELEC_DC_2_BUS_IS_POWERED', 'Bool') ||
+          SimVar.GetSimVarValue('L:A32NX_ELEC_DC_HOT_1_BUS_IS_POWERED', 'Bool')))) {
+      // Close and disarm the service. Restoring power alone must not
+      // restart a stopped uplift or lose the original preselection.
+      return this.stop();
     }
 
-    if (
-      parseInt(centerCurrent) === parseInt(centerTarget) &&
-      parseInt(LInnCurrent) === parseInt(LInnTarget) &&
-      parseInt(LOutCurrent) === parseInt(LOutTarget) &&
-      parseInt(RInnCurrent) === parseInt(RInnTarget) &&
-      parseInt(ROutCurrent) === parseInt(ROutTarget)
-    ) {
-      // DONE FUELING
-      SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
+    const current = TANKS.map(([, sim]) => SimVar.GetSimVarValue(sim, 'Gallons'));
+    const targets = this.targets();
+    if (![...current, ...targets].every(Number.isFinite)) {
+      return this.stop();
     }
+    const delta = TANKS.map(([, , capacity], i) => {
+      const d = Math.min(capacity, Math.max(0, targets[i])) - current[i];
+      return Math.abs(d) < TANK_TOLERANCE_GAL ? 0 : d;
+    });
+    // Finish only on confirmed simulator readback, including the trim tank.
+    if (delta.every((d) => d === 0)) {
+      return this.stop();
+    }
+    const single = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_SINGLE', 'Bool');
+    const rateFactor = rate === RefuelRateNumeric.FAST ? 5 : 1;
+    const seconds = Math.max(0, Math.min(deltaMs, 1000)) / 1000;
+    const budget = seconds * GALLERY_GPS * (single ? 0.5 : 1) * rateFactor;
+    const steps = instant ? delta : distributeFuel(delta, budget);
+    const request = instant ? 0 : steps.reduce((mask, step, i) => step !== 0 ? mask | (1 << i) : mask, 0);
+    const position = this.setValves(request);
+    if (!instant && position !== request) {
+      // Hold the entire batch so a missing branch cannot skew a mixed load.
+      // Five seconds is a simulator watchdog, not a specified valve travel time.
+      this.disagreementMs += seconds * 1000;
+      if (this.disagreementMs >= 5000) this.stop();
+      return;
+    }
+    this.disagreementMs = 0;
+    TANKS.forEach(([, sim], i) => {
+      if (steps[i] !== 0) SimVar.SetSimVarValue(sim, 'Gallons', current[i] + steps[i]);
+    });
   }
 }

@@ -10,6 +10,9 @@ export const Spoilers = ({ x, y }: ComponentPositionProps) => {
   const fcdc1DiscreteWord4 = useArinc429Var('L:A32NX_FCDC_1_DISCRETE_WORD_4');
   const fcdc2DiscreteWord4 = useArinc429Var('L:A32NX_FCDC_2_DISCRETE_WORD_4');
 
+  const word5a = useArinc429Var('L:A32NX_FCDC_1_DISCRETE_WORD_5');
+  const word5b = useArinc429Var('L:A32NX_FCDC_2_DISCRETE_WORD_5');
+  const word5 = !word5a.isFailureWarning() ? word5a : word5b;
   const fcdcWord3ToUse = !fcdc1DiscreteWord3.isFailureWarning() ? fcdc1DiscreteWord3 : fcdc2DiscreteWord3;
   const fcdcWord4ToUse = !fcdc1DiscreteWord4.isFailureWarning() ? fcdc1DiscreteWord4 : fcdc2DiscreteWord4;
 
@@ -20,7 +23,8 @@ export const Spoilers = ({ x, y }: ComponentPositionProps) => {
         y={30}
         side="left"
         identifier={6}
-        number={5}
+        number={6}
+        fcdcWord5={word5}
         fcdcWord3={fcdcWord3ToUse}
         fcdcWord4={fcdcWord4ToUse}
       />
@@ -120,7 +124,8 @@ export const Spoilers = ({ x, y }: ComponentPositionProps) => {
         y={30}
         side="right"
         identifier={6}
-        number={5}
+        number={6}
+        fcdcWord5={word5}
         fcdcWord3={fcdcWord3ToUse}
         fcdcWord4={fcdcWord4ToUse}
       />
@@ -133,14 +138,18 @@ interface SpoilerProps extends ComponentPositionProps, ComponentSidePositionProp
   number: number;
   fcdcWord3: Arinc429Word;
   fcdcWord4: Arinc429Word;
+  fcdcWord5?: Arinc429Word;
 }
-const Spoiler = ({ x, y, identifier, number, side, fcdcWord3, fcdcWord4 }: SpoilerProps) => {
+const Spoiler = ({ x, y, identifier, number, side, fcdcWord3, fcdcWord4, fcdcWord5 }: SpoilerProps) => {
   const availAndValidBit = 20 + number;
   const isAvail = fcdcWord3.bitValueOr(availAndValidBit, false);
-  const isPosValid = fcdcWord4.bitValueOr(availAndValidBit, false);
-
-  const spoilerOutIndex = 9 + number * 2 + (side === 'left' ? 0 : 1);
-  const isSpoilerOut = fcdcWord4.bitValueOr(spoilerOutIndex, false);
+  const offset = side === 'left' ? 0 : 1;
+  const isPosValid = number === 6
+    ? fcdcWord5?.bitValueOr(17 + offset, false)
+    : fcdcWord4.bitValueOr(availAndValidBit, false);
+  const isSpoilerOut = number === 6
+    ? fcdcWord5?.bitValueOr(19 + offset, false)
+    : fcdcWord4.bitValueOr(9 + number * 2 + offset, false);
 
   return (
     <SvgGroup x={x} y={y}>

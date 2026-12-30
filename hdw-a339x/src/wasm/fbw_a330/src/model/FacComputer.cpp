@@ -432,7 +432,10 @@ void FacComputer::step()
       FacComputer_P.BitfromLabel6_bit_n, &rtb_y_p);
     FacComputer_MATLABFunction_g(&FacComputer_U.in.bus_inputs.sfcc_own_bus.slat_flap_system_status_word,
       FacComputer_P.BitfromLabel7_bit_p, &rtb_y_l2);
+    uint32_T reliefBit = 0U;
     if (rtb_DataTypeConversion_kr) {
+      FacComputer_MATLABFunction_g(&FacComputer_U.in.bus_inputs.sfcc_own_bus.slat_flap_system_status_word,
+                                   22.0, &reliefBit);
       if (rtb_y_ep != 0U) {
         rtb_Switch_i_idx_0 = 0.0F;
       } else if ((rtb_y_ig != 0U) && (rtb_y_l2 != 0U)) {
@@ -870,10 +873,14 @@ void FacComputer::step()
       u0 = FacComputer_P.Constant3_Value;
     }
 
+    // CONF 2 relieved to 1* has VFE 205. In CONF 3 retain the selected
+    // limit during load relief. Preserve the Mach and gear limits below.
+    const real_T flapLimit = rtb_Switch_i_idx_0 == 3.0F && reliefBit != 0U ? 205.0 :
+      look1_binlxpw(static_cast<real_T>(rtb_Switch_i_idx_0), FacComputer_P.uDLookupTable_bp01Data_a,
+                    FacComputer_P.uDLookupTable_tableData_a, 5U);
     rtb_Switch4_j = std::fmin(std::fmin(u0, std::sqrt(std::pow((std::pow(FacComputer_P.Constant1_Value_p *
       FacComputer_P.Constant1_Value_p * 0.2 + 1.0, 3.5) - 1.0) * (rtb_p_s_c / 1013.25) + 1.0, 0.2857142857142857) - 1.0)
-      * 1479.1), look1_binlxpw(static_cast<real_T>(rtb_Switch_i_idx_0), FacComputer_P.uDLookupTable_bp01Data_a,
-      FacComputer_P.uDLookupTable_tableData_a, 5U));
+      * 1479.1), flapLimit);
     if (rtb_V_ias > FacComputer_P.Saturation_UpperSat_j) {
       u0 = FacComputer_P.Saturation_UpperSat_j;
     } else if (rtb_V_ias < FacComputer_P.Saturation_LowerSat_c) {
@@ -893,7 +900,7 @@ void FacComputer::step()
     rtb_Switch_o = FacComputer_P.Gain_Gain_j * rtb_Y_g4;
     rtb_BusAssignment_f_flight_envelope_v_4_visible = ((rtb_Switch_i_idx_0 == FacComputer_P.CompareToConstant3_const) ||
       (rtb_Switch_i_idx_0 == FacComputer_P.CompareToConstant1_const));
-    rtb_BusAssignment_f_flight_envelope_v_fe_next_kn = look1_binlxpw(static_cast<real_T>(rtb_Switch_i_idx_0),
+    rtb_BusAssignment_f_flight_envelope_v_fe_next_kn = rtb_Switch_i_idx_0 == 1.0F ? 205.0 : look1_binlxpw(static_cast<real_T>(rtb_Switch_i_idx_0),
       FacComputer_P.uDLookupTable1_bp01Data, FacComputer_P.uDLookupTable1_tableData, 5U);
     rtb_y_ool = (FacComputer_U.in.discrete_inputs.ap_own_engaged || FacComputer_U.in.discrete_inputs.ap_opp_engaged);
     rtb_AND = (FacComputer_U.in.discrete_inputs.rudder_trim_reset_button && (!rtb_y_ool));

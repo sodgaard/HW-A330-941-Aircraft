@@ -73,10 +73,30 @@
 				<ANIM_NAME>rudder_percent_key</ANIM_NAME>
 				<USE_INTEGRATED_TRIM>True</USE_INTEGRATED_TRIM>
 			</UseTemplate>
-			<UseTemplate Name="ASOBO_HANDLING_Spoilers_Template">
-				<ANIM_NAME_LEFT>l_spoiler_key</ANIM_NAME_LEFT>
-				<ANIM_NAME_RIGHT>r_spoiler_key</ANIM_NAME_RIGHT>
-				<!-- ANIM_EVENTS -->
+			<!-- Each wing has one inboard mesh and one shared bank for panels 2-6.
+			     Hydraulic travel is 0-50 degrees. The source clips end at 35 degrees. -->
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>spoiler_inner_l</ANIM_NAME>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_CODE>(L:A32NX_HYD_SPOILER_1_LEFT_DEFLECTION, Number) 0 max 1 min 100 *</ANIM_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>spoiler_bank_l</ANIM_NAME>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_CODE>(L:A32NX_HYD_SPOILER_2_LEFT_DEFLECTION, Number) (L:A32NX_HYD_SPOILER_3_LEFT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_4_LEFT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_5_LEFT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_6_LEFT_DEFLECTION, Number) + 5 / 0 max 1 min 100 *</ANIM_CODE>
+				<ANIM_EVENT_EFFECT_NAME>CAM_SPOILERS</ANIM_EVENT_EFFECT_NAME>
+				<NORMALIZED_TIME>0.5</NORMALIZED_TIME>
+				<DIRECTION>Both</DIRECTION>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>spoiler_inner_r</ANIM_NAME>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_CODE>(L:A32NX_HYD_SPOILER_1_RIGHT_DEFLECTION, Number) 0 max 1 min 100 *</ANIM_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>spoiler_bank_r</ANIM_NAME>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_CODE>(L:A32NX_HYD_SPOILER_2_RIGHT_DEFLECTION, Number) (L:A32NX_HYD_SPOILER_3_RIGHT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_4_RIGHT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_5_RIGHT_DEFLECTION, Number) + (L:A32NX_HYD_SPOILER_6_RIGHT_DEFLECTION, Number) + 5 / 0 max 1 min 100 *</ANIM_CODE>
 				<ANIM_EVENT_EFFECT_NAME>CAM_SPOILERS</ANIM_EVENT_EFFECT_NAME>
 				<NORMALIZED_TIME>0.5</NORMALIZED_TIME>
 				<DIRECTION>Both</DIRECTION>
