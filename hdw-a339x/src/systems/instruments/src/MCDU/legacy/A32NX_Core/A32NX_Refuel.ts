@@ -75,6 +75,7 @@ export class A32NX_Refuel {
 
   init() {
     this.pendingLeftTarget = undefined;
+    this.gsxTimedService = false;
     this.setValves(0);
     this.stableMs = 0;
     this.previousLoad = undefined;
@@ -109,6 +110,7 @@ export class A32NX_Refuel {
   // Only a final write to the left collector can be followed by an APU draw
   // before the next readback. Never credit the burn to another tank or target.
   private pendingLeftTarget?: number;
+  private gsxTimedService = false;
   private valveState = -1;
   private valveCommand = -1;
   private disagreementMs = 0;
@@ -131,6 +133,7 @@ export class A32NX_Refuel {
   }
 
   private stop() {
+    this.gsxTimedService = false;
     this.setValves(0);
     SimVar.SetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool', false);
   }
@@ -141,16 +144,18 @@ export class A32NX_Refuel {
     const started = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
     if (this.startupTargets) this.reconcile(deltaMs, started);
     if (!started) {
+      this.gsxTimedService = false;
       this.setValves(0);
       return;
     }
     const rate = SimVar.GetSimVarValue('L:A32NX_EFB_REFUEL_RATE_SETTING', 'number');
     const instant = rate === RefuelRateNumeric.INSTANT;
-    // GSX may keep the service active while its hose is disconnected.
-    // Stop timed flow on the first disconnected tick. The adapter starts a
-    // fresh transfer on reconnection, retaining all six original targets.
-    if (!instant && NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1' &&
-        !SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'Bool')) {
+    // A timed transfer belongs to the connected hose until stop. Disabling
+    // sync must not silently convert an active GSX delivery to a local one.
+    const synced = NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1';
+    if (this.gsxTimedService && (!synced || instant)) return this.stop();
+    this.gsxTimedService = !instant && synced;
+    if (this.gsxTimedService && SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'number') !== 1) {
       return this.stop();
     }
     if (!instant && (!SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') ||
@@ -165,16 +170,26 @@ export class A32NX_Refuel {
 
     const current = TANKS.map(([, sim]) => SimVar.GetSimVarValue(sim, 'Gallons'));
     const targets = this.targets();
-    if (![...current, ...targets].every(Number.isFinite)) {
+    // Reject malformed preselection as a batch before touching any branch.
+    // Allow only rounding at the capacity limits.
+    if (
+      ![...current, ...targets].every(Number.isFinite) ||
+      targets.some((value, i) => value < -TANK_TOLERANCE_GAL || value > TANKS[i][2] + TANK_TOLERANCE_GAL)
+    ) {
       return this.stop();
     }
-    // The APU can consume about 0.0023 US gal between 150 ms updates.
-    // Allow at most one update of measured forward supply (line 18), capped
-    // at 0.01 US gal including rounding. This never adds fuel to a tank.
+    // Line 18 measures demand, not the source. During ground servicing
+    // the initial aft pump can draw through the pipe from the left collector
+    // before the forward pump takes over. Never credit a trim-tank draw.
     let leftTolerance = TANK_TOLERANCE_GAL;
-    if (pendingLeftTarget === targets[1] && SimVar.GetSimVarValue('L:A32NX_A339_APU_FWD_RUN', 'Bool')) {
+    if (pendingLeftTarget === targets[1] && !SimVar.GetSimVarValue('L:A32NX_A339_APU_TRIM_FEED', 'Bool')) {
+      const collector =
+        SimVar.GetSimVarValue('L:A32NX_A339_APU_FWD_RUN', 'Bool') ||
+        (SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') &&
+          SimVar.GetSimVarValue('L:A32NX_A339_APU_AFT_RUN', 'Bool') &&
+          SimVar.GetSimVarValue('L:A32NX_A339_APU_PIPE_FEED', 'Bool'));
       const flow = SimVar.GetSimVarValue('FUELSYSTEM LINE FUEL FLOW:18', 'Gallons per hour');
-      if (Number.isFinite(flow) && flow > 0 && Number.isFinite(deltaMs) && deltaMs > 0) {
+      if (collector && Number.isFinite(flow) && flow > 0 && Number.isFinite(deltaMs) && deltaMs > 0) {
         leftTolerance = Math.min(0.01, TANK_TOLERANCE_GAL + (flow * deltaMs) / 3_600_000);
       }
     }
