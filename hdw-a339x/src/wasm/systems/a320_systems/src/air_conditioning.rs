@@ -15,7 +15,7 @@ use systems::{
         SpringLoadedSwitch, ValueKnob,
     },
     payload::NumberOfPassengers,
-    pneumatic::PneumaticContainer,
+    pneumatic::{PneumaticContainer, PneumaticValveSignal},
     shared::{
         arinc429::{Arinc429Word, SignStatus},
         random_number,
@@ -42,6 +42,7 @@ use uom::si::{
     volume_rate::liter_per_second,
 };
 
+mod hot_air;
 mod crew_heater;
 use crew_heater::CrewHeaters;
 
@@ -286,6 +287,8 @@ pub struct A320AirConditioningSystem {
     door_lockout_id: VariableIdentifier,
     door_lockout: bool,
     doors: [VariableIdentifier; 3],
+    trim_monitor: [hot_air::ValveMonitor; 2],
+    trim_command: [VariableIdentifier; 2],
     trim_feedback: [VariableIdentifier; 2],
     acs_interface: [AirConditioningSystemInterfaceUnit; 2],
     acsc: [AirConditioningSystemController<3, 2>; 2],
@@ -320,6 +323,9 @@ impl A320AirConditioningSystem {
             door_lockout: false,
             doors: [1, 3, 4]
                 .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
+            trim_monitor: [hot_air::ValveMonitor::default(); 2],
+            trim_command: [1, 2]
+                .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_COMMAND", n))),
             trim_feedback: [1, 2]
                 .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_OPEN", n))),
             acs_interface: [
@@ -463,9 +469,9 @@ impl A320AirConditioningSystem {
 
         self.update_mixer_unit();
 
-        self.update_trim_air_system(context);
-
-        self.update_acsc_interface();
+        let supplied = [0, 1].map(|i| powered[i] && pneumatic.pack_flow_valve_is_open(i + 1));
+        self.update_trim_air_system(context, powered, supplied);
+        let duct_supply = supplied.iter().any(|&open| open);
 
         self.air_conditioning_overhead
             .set_pack_pushbutton_fault(self.pack_fault_determination());
@@ -507,9 +513,16 @@ impl A320AirConditioningSystem {
                     .max(ducts[2].get::<degree_celsius>())
             };
             let pb = &mut self.air_conditioning_overhead.hot_air_pb[i];
-            self.fcv[i].trim_trip = t >= 88. || (self.fcv[i].trim_trip && (t >= 70. || pb.is_on()));
+            self.fcv[i].trim_trip = hot_air::overheat(
+                self.fcv[i].trim_trip,
+                pb.is_on(),
+                powered[i],
+                duct_supply && pack_flow.get::<uom::si::mass_rate::kilogram_per_second>() > 0.,
+                t,
+            );
             pb.set_fault(self.fcv[i].trim_trip);
         }
+        self.update_acsc_interface();
     }
 
     fn update_acsc(
@@ -580,25 +593,48 @@ impl A320AirConditioningSystem {
         self.mixer_unit.update(mixer_intakes);
     }
 
-    fn update_trim_air_system(&mut self, context: &UpdateContext) {
+    fn update_trim_air_system(
+        &mut self,
+        context: &UpdateContext,
+        powered: [bool; 2],
+        supplied: [bool; 2],
+    ) {
+        let controllers = [0, 1].map(|i| {
+            let mut controller = self.acsc[i].trim_air_pressure_regulating_valve_controller();
+            if !supplied[i] || !self.air_conditioning_overhead.hot_air_pb[i].is_on()
+                || self.fcv[i].trim_trip
+            {
+                controller.update(false);
+            }
+            controller
+        });
+        let commands = controllers.each_ref().map(|controller| {
+            controller.signal().is_some_and(|s| s.target_open_amount().get::<percent>() > 0.)
+        });
         self.trim_air_system.update(
             context,
             &self.mixer_unit,
-            [0, 1].map(|i| {
-                let mut controller = self.acsc[i].trim_air_pressure_regulating_valve_controller();
-                if !self.air_conditioning_overhead.hot_air_pb[i].is_on() || self.fcv[i].trim_trip {
-                    controller.update(false);
-                }
-                controller
-            }),
+            controllers,
             &[&self.acsc[0], &self.acsc[1], &self.acsc[1]],
         );
+        // The common ACSC monitors valve 1 against a shared request. Compare
+        // each physical valve with the command it actually received instead.
+        for (i, monitor) in self.trim_monitor.iter_mut().enumerate() {
+            monitor.update(
+                context.delta(),
+                powered[i],
+                commands[i],
+                self.trim_air_system.trim_air_pressure_regulating_valve_is_open(i + 1),
+            );
+        }
     }
 
     fn update_acsc_interface(&mut self) {
         for (index, interface) in self.acs_interface.iter_mut().enumerate() {
             interface.update(
-                &self.air_conditioning_overhead,
+                index,
+                self.air_conditioning_overhead.hot_air_pb[index].is_on(),
+                self.trim_monitor[index].disagrees || self.fcv[index].trim_trip,
                 &self.acsc[index],
                 &self.cabin_fans,
                 &self.trim_air_system,
@@ -673,6 +709,7 @@ impl SimulationElement for A320AirConditioningSystem {
         writer.write(&self.door_lockout_id, self.door_lockout);
         writer.write(&self.effective_pax_id, self.pack_pax.unwrap_or(self.passengers) as f64);
         for i in 0..2 {
+            writer.write(&self.trim_command[i], self.trim_monitor[i].command);
             writer.write(
                 &self.trim_feedback[i],
                 self.trim_air_system
@@ -721,7 +758,9 @@ impl AirConditioningSystemInterfaceUnit {
 
     fn update(
         &mut self,
-        acs_overhead: &impl AirConditioningOverheadShared,
+        index: usize,
+        selected: bool,
+        hot_air_fault: bool,
         acsc: &AirConditioningSystemController<3, 2>,
         cabin_fans: &[CabinFan; 2],
         trim_air_system: &TrimAirSystem<3, 2>,
@@ -745,16 +784,16 @@ impl AirConditioningSystemInterfaceUnit {
                 .set_bit(18, trim_air_system.trim_air_high_pressure());
             self.discrete_word_1.set_bit(19, acsc.active_channel_1());
             self.discrete_word_1
-                .set_bit(20, !acsc.trim_air_pressure_regulating_valve_is_open());
+                .set_bit(20, !trim_air_system.trim_air_pressure_regulating_valve_is_open(index + 1));
             self.discrete_word_1.set_bit(21, acsc.channel_1_inop());
             self.discrete_word_1.set_bit(22, acsc.channel_2_inop());
             self.discrete_word_1
-                .set_bit(23, acs_overhead.hot_air_pushbutton_is_on(1));
+                .set_bit(23, selected);
             self.discrete_word_1.set_bit(24, acsc.galley_fan_fault());
             self.discrete_word_1.set_bit(25, cabin_fans[0].has_fault());
             self.discrete_word_1.set_bit(26, cabin_fans[1].has_fault());
             self.discrete_word_1
-                .set_bit(27, acsc.taprv_position_disagrees());
+                .set_bit(27, hot_air_fault);
             self.discrete_word_1.set_bit(
                 28,
                 trim_air_valve_fault.iter().any(|&t| t) || trim_air_system.trim_air_high_pressure(),

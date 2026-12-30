@@ -310,6 +310,10 @@ The StepType also defines if the step is executed in normal mode, expedited mode
                 (L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO, Bool) 0 }
             </Condition>
         </Step>
+        <!-- AC power drops before the APU stops. Do not offer a new start during rundown. -->
+        <Step Name="Await APU stop" Type="COND" Delay="1000">
+            <Condition>(L:A32NX_APU_N_RAW) 0 ==</Condition>
+        </Step>
         <!-- Resets steps that are only done when cold & dark -->
         <Step Name="CVR Test Reset" Type="STEP" Delay="0">
             <Action>0 (&gt;L:A32NX_AIRCRAFT_PRESET_CVR_TEST_DONE)</Action>
