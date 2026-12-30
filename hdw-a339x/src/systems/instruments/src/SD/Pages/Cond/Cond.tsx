@@ -66,13 +66,18 @@ export const CondPage = () => {
   const packLimit = !!useCond('A339_PACK_LIMIT');
   const cross = !!useCond('A339_HOT_X_OPEN');
   const crossFault = !!useCond('A339_HOT_X_FAULT');
+  const hot1 = !!useCond('COND_HOT_AIR_1_OPEN');
+  const hot2 = !!useCond('COND_HOT_AIR_2_OPEN');
+  const supplied1 = hot1 || (cross && hot2);
+  const supplied2 = hot2 || (cross && hot1);
   return <EcamPage name="cond-page">
     <PageTitle x={6} y={18} text="COND" />
-    <text x={526} y={23} style={ink()}>TEMP<tspan fill="cyan">{metric ? ' Â°C' : ' Â°F'}</tspan></text>
+    <text x={526} y={23} style={ink()}>TEMP<tspan fill="cyan">{metric ? ' °C' : ' °F'}</tspan></text>
     {!left && <text x={205} y={50} style={ink(amber)}>FAN</text>}
     {!right && <text x={395} y={50} style={ink(amber)}>FAN</text>}
     <path d="M553 66 H102 Q21 95 21 135 Q21 141 49 141 H554 M204 66 V141 M397 66 V141" style={line()} />
-    <path d="M60 239 H540 M110 209 V239 M300 209 V239 M490 209 V239" style={line(green)} />
+    <path d="M57 239 H380 M110 209 V239 M300 209 V239" style={line(supplied1 ? green : amber)} />
+    <path d="M410 239 H543 M490 209 V239" style={line(supplied2 ? green : amber)} />
     <Valve x={395} y={239} angle={cross ? 0 : 90} bad={crossFault} />
     <Feed n={1} x={57} /><Feed n={2} x={543} />
     {['CKPT', 'FWD', 'AFT'].map((name, i) =>

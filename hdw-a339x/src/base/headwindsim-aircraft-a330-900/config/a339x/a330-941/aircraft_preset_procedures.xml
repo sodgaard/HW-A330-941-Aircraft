@@ -76,7 +76,7 @@ The StepType also defines if the step is executed in normal mode, expedited mode
         <Step Name="EXT PWR B On" Type="COND" Delay="1000">
             <Condition>
                 (L:A32NX_ELEC_AC_1_BUS_IS_POWERED) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED) &amp;&amp;
-                (L:A32NX_EXT_PWR_AVAIL:2) ! || (L:A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON) || (L:A32NX_OVHD_ELEC_EXT_PWR_B_PB_IS_ON) ||
+                (L:A32NX_EXT_PWR_AVAIL:2) ! || (L:A32NX_ELEC_CONTACTOR_3XG_IS_CLOSED) || (L:A32NX_OVHD_ELEC_EXT_PWR_B_PB_IS_ON) ||
                 if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_ELEC_EXT_PWR_B_PB_IS_ON, Bool) 0 }
             </Condition>
         </Step>
@@ -337,10 +337,14 @@ The StepType also defines if the step is executed in normal mode, expedited mode
     <!-- ================================================================================================= -->
     <Procedure Name="PUSHBACK_CONFIG_ON">
         <!-- SOP: BEFORE PUSHBACK AND START -->
-        <!-- Keep the GPUs selected until the replacement source is connected, including on a resumed preset. -->
+        <!-- DSC-24-20 pp.5-6. External B can remain selected AUTO with the
+             APU supplying AC 1. Prove a non-GPU route to BOTH buses before
+             releasing either cart, including on a resumed preset. -->
         <Step Name="Verify transfer source" Type="COND" Delay="1000">
             <Condition>
-                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_3XS_IS_CLOSED) ||
+                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) &amp;&amp;
+                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) ||
+                (L:A32NX_ELEC_CONTACTOR_3XS_IS_CLOSED) || (L:A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO) &amp;&amp; ||
                 (L:A32NX_ELEC_AC_1_BUS_IS_POWERED) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED) &amp;&amp; &amp;&amp; (L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED) &amp;&amp;
             </Condition>
         </Step>

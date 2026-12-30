@@ -287,6 +287,10 @@ pub struct A320AirConditioningSystem {
     door_lockout_id: VariableIdentifier,
     door_lockout: bool,
     doors: [VariableIdentifier; 3],
+    mixer_temp_id: VariableIdentifier,
+    cross_inhibit_id: VariableIdentifier,
+    trim_flow_id: [VariableIdentifier; 3],
+    restrictor_id: VariableIdentifier,
     trim_monitor: [hot_air::ValveMonitor; 2],
     trim_command: [VariableIdentifier; 2],
     trim_feedback: [VariableIdentifier; 2],
@@ -323,6 +327,11 @@ impl A320AirConditioningSystem {
             door_lockout: false,
             doors: [1, 3, 4]
                 .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
+            mixer_temp_id: context.get_identifier("COND_MIXER_TEMP_C".to_owned()),
+            cross_inhibit_id: context.get_identifier("A339_HOT_X_JAM".to_owned()),
+            trim_flow_id: ["CKPT", "FWD", "AFT"]
+                .map(|name| context.get_identifier(format!("COND_{}_TRIM_FLOW_KG_S", name))),
+            restrictor_id: context.get_identifier("COND_CKPT_RESTRICTOR_KG_S".to_owned()),
             trim_monitor: [hot_air::ValveMonitor::default(); 2],
             trim_command: [1, 2]
                 .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_COMMAND", n))),
@@ -470,7 +479,7 @@ impl A320AirConditioningSystem {
         self.update_mixer_unit();
 
         let supplied = [0, 1].map(|i| powered[i] && pneumatic.pack_flow_valve_is_open(i + 1));
-        self.update_trim_air_system(context, powered, supplied);
+        self.update_trim_air_system(context, powered, supplied, cabin_simulation.cabin_pressure());
         let duct_supply = supplied.iter().any(|&open| open);
 
         self.air_conditioning_overhead
@@ -598,6 +607,7 @@ impl A320AirConditioningSystem {
         context: &UpdateContext,
         powered: [bool; 2],
         supplied: [bool; 2],
+        cabin_pressure: Pressure,
     ) {
         let controllers = [0, 1].map(|i| {
             let mut controller = self.acsc[i].trim_air_pressure_regulating_valve_controller();
@@ -615,7 +625,12 @@ impl A320AirConditioningSystem {
             context,
             &self.mixer_unit,
             controllers,
-            &[&self.acsc[0], &self.acsc[1], &self.acsc[1]],
+            cabin_pressure,
+            [
+                self.acsc[0].duct_demand_temperature()[0],
+                self.acsc[1].duct_demand_temperature()[1],
+                self.acsc[1].duct_demand_temperature()[2],
+            ],
         );
         // The common ACSC monitors valve 1 against a shared request. Compare
         // each physical valve with the command it actually received instead.
@@ -699,6 +714,7 @@ impl SimulationElement for A320AirConditioningSystem {
         let valid: bool = reader.read(&self.pack_pax_valid_id);
         self.pack_pax = (valid && (0.0..=999.0).contains(&pax) && pax.fract() == 0.)
             .then_some(pax as usize);
+        self.trim_air_system.set_cross_inhibited(reader.read(&self.cross_inhibit_id));
         self.door_inhibit = reader.read(&self.door_inhibit_id);
         self.other_door_open = self.doors.iter().any(|id| {
             let value: f64 = reader.read(id);
@@ -706,6 +722,16 @@ impl SimulationElement for A320AirConditioningSystem {
         });
     }
     fn write(&self, writer: &mut SimulatorWriter) {
+        use uom::si::mass_rate::kilogram_per_second;
+        writer.write(&self.mixer_temp_id, self.mixer_unit.outlet_air().temperature().get::<degree_celsius>());
+        for (id, variable) in self.trim_flow_id.iter().enumerate() {
+            let flow = self.trim_air_system.trim_air_system_valve_outlet_air(id).flow_rate();
+            writer.write(variable, flow.get::<kilogram_per_second>());
+        }
+        writer.write(
+            &self.restrictor_id,
+            self.trim_air_system.cockpit_restrictor_flow().get::<kilogram_per_second>(),
+        );
         writer.write(&self.door_lockout_id, self.door_lockout);
         writer.write(&self.effective_pax_id, self.pack_pax.unwrap_or(self.passengers) as f64);
         for i in 0..2 {
