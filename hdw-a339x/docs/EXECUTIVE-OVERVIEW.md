@@ -1,12 +1,12 @@
 # Headwind A330-941 systems overhaul
 
-**Executive overview · 30 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
+**Executive overview · 31 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**[Systems 133 · Fuel cutoff](SYSTEMS-PROGRESS.md#systems-133-fuel-cutoff)** — I verified automatic flyPad cutoff at 35,733 kg with the APU off and running, plus defuelling to 10,050 kg. Single-hose, Real speed, aft supply at cutoff and GSX remain open in MSFS.
+**[Systems 134 · Ground fuel service](SYSTEMS-PROGRESS.md#systems-134-ground-fuel-service)** — I verified five flyPad services and a GSX uplift at EDDF D1 with the APU running. All six stopped automatically. The flyPad completion indication, real-aircraft calibration and flight checks remain open.
 
-**Systems 133 test baseline** — [Systems 133](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/cebb967f456c11c1accfe35c150cf44c16faaf24) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495. This control has the same source tree as the Systems 132 control.
+**Systems 134 test baseline** — [Systems 134](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8189e1f663dacbadbe56d2ecf98879d1b369a16b) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
 
-**Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. The [startup fix](https://github.com/headwindsim/aircraft/pull/171) for the later 08ace12f build was tested separately. Systems remains on main 261229-1646 (00c4cfc6). I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
+**Scope review** — I welcome guidance on how to divide the overhead and systems work for review. Before opening a PR I need to reconcile the editable V1 Blender files, verify the exported model and run a continuous flight on the candidate. I will keep any change affecting handling separate.
 
 I am adapting the inherited FlyByWire A320neo overhead, system logic and crew indications to the Headwind A330-941. The principal reference is the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), supplemented by A330neo cockpit photographs and video. Equipment fit and calibration vary by aircraft.
 

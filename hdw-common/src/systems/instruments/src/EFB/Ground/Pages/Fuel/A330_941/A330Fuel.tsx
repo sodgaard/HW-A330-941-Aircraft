@@ -191,10 +191,10 @@ export const A330Fuel: React.FC<FuelProps> = ({
   useEffect(() => {
     if (simbriefDataLoaded && !fuelImported && !refuelStartedByUser && galToKg > 0 && TOTAL_FUEL_GALLONS > 0 &&
         CENTER_TANK_GALLONS > 0 && INNER_CELL_GALLONS > 0 && OUTER_CELL_GALLONS > 0) {
-      handleFuelAutoFill();
-      dispatch(setFuelImported(true));
+      if (handleFuelAutoFill()) dispatch(setFuelImported(true));
     }
-  }, [simbriefDataLoaded, fuelImported, galToKg, TOTAL_FUEL_GALLONS, CENTER_TANK_GALLONS, INNER_CELL_GALLONS, OUTER_CELL_GALLONS]);
+  }, [simbriefDataLoaded, simbriefPlanRamp, simbriefUnits, fuelImported, galToKg, convertUnit,
+    TOTAL_FUEL_GALLONS, CENTER_TANK_GALLONS, INNER_CELL_GALLONS, OUTER_CELL_GALLONS]);
 
   const showSimbriefButton = useCallback(() => {
     return simbriefDataLoaded && !(isDesiredEqualTo(getSimbriefPlanRamp()) || refuelStartedByUser);
@@ -317,31 +317,27 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const updateDesiredFuel = (value: string) => {
-    let fuel = 0;
-    let originalFuel = 0;
-    if (value.length > 0) {
-      originalFuel = parseInt(value);
-      fuel = convertToGallon(originalFuel);
-      if (originalFuel >= round(totalFuel())) {
-        originalFuel = round(totalFuel());
-        fuel = TOTAL_FUEL_GALLONS;
-      }
-      setInputValue(originalFuel);
-    }
-    if (fuel > TOTAL_FUEL_GALLONS) {
-      fuel = TOTAL_FUEL_GALLONS;
-    }
+    // A blank, invalid input or transient missing capacity must never
+    // replace a valid preselection with a drain request or partial tank set.
+    if (
+      refuelStartedByUser ||
+      !/^\d+$/.test(value.trim()) ||
+      !Number.isSafeInteger(Number(value)) ||
+      ![galToKg, convertUnit, TOTAL_FUEL_GALLONS, OUTER_CELL_GALLONS, INNER_CELL_GALLONS, CENTER_TANK_GALLONS]
+        .every((v) => Number.isFinite(v) && v > 0)
+    ) return false;
+    const maxMass = round(totalFuel());
+    const selected = Math.min(Number(value), maxMass);
+    const fuel = selected === maxMass ? TOTAL_FUEL_GALLONS : Math.min(TOTAL_FUEL_GALLONS, convertToGallon(selected));
+    setInputValue(selected);
     setTotalTarget(fuel);
     setSliderValue((fuel / TOTAL_FUEL_GALLONS) * 100);
     setDesiredFuel(fuel);
+    return true;
   };
 
   const updateSlider = (value: number) => {
-    if (value < 2) {
-      value = 0;
-    }
-    setSliderValue(value);
-    const fuel = Math.round(totalFuel() * (value / 100));
+    const fuel = value < 2 ? 0 : Math.round(totalFuel() * (value / 100));
     updateDesiredFuel(fuel.toString());
   };
 
@@ -385,7 +381,8 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const handleFuelAutoFill = () => {
-    updateDesiredFuel(getSimbriefPlanRamp().toString());
+    if (!Number.isFinite(Number(simbriefPlanRamp)) || Number(simbriefPlanRamp) <= 0) return false;
+    return updateDesiredFuel(getSimbriefPlanRamp().toString());
   };
 
   const roundUpNearest100 = (plannedFuel: number) => Math.ceil(plannedFuel / 100) * 100;
@@ -567,6 +564,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
 
           <SelectGroup>
             <SelectItem
+              disabled={refuelStartedByUser}
               selected={refuelRate === RefuelRateSetting.INSTANT}
               onSelect={() => setRefuelRate(RefuelRateSetting.INSTANT)}
             >
@@ -579,7 +577,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
               <div>
                 <SelectItem
                   className={`${formatRefuelRateStatusClass(RefuelRateSetting.FAST)}`}
-                  disabled={onlyInstantRefuelAllowed()}
+                  disabled={refuelStartedByUser || onlyInstantRefuelAllowed()}
                   selected={refuelRate === RefuelRateSetting.FAST}
                   onSelect={() => setRefuelRate(RefuelRateSetting.FAST)}
                 >
@@ -594,7 +592,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
               <div>
                 <SelectItem
                   className={`${formatRefuelRateStatusClass(RefuelRateSetting.REAL)}`}
-                  disabled={onlyInstantRefuelAllowed()}
+                  disabled={refuelStartedByUser || onlyInstantRefuelAllowed()}
                   selected={refuelRate === RefuelRateSetting.REAL}
                   onSelect={() => setRefuelRate(RefuelRateSetting.REAL)}
                 >

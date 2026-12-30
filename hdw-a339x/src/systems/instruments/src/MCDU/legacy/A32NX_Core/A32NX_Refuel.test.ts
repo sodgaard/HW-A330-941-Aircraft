@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NXDataStore } from '@flybywiresim/fbw-sdk';
 import { A32NX_Refuel } from './A32NX_Refuel';
 
 const command = 'L:A32NX_A339_REFUEL_COMMAND';
@@ -156,7 +157,7 @@ describe('A339X refuel completion', () => {
     expect(write).toHaveBeenCalledWith(started, 'Bool', false);
   });
 
-it.each([0, 1, 2])('ends a confirmed load despite one tick of forward APU consumption at rate %i', (rate) => {
+  it.each([0, 1, 2])('ends a confirmed load despite one tick of forward APU consumption at rate %i', (rate) => {
     const { values, controller, write } = setup(rate);
     const target = 4817.713094;
     values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = target;
@@ -215,5 +216,101 @@ it.each([0, 1, 2])('ends a confirmed load despite one tick of forward APU consum
     controller.update(150);
     expect(write).toHaveBeenCalledWith(right, 'Gallons', 100);
     expect(write).not.toHaveBeenCalledWith(started, 'Bool', false);
+  });
+
+it.each([0, 1, 2])('recognises measured pipe feed after the final left write at rate %i', (rate) => {
+    const { values, controller, write } = setup(rate);
+    Object.assign(values, {
+      'L:A32NX_A339_APU_PIPE_FEED': 1,
+      'L:A32NX_A339_APU_AFT_RUN': 1,
+      'FUELSYSTEM LINE FUEL FLOW:18': 55,
+      'L:A32NX_FUEL_LEFT_MAIN_DESIRED': 100,
+      [left]: 99.9,
+      [position]: 2,
+    });
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', 100);
+    values[left] = 100 - (55 * 0.15) / 3600;
+    write.mockClear();
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
+    expect(write.mock.calls.some(([name]) => name.includes('QUANTITY'))).toBe(false);
+  });
+
+  it.each([
+    { aft: 1, pipe: 0, trim: 0, ground: 1 },
+    { aft: 0, pipe: 1, trim: 0, ground: 1 },
+    { aft: 1, pipe: 1, trim: 1, ground: 1 },
+    { aft: 1, pipe: 1, trim: 0, ground: 0 },
+  ])('does not infer a left draw from ambiguous supply %#', ({ aft, pipe, trim, ground }) => {
+    const { values, controller, write } = setup(2);
+    Object.assign(values, {
+      'L:A32NX_A339_APU_PIPE_FEED': pipe,
+      'L:A32NX_A339_APU_AFT_RUN': aft,
+      'L:A32NX_A339_APU_TRIM_FEED': trim,
+      'SIM ON GROUND': ground,
+      'FUELSYSTEM LINE FUEL FLOW:18': 55,
+      'L:A32NX_FUEL_LEFT_MAIN_DESIRED': 100,
+      [left]: 99.9,
+    });
+    controller.update(150);
+    values[left] = 99.9978;
+    write.mockClear();
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', 100);
+    expect(write).not.toHaveBeenCalledWith(started, 'Bool', false);
+  });
+
+  it.each([0, 1])('preserves all targets on GSX disconnect and resumes on fresh start at rate %i', (rate) => {
+    const { values, controller, write } = setup(rate);
+    vi.spyOn(NXDataStore, 'getLegacy').mockReturnValue('1');
+    const hose = 'L:FSDT_GSX_FUELHOSE_CONNECTED';
+    values[hose] = 1;
+    values[position] = 33;
+    values['L:A32NX_FUEL_CENTER_DESIRED'] = 100;
+    values['L:A32NX_FUEL_TRIM_DESIRED'] = 20;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 33);
+    values[hose] = 0;
+    write.mockClear();
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 0);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
+    values[started] = 0;
+    values[hose] = 1;
+    controller.update(150);
+    expect(write.mock.calls.some(([name]) => /QUANTITY|DESIRED/.test(name))).toBe(false);
+    values[started] = 1;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 33);
+    expect(write).toHaveBeenCalledWith(center, 'Gallons', expect.any(Number));
+  });
+
+  it.each(['sync', 'rate', 'hose'])('stops a timed GSX service on a change of %s', (change) => {
+    const { values, controller, write } = setup(1);
+    const sync = vi.spyOn(NXDataStore, 'getLegacy').mockReturnValue('1');
+    const hose = 'L:FSDT_GSX_FUELHOSE_CONNECTED';
+    values[hose] = 1;
+    values[position] = 1;
+    values['L:A32NX_FUEL_CENTER_DESIRED'] = 100;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 1);
+    write.mockClear();
+    if (change === 'sync') sync.mockReturnValue('0');
+    if (change === 'rate') values['L:A32NX_EFB_REFUEL_RATE_SETTING'] = 2;
+    if (change === 'hose') values[hose] = -1;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(command, 'Number', 0);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
+    expect(write.mock.calls.some(([name]) => /QUANTITY|DESIRED/.test(name))).toBe(false);
+  });
+
+  it.each([-1, 1647, NaN, Infinity])('rejects the entire load for invalid trim target %s', (bad) => {
+    const { values, controller, write } = setup(2);
+    values['L:A32NX_FUEL_TRIM_DESIRED'] = bad;
+    values['L:A32NX_FUEL_RIGHT_MAIN_DESIRED'] = 400;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
+    expect(write.mock.calls.some(([name]) => /QUANTITY|DESIRED/.test(name))).toBe(false);
   });
 });
