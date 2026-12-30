@@ -270,13 +270,15 @@ The StepType also defines if the step is executed in normal mode, expedited mode
             <Condition>(L:A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB) 0 ==</Condition>
             <Action>0 (&gt;L:A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB)</Action>
         </Step>
-        <Step Name="APU Bleed Off" Type="STEP" Delay="1500">
-            <Condition>(L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON)</Action>
+        <Step Name="APU Bleed Off" Type="COND" Delay="1500">
+            <Condition>
+                (L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON, Bool) 0 }
+            </Condition>
         </Step>
-        <Step Name="APU Master Off" Type="STEP" Delay="2000">
-            <Condition>(L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON)</Action>
+        <Step Name="APU Master Off" Type="COND" Delay="2000">
+            <Condition>
+                (L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON, Bool) 0 }
+            </Condition>
         </Step>
         <Step Name="EXT PWR B Off" Type="COND" Delay="1000">
             <Condition>
@@ -288,21 +290,25 @@ The StepType also defines if the step is executed in normal mode, expedited mode
                 (L:A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON, Bool) 0 }
             </Condition>
         </Step>
+        <Step Name="AC BUS Off Check" Type="COND" Delay="2000">
+            <Condition>
+                (L:A32NX_ELEC_AC_1_BUS_IS_POWERED) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED) || !
+            </Condition>
+        </Step>
         <Step Name="APU BAT Off" Type="COND" Delay="1000">
             <Condition>
                 (L:A32NX_OVHD_ELEC_BAT_3_PB_IS_AUTO) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_ELEC_BAT_3_PB_IS_AUTO, Bool) 0 }
             </Condition>
         </Step>
-        <Step Name="BAT2 Off" Type="STEP" Delay="100">
-            <Condition>(L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO)</Action>
+        <Step Name="BAT2 Off" Type="COND" Delay="1000">
+            <Condition>
+                (L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO, Bool) 0 }
+            </Condition>
         </Step>
-        <Step Name="BAT1 Off" Type="STEP" Delay="1000">
-            <Condition>(L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO) 0 ==</Condition>
-            <Action>0 (&gt;L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO)</Action>
-        </Step>
-        <Step Name="AC BUS Off Check" Type="COND" Delay="2000">
-            <Condition>(L:A32NX_ELEC_AC_1_BUS_IS_POWERED) !</Condition>
+        <Step Name="BAT1 Off" Type="COND" Delay="1000">
+            <Condition>
+                (L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO) ! if{ 1 } els{ 0 (&gt;L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO, Bool) 0 }
+            </Condition>
         </Step>
         <!-- Resets steps that are only done when cold & dark -->
         <Step Name="CVR Test Reset" Type="STEP" Delay="0">
@@ -657,9 +663,37 @@ The StepType also defines if the step is executed in normal mode, expedited mode
                 (L:A32NX_RIGHT_SLATS_POSITION_PERCENT) 1 &lt;= &amp;&amp;
             </Condition>
         </Step>
+        <!-- Do not start the APU when stepping through this procedure from cold.
+             With engine generators online, wait for a usable APU, not its unloaded contactor. -->
+        <Step Name="Shutdown APU master" Type="COND" Delay="2000">
+            <Condition>
+                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) || !
+                (L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_MASTER_SW_PB_IS_ON, Bool) 0 }
+            </Condition>
+        </Step>
+        <Step Name="Shutdown APU start" Type="COND" Delay="1000">
+            <Condition>
+                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) || !
+                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) 0 }
+            </Condition>
+        </Step>
+        <Step Name="Await shutdown supply" Type="COND" Delay="1000">
+            <Condition>
+                (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) || !
+                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) (L:A32NX_ELEC_APU_GEN_1_POTENTIAL) 110 &gt; &amp;&amp;
+                (A:APU GENERATOR SWITCH, Bool) &amp;&amp; (L:A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO) &amp;&amp; ||
+            </Condition>
+        </Step>
         <Step Name="ENG 1 Off" Type="STEP" Delay="2000">
             <Condition>(A:FUELSYSTEM VALVE OPEN:1, Bool) !</Condition>
             <Action>1 (&gt;K:FUELSYSTEM_VALVE_CLOSE)</Action>
+        </Step>
+        <!-- Once GEN 1 releases its rail, prove the transfer before removing GEN 2. -->
+        <Step Name="Confirm shutdown transfer" Type="COND" Delay="1000">
+            <Condition>
+                (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) !
+                (L:A32NX_ELEC_CONTACTOR_3XS_IS_CLOSED) (L:A32NX_ELEC_AC_1_BUS_IS_POWERED) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED) &amp;&amp; &amp;&amp; ||
+            </Condition>
         </Step>
         <Step Name="ENG 2 Off" Type="STEP" Delay="2000">
             <Condition>(A:FUELSYSTEM VALVE OPEN:2, Bool) !</Condition>
