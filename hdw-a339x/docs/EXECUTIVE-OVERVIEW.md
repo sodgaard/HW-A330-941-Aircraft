@@ -2,11 +2,11 @@
 
 **Executive overview · 30 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**[Systems 129 · APU and hot air](SYSTEMS-PROGRESS.md#systems-129-apu-rundown-and-hot-air)** — Cold and Dark waited for zero APU speed on both stops. A restart 5.8 seconds after the first preset finished succeeded, and the continuous CYYT circuit passed all 16 checks without an APU fault or COND HOT AIR FAULT.
+**[Systems 130 · External power and trim air](SYSTEMS-PROGRESS.md#systems-130-external-power-and-trim-air)** — In MSFS at Frankfurt D1, both AC buses and DC ESS stayed powered across the external power and APU transfers. Either HOT AIR supply heated the cockpit and both cabin ducts. Opposite temperature extremes exposed a limit in the available heating.
 
-**Current test baseline** — [Systems 129](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dab9590e63582128073a9d68f2871138237dfe9f) uses [FS2024 main 00c4cfc6](https://github.com/headwindsim/aircraft/commit/00c4cfc603a43faeab21e17d770320600075f19a) from the afternoon of 29 December and FlyByWire 161f0823. It retains the Systems 123 ECAM controls and 123B–126 changes to brakes, electrical loads, communications and bleed regulation. It uses the afternoon NAV & LOGO implementation. The evening 08ace12f merge is retained in history for comparison. Its startup result applies only to that version.
+**Current test baseline** — [Systems 130](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/435d72696d0b74806fbdd0cd115d8d1489869d88) uses [FS2024 main 00c4cfc6](https://github.com/headwindsim/aircraft/commit/00c4cfc603a43faeab21e17d770320600075f19a) from the afternoon of 29 December and FlyByWire 161f0823. It retains the Systems 123 ECAM controls and 123B–126 changes to brakes, electrical loads, communications and bleed regulation. It uses the afternoon NAV & LOGO implementation. The evening 08ace12f merge is retained in history for comparison. Its startup result applies only to that version.
 
-**Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. The [dark cockpit on the evening build](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) needs separate investigation. I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
+**Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. The [startup fix](https://github.com/headwindsim/aircraft/pull/171) for the later 08ace12f build was tested separately. Systems remains on 00c4cfc6. I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
 
 I am adapting the inherited FlyByWire A320neo overhead, system logic and crew indications to the Headwind A330-941. The principal reference is the [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022), supplemented by A330neo cockpit photographs and video. Equipment fit and calibration vary by aircraft.
 
@@ -63,7 +63,7 @@ Before submission I will isolate existing changes that influence surface command
 
 Before a Systems PR, I also need to reconcile the editable V1 Blender source with the revised overhead and verify a fresh export against the controls, backlighting and Korry lights.
 
-1. Verify direct cockpit inputs and guards, resolve confirmed control gaps and test transfers with external power connected.
+1. Verify direct cockpit inputs and guards, check EXT B fallback from cold and measure trim capacity at opposing temperature demands.
 2. Check taxi steering, braking, hydraulic demand, gear and ground spoiler indications during rollout.
 3. Reconcile GSX and flyPad turnaround quantities, passenger count, weight and CG. Check radio audio, signs, ice protection and routine tests.
 4. Fly one candidate revision from cold and dark to shutdown, including sustained cruise and a second departure setup. Check ECAM messages, fuel, pressure and temperature at each transition.
