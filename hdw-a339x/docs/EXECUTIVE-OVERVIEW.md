@@ -2,6 +2,8 @@
 
 **Executive overview · 30 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
+**[Systems 127 ground checks](SYSTEMS-PROGRESS.md#systems-127-ground-regression)** — The flyPad woke from cold and the main displays worked at EDDF D1. Both engines started and took over the AC buses without a recorded interruption. On the return to Ready for Pushback without ground power, both AC buses went offline for 63.4 s. Cold and Dark then left BAT 1 in AUTO. Both preset issues need correction and a repeat test. The continuous taxi and flight check remains open.
+
 **Current test baseline** — [Systems 126P](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10a7187a1bf32613bb629ec90641ac1c30fcbf1a) uses [FS2024 main 00c4cfc6](https://github.com/headwindsim/aircraft/commit/00c4cfc603a43faeab21e17d770320600075f19a) from the afternoon of 29 December and FlyByWire 161f0823. It retains the Systems 123 ECAM controls and 123B–126 changes to brakes, electrical loads, communications and bleed regulation. It uses the afternoon NAV & LOGO implementation. The evening 08ace12f merge is retained in history for comparison. Its startup result applies only to that version.
 
 **Decision requested** — I would welcome guidance from Alex, revyen and the other maintainers on the timing and structure of an intermediate PR. The work is ready for a scope review. The [dark cockpit on the evening build](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) needs separate investigation. I recommend a gate-to-gate regression and a review of changes affecting aircraft handling before submission. The maintainers can then decide whether to take the work together or by system.
@@ -53,7 +55,7 @@ Before submission I will isolate existing changes that influence surface command
 
 ## Remaining normal operations work
 
-[Systems 123B–126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) cover WHEEL, electrical loads, cabin calls, ACP3 and bleed temperature regulation. The previous Systems 126 comparison passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. Live checks of these cumulative changes remain pending.
+[Systems 123B–126](SYSTEMS-PROGRESS.md#systems-123b-through-126-normal-operations) cover WHEEL, electrical loads, cabin calls, ACP3 and bleed temperature regulation. The previous Systems 126 comparison passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. See the [ground results](SYSTEMS-PROGRESS.md#systems-127-ground-regression).
 
 [Systems 123](SYSTEMS-PROGRESS.md#systems-123-ecam-page-control) introduced normal ECAM page control. I first tested it on 08ace12f. The cockpit displays stayed dark with FWC phase 0, blocking ECAM verification. The NAV & LOGO event passed both ground cycles.
 
