@@ -14,13 +14,13 @@ pub(super) fn overheat(
     if previous {
         selected || !powered || !celsius.is_finite() || celsius >= 70.
     } else {
-        powered && supplied && celsius.is_finite() && celsius > 88.
+        powered && supplied && celsius.is_finite() && celsius >= 88.
     }
 }
 
 #[derive(Default, Clone, Copy)]
 pub(super) struct ValveMonitor {
-    command: bool,
+    pub(super) command: bool,
     elapsed: Duration,
     pub(super) disagrees: bool,
 }
@@ -61,8 +61,8 @@ mod tests {
 
     #[test]
     fn overheat_requires_cooling_and_deselection_to_clear() {
-        assert!(!overheat(false, true, true, true, 88.));
-        assert!(overheat(false, true, true, true, 88.1));
+        assert!(!overheat(false, true, true, true, 87.9));
+        assert!(overheat(false, true, true, true, 88.));
         assert!(overheat(true, false, false, false, 20.));
         assert!(overheat(true, true, true, false, 20.));
         assert!(overheat(true, false, true, false, 70.));

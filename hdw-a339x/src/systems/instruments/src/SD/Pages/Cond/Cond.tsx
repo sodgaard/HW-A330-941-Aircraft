@@ -47,9 +47,11 @@ function Feed({ n, x }: { n: number; x: number }) {
   const selected = !!useCond(pb + 'IS_ON');
   const fault = !!useCond(pb + 'HAS_FAULT');
   const flow = !!useCond('COND_PACK_FLOW_VALVE_' + n + '_IS_OPEN');
-  const abnormal = !flow || !selected || fault;
+  // CEB DSC-21-10-50 p.14. The label follows the FCV, the symbol follows the hot-air valve.
+  const commanded = !!useCond('COND_HOT_AIR_' + n + '_COMMAND');
+  const abnormal = !flow || !selected || fault || open !== commanded;
   return <g>
-    <text x={x} y={277} style={ink(abnormal ? amber : green, 17)}>HOT AIR {n}</text>
+    <text x={x} y={277} style={ink(flow ? green : amber, 17)}>HOT AIR {n}</text>
     <path d={'M' + (n === 1 ? 12 : 588) + ' 239 H' + x} style={line(flow ? green : amber)} />
     <Valve x={x} y={239} angle={open ? 0 : 90} bad={abnormal} />
   </g>;

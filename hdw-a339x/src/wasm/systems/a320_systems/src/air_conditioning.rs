@@ -288,6 +288,7 @@ pub struct A320AirConditioningSystem {
     door_lockout: bool,
     doors: [VariableIdentifier; 3],
     trim_monitor: [hot_air::ValveMonitor; 2],
+    trim_command: [VariableIdentifier; 2],
     trim_feedback: [VariableIdentifier; 2],
     acs_interface: [AirConditioningSystemInterfaceUnit; 2],
     acsc: [AirConditioningSystemController<3, 2>; 2],
@@ -323,6 +324,8 @@ impl A320AirConditioningSystem {
             doors: [1, 3, 4]
                 .map(|n| context.get_identifier(format!("INTERACTIVE POINT OPEN:{}", n))),
             trim_monitor: [hot_air::ValveMonitor::default(); 2],
+            trim_command: [1, 2]
+                .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_COMMAND", n))),
             trim_feedback: [1, 2]
                 .map(|n| context.get_identifier(format!("COND_HOT_AIR_{}_OPEN", n))),
             acs_interface: [
@@ -706,6 +709,7 @@ impl SimulationElement for A320AirConditioningSystem {
         writer.write(&self.door_lockout_id, self.door_lockout);
         writer.write(&self.effective_pax_id, self.pack_pax.unwrap_or(self.passengers) as f64);
         for i in 0..2 {
+            writer.write(&self.trim_command[i], self.trim_monitor[i].command);
             writer.write(
                 &self.trim_feedback[i],
                 self.trim_air_system
