@@ -155,4 +155,65 @@ describe('A339X refuel completion', () => {
     controller.update(150);
     expect(write).toHaveBeenCalledWith(started, 'Bool', false);
   });
+
+it.each([0, 1, 2])('ends a confirmed load despite one tick of forward APU consumption at rate %i', (rate) => {
+    const { values, controller, write } = setup(rate);
+    const target = 4817.713094;
+    values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = target;
+    values['L:A32NX_A339_APU_FWD_RUN'] = 1;
+    values['FUELSYSTEM LINE FUEL FLOW:18'] = 55;
+    values[position] = 2;
+    values[left] = target - 0.4;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', target);
+    values[left] = Math.fround(target) - (55 * 0.15) / 3600;
+    write.mockClear();
+    controller.update(150);
+    expect(write.mock.calls.some(([name]) => name.includes('QUANTITY'))).toBe(false);
+    expect(write).toHaveBeenCalledWith(started, 'Bool', false);
+    if (rate !== 2) expect(write).toHaveBeenCalledWith(command, 'Number', 0);
+  });
+
+  it.each([
+    { forward: 0, flow: 55, deficit: 0.0025 },
+    { forward: 1, flow: 0, deficit: 0.0025 },
+    { forward: 1, flow: NaN, deficit: 0.0025 },
+    { forward: 1, flow: 55, deficit: -0.0025 },
+    { forward: 1, flow: 55, deficit: 0.006 },
+    { forward: 1, flow: 1000, deficit: 0.011 },
+  ])('keeps strict readback outside plausible forward burn ($forward, $flow, $deficit)', ({ forward, flow, deficit }) => {
+    const { values, controller, write } = setup(1);
+    values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = 100;
+    values['L:A32NX_A339_APU_FWD_RUN'] = forward;
+    values['FUELSYSTEM LINE FUEL FLOW:18'] = flow;
+    values[position] = 2;
+    values[left] = 99;
+    controller.update(150);
+    values[left] = 100 - deficit;
+    write.mockClear();
+    controller.update(150);
+    expect(write).not.toHaveBeenCalledWith(started, 'Bool', false);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', 100);
+  });
+
+  it('does not extend the APU allowance to a new target or another tank', () => {
+    const { values, controller, write } = setup(1);
+    values['L:A32NX_A339_APU_FWD_RUN'] = 1;
+    values['FUELSYSTEM LINE FUEL FLOW:18'] = 55;
+    values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = 100;
+    values[position] = 2;
+    values[left] = 99.998;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', 100);
+    values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = 101;
+    values[left] = 100.998;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(left, 'Gallons', 101);
+    values['L:A32NX_FUEL_RIGHT_MAIN_DESIRED'] = 100;
+    values[right] = 99.998;
+    values[position] = 4;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(right, 'Gallons', 100);
+    expect(write).not.toHaveBeenCalledWith(started, 'Bool', false);
+  });
 });

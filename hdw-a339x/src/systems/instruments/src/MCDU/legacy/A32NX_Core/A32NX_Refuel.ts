@@ -74,6 +74,7 @@ export class A32NX_Refuel {
   }
 
   init() {
+    this.pendingLeftTarget = undefined;
     this.setValves(0);
     this.stableMs = 0;
     this.previousLoad = undefined;
@@ -105,6 +106,9 @@ export class A32NX_Refuel {
     SimVar.SetSimVarValue('L:A32NX_FUEL_RIGHT_AUX_DESIRED', 'Number', ROutCurrentSimVar);
   }
 
+  // Only a final write to the left collector can be followed by an APU draw
+  // before the next readback. Never credit the burn to another tank or target.
+  private pendingLeftTarget?: number;
   private valveState = -1;
   private valveCommand = -1;
   private disagreementMs = 0;
@@ -132,6 +136,8 @@ export class A32NX_Refuel {
   }
 
   update(deltaMs: number) {
+    const pendingLeftTarget = this.pendingLeftTarget;
+    this.pendingLeftTarget = undefined;
     const started = SimVar.GetSimVarValue('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
     if (this.startupTargets) this.reconcile(deltaMs, started);
     if (!started) {
@@ -162,9 +168,20 @@ export class A32NX_Refuel {
     if (![...current, ...targets].every(Number.isFinite)) {
       return this.stop();
     }
+    // The APU can consume about 0.0023 US gal between 150 ms updates.
+    // Allow at most one update of measured forward supply (line 18), capped
+    // at 0.01 US gal including rounding. This never adds fuel to a tank.
+    let leftTolerance = TANK_TOLERANCE_GAL;
+    if (pendingLeftTarget === targets[1] && SimVar.GetSimVarValue('L:A32NX_A339_APU_FWD_RUN', 'Bool')) {
+      const flow = SimVar.GetSimVarValue('FUELSYSTEM LINE FUEL FLOW:18', 'Gallons per hour');
+      if (Number.isFinite(flow) && flow > 0 && Number.isFinite(deltaMs) && deltaMs > 0) {
+        leftTolerance = Math.min(0.01, TANK_TOLERANCE_GAL + (flow * deltaMs) / 3_600_000);
+      }
+    }
     const delta = TANKS.map(([, , capacity], i) => {
       const d = Math.min(capacity, Math.max(0, targets[i])) - current[i];
-      return Math.abs(d) < TANK_TOLERANCE_GAL ? 0 : d;
+      const tolerance = i === 1 && d > 0 ? leftTolerance : TANK_TOLERANCE_GAL;
+      return Math.abs(d) < tolerance ? 0 : d;
     });
     // Finish only on confirmed simulator readback, including the trim tank.
     if (delta.every((d) => d === 0)) {
@@ -185,6 +202,9 @@ export class A32NX_Refuel {
       return;
     }
     this.disagreementMs = 0;
+    if (steps[1] !== 0 && steps[1] === delta[1]) {
+      this.pendingLeftTarget = targets[1];
+    }
     TANKS.forEach(([, sim], i) => {
       if (steps[i] !== 0) SimVar.SetSimVarValue(sim, 'Gallons', current[i] + steps[i]);
     });
