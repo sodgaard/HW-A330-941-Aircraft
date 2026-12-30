@@ -268,6 +268,7 @@ impl Aircraft for A320 {
 
         self.power_consumption.update(context);
 
+        self.pneumatic.set_zone_cooling_demand(self.air_conditioning.bleed_cooling_requested());
         self.pneumatic.update(
             context,
             [&self.engine_1, &self.engine_2],

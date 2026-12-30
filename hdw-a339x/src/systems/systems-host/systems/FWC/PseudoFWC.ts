@@ -4049,7 +4049,16 @@ export class PseudoFWC {
     this.eng2StartFault.set(SimVar.GetSimVarValue('L:A32NX_A339_START_FAULT:2', 'number'));
     this.eng1FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG1', 'bool'));
     this.eng2FireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_ENG2', 'bool'));
-    this.apuFireTest.set(SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool'));
+    // CEB DSC-26-20-20 p.5. Battery-only ground test lights the panel locally.
+    // Keep this gate on the test input only. Static inverter AC is not a main bus.
+    const apuTestHeld = !!SimVar.GetSimVarValue('L:A32NX_FIRE_TEST_APU', 'bool');
+    const localApuTest =
+      (onGround || this.onGroundImmediate) &&
+      !this.ac1BusPoweredVar.get() &&
+      !this.ac2BusPoweredVar.get() &&
+      this.emergencyElectricGeneratorPotential.get() < 1 &&
+      !!SimVar.GetSimVarValue('L:A32NX_ELEC_DC_BAT_BUS_IS_POWERED', 'bool');
+    this.apuFireTest.set(apuTestHeld && !localApuTest);
     this.eng1Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT1_Discharge', 'bool'));
     this.eng1Agent2PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG1_AGENT2_Discharge', 'bool'));
     this.eng2Agent1PB.set(SimVar.GetSimVarValue('L:A32NX_FIRE_ENG2_AGENT1_Discharge', 'bool'));

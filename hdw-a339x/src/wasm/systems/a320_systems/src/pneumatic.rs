@@ -127,6 +127,13 @@ pub struct A320Pneumatic {
     packs: [PackComplex; 2],
 }
 impl A320Pneumatic {
+    pub(super) fn set_zone_cooling_demand(&mut self, cooling: bool) {
+        for computer in &mut self.bleed_monitoring_computers {
+            computer.main_channel.zone_cooling = cooling;
+            computer.backup_channel.zone_cooling = cooling;
+        }
+    }
+
     const PNEUMATIC_SIM_MAX_TIME_STEP: Duration = Duration::from_millis(10);
 
     pub fn new(context: &mut InitContext) -> Self {
@@ -694,6 +701,8 @@ struct BleedMonitoringComputerChannel {
     has_low_bleed_temperature: bool,
     is_in_dual_bleed_config: bool,
     flight_phase_loop: FlightPhaseLoop,
+    zone_cooling: bool,
+    target_temperature_id: VariableIdentifier,
     low_temperature_regulation_active: DelayedTrueLogicGate,
     should_command_onside_prv_closed: bool,
 
@@ -757,6 +766,9 @@ impl BleedMonitoringComputerChannel {
             overpressure_monitor: BleedOverpressureMonitor::new(),
             has_low_bleed_temperature: false,
             flight_phase_loop: FlightPhaseLoop::new(),
+            zone_cooling: false,
+            target_temperature_id: context
+                .get_identifier(format!("PNEU_ENG_{}_TARGET_TEMPERATURE", engine_number)),
             low_temperature_regulation_active: DelayedTrueLogicGate::new(Duration::from_secs(20)),
             should_command_onside_prv_closed: false,
             is_in_dual_bleed_config: false,
@@ -1036,20 +1048,12 @@ impl BleedMonitoringComputerChannel {
         context: &UpdateContext,
         wing_anti_ice: &impl WingAntiIceSelected,
     ) {
-        let both_bleed_sources_active = self.is_in_dual_bleed_config;
-
+        // CEB DSC-36-10-20 p.8. Retain the existing 20 s confirmation
+        // as a model assumption. Wing anti-ice cancels the request immediately.
         self.low_temperature_regulation_active.update(
             context,
-            !wing_anti_ice.is_wai_selected()
-                && both_bleed_sources_active
-                && (self.flight_phase_loop.is_climb_active()
-                    || self.flight_phase_loop.is_hold_active()),
+            crate::c06::allow_reduced_bleed(self.zone_cooling, wing_anti_ice.is_wai_selected()),
         )
-    }
-
-    #[cfg(test)]
-    fn is_in_low_temperature_regulation(&self) -> bool {
-        self.low_temperature_regulation_active.output()
     }
 }
 impl ControllerSignal<SolenoidSignal> for BleedMonitoringComputerChannel {
@@ -1122,6 +1126,7 @@ impl SimulationElement for BleedMonitoringComputerChannel {
             writer.write(&self.outlet_id, self.outlet_pressure);
             writer.write(&self.hp_disagree_id, self.hp_mismatch > 5.);
             writer.write(&self.pr_disagree_id, self.pr_mismatch > 3.);
+            writer.write(&self.target_temperature_id, self.determine_temperature_setpoint());
             writer.write(&self.low_temperature_id, self.has_low_temperature());
             writer.write(&self.overheat_id, self.has_overheat());
             writer.write(&self.overpressure_id, self.has_overpressure());
@@ -3004,11 +3009,12 @@ pub mod tests {
             self.query(|a| a.pneumatic.fadec.is_single_vs_dual_bleed_config())
         }
 
-        fn bmc_in_low_temperature_regulation(&self, bmc_number: usize) -> bool {
+        fn bmc_in_climb_or_hold(&self, bmc_number: usize) -> bool {
             self.query(|a| {
-                a.pneumatic.bleed_monitoring_computers[bmc_number - 1]
+                let phase = &a.pneumatic.bleed_monitoring_computers[bmc_number - 1]
                     .main_channel
-                    .is_in_low_temperature_regulation()
+                    .flight_phase_loop;
+                phase.is_climb_active() || phase.is_hold_active()
             })
         }
 
@@ -4808,21 +4814,21 @@ pub mod tests {
         test_bed = test_bed.in_isa_atmosphere(Length::new::<foot>(26000.));
 
         // Should not be in climb phase yet
-        assert!(!test_bed.bmc_in_low_temperature_regulation(1));
-        assert!(!test_bed.bmc_in_low_temperature_regulation(2));
+        assert!(!test_bed.bmc_in_climb_or_hold(1));
+        assert!(!test_bed.bmc_in_climb_or_hold(2));
 
         // Enter climb phase
         test_bed.run_multiple_frames(Duration::from_secs(30));
 
-        assert!(test_bed.bmc_in_low_temperature_regulation(1));
-        assert!(test_bed.bmc_in_low_temperature_regulation(2));
+        assert!(test_bed.bmc_in_climb_or_hold(1));
+        assert!(test_bed.bmc_in_climb_or_hold(2));
 
         // No longer in climb phase if VS < 140 for 10s or more
         test_bed.set_vertical_speed(Velocity::new::<foot_per_minute>(0.));
         test_bed.run_multiple_frames(Duration::from_secs(15));
 
-        assert!(!test_bed.bmc_in_low_temperature_regulation(1));
-        assert!(!test_bed.bmc_in_low_temperature_regulation(2));
+        assert!(!test_bed.bmc_in_climb_or_hold(1));
+        assert!(!test_bed.bmc_in_climb_or_hold(2));
     }
 
     #[ignore = "Needs fixed as it's not possible to directly set V/S anymore."]
@@ -4841,16 +4847,16 @@ pub mod tests {
         // Should be in hold phase
         test_bed.run_multiple_frames(Duration::from_secs(60));
 
-        assert!(test_bed.bmc_in_low_temperature_regulation(1));
-        assert!(test_bed.bmc_in_low_temperature_regulation(2));
+        assert!(test_bed.bmc_in_climb_or_hold(1));
+        assert!(test_bed.bmc_in_climb_or_hold(2));
 
         test_bed.set_vertical_speed(Velocity::new::<foot_per_minute>(-500.));
 
         // Should no longer be in hold phase
         test_bed.run_multiple_frames(Duration::from_secs(1));
 
-        assert!(!test_bed.bmc_in_low_temperature_regulation(1));
-        assert!(!test_bed.bmc_in_low_temperature_regulation(2));
+        assert!(!test_bed.bmc_in_climb_or_hold(1));
+        assert!(!test_bed.bmc_in_climb_or_hold(2));
     }
 
     mod wing_anti_ice {

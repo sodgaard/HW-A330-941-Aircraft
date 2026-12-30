@@ -59,6 +59,10 @@ pub(super) struct A320AirConditioning {
 impl A320AirConditioning {
     const PRESSURIZATION_SIM_MAX_TIME_STEP: Duration = Duration::from_millis(50);
 
+    pub(super) fn bleed_cooling_requested(&self) -> bool {
+        self.a320_air_conditioning_system.bleed_cooling
+    }
+
     pub fn new(context: &mut InitContext) -> Self {
         let cabin_zones: [ZoneType; 3] =
             [ZoneType::Cockpit, ZoneType::Cabin(1), ZoneType::Cabin(2)];
@@ -272,6 +276,7 @@ pub struct A320AirConditioningSystem {
     door_open: bool,
     ram: c06::RamAir,
     other_door_open: bool,
+    bleed_cooling: bool,
     pack_pax_id: VariableIdentifier,
     effective_pax_id: VariableIdentifier,
     pack_pax_valid_id: VariableIdentifier,
@@ -304,6 +309,7 @@ impl A320AirConditioningSystem {
             door_open: false,
             ram: c06::RamAir::new(context),
             other_door_open: false,
+            bleed_cooling: false,
             pack_pax_id: context.get_identifier("A339_PACK_PAX_NBR".to_owned()),
             effective_pax_id: context.get_identifier("A339_PACK_PAX_EFFECTIVE".to_owned()),
             pack_pax_valid_id: context.get_identifier("A339_PACK_PAX_VALID".to_owned()),
@@ -465,6 +471,22 @@ impl A320AirConditioningSystem {
             .set_pack_pushbutton_fault(self.pack_fault_determination());
         // The side-window outlets are downstream of duct sensing and trim protection.
         let ducts = self.trim_air_system.duct_temperature();
+        // DSC-21-10-30 p.2. A warm zone alone is insufficient if the duct
+        // is already delivering the requested air. Use actual flow and feedback.
+        let measured = cabin_simulation.cabin_temperature();
+        let demands = [self.acsc[0].duct_demand_temperature(), self.acsc[1].duct_demand_temperature()];
+        self.bleed_cooling = !ditch
+            && !self.door_lockout
+            && (1..=2).any(|n| pneumatic.pack_flow_valve_is_open(n))
+            && (0..3_usize).any(|zone| {
+                let controller = zone.min(1);
+                powered[controller] && c06::unmet_cooling(
+                    measured[zone].get::<degree_celsius>(),
+                    self.air_conditioning_overhead.selected_cabin_temperature(zone).get::<degree_celsius>(),
+                    ducts[zone].get::<degree_celsius>(),
+                    demands[controller][zone].get::<degree_celsius>(),
+                )
+            });
         let cockpit = A320PressurizationConstants::COCKPIT_VOLUME_CUBIC_METER;
         let share =
             cockpit / (cockpit + 2. * A320PressurizationConstants::CABIN_ZONE_VOLUME_CUBIC_METER);

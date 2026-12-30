@@ -10,6 +10,7 @@ import { ComponentPositionProps } from '../../Common/ComponentPositionProps';
 import { SvgGroup } from '../../Common/SvgGroup';
 import { Spoilers } from '../../Common/Spoilers';
 
+import { brakeReleased, hottestBrake } from './BrakeIndications';
 import '../../Common/CommonStyles.scss';
 import '../../Common/animations.scss';
 
@@ -27,20 +28,20 @@ export const WheelPage = () => {
   const tempBrake7 = useArinc429Var('L:A32NX_REPORTED_BRAKE_TEMPERATURE_7', maxStaleness);
   const tempBrake8 = useArinc429Var('L:A32NX_REPORTED_BRAKE_TEMPERATURE_8', maxStaleness);
 
-  const roundedTemperatures = [
-    tempBrake1,
-    tempBrake2,
-    tempBrake3,
-    tempBrake4,
-    tempBrake5,
-    tempBrake6,
-    tempBrake7,
-    tempBrake8,
-  ].map((temp) => (temp.isNormalOperation() ? roundTemperature(temp.value) : null));
-  const maxTemperature = roundedTemperatures
-    .filter((temp) => temp !== null)
-    .reduce((maxTemp, element) => Math.max(maxTemp, element), 0);
-  const isHottest = roundedTemperatures.map((temp) => temp !== null && temp == maxTemperature);
+  // Compare before rounding for display. Two different sensors can show the same 5 °C increment.
+  const hottest = hottestBrake([
+    tempBrake1, tempBrake2, tempBrake3, tempBrake4, tempBrake5, tempBrake6, tempBrake7, tempBrake8,
+  ].map((temp) => temp.isNormalOperation() ? temp.value : null));
+  const { active } = useBrakeControl();
+  const [ground] = useSimVar('SIM ON GROUND', 'bool', maxStaleness);
+  const [leftGear] = useSimVar('GEAR LEFT POSITION', 'percent over 100', maxStaleness);
+  const [rightGear] = useSimVar('GEAR RIGHT POSITION', 'percent over 100', maxStaleness);
+  const [normalLeft] = useSimVar('L:A32NX_HYD_BRAKE_NORM_LEFT_PRESS', 'number', maxStaleness);
+  const [normalRight] = useSimVar('L:A32NX_HYD_BRAKE_NORM_RIGHT_PRESS', 'number', maxStaleness);
+  const [alternateLeft] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_LEFT_PRESS', 'number', maxStaleness);
+  const [alternateRight] = useSimVar('L:A32NX_HYD_BRAKE_ALTN_RIGHT_PRESS', 'number', maxStaleness);
+  const releasedLeft = brakeReleased(active, ground, leftGear, normalLeft, alternateLeft);
+  const releasedRight = brakeReleased(active, ground, rightGear, normalRight, alternateRight);
 
   const lgciu1DiscreteWord1 = useArinc429Var('L:A32NX_LGCIU_1_DISCRETE_WORD_1');
   const lgciu2DiscreteWord1 = useArinc429Var('L:A32NX_LGCIU_2_DISCRETE_WORD_1');
@@ -88,16 +89,18 @@ export const WheelPage = () => {
       />
       <Wheels
         x={36}
+        released={releasedLeft}
         y={350}
-        left={{ number: 1, temperature: tempBrake1, hottest: isHottest[0] }}
-        right={{ number: 2, temperature: tempBrake2, hottest: isHottest[1] }}
+        left={{ number: 1, temperature: tempBrake1, hottest: hottest === 0 }}
+        right={{ number: 2, temperature: tempBrake2, hottest: hottest === 1 }}
       />
 
       <Wheels
         x={36}
+        released={releasedLeft}
         y={500}
-        left={{ number: 5, temperature: tempBrake5, hottest: isHottest[4] }}
-        right={{ number: 6, temperature: tempBrake6, hottest: isHottest[5] }}
+        left={{ number: 5, temperature: tempBrake5, hottest: hottest === 4 }}
+        right={{ number: 6, temperature: tempBrake6, hottest: hottest === 5 }}
       />
 
       <Gear
@@ -123,16 +126,18 @@ export const WheelPage = () => {
       />
       <Wheels
         x={551}
+        released={releasedRight}
         y={350}
-        left={{ number: 3, temperature: tempBrake3, hottest: isHottest[2] }}
-        right={{ number: 4, temperature: tempBrake4, hottest: isHottest[3] }}
+        left={{ number: 3, temperature: tempBrake3, hottest: hottest === 2 }}
+        right={{ number: 4, temperature: tempBrake4, hottest: hottest === 3 }}
       />
 
       <Wheels
         x={551}
+        released={releasedRight}
         y={500}
-        left={{ number: 7, temperature: tempBrake7, hottest: isHottest[6] }}
-        right={{ number: 8, temperature: tempBrake8, hottest: isHottest[7] }}
+        left={{ number: 7, temperature: tempBrake7, hottest: hottest === 6 }}
+        right={{ number: 8, temperature: tempBrake8, hottest: hottest === 7 }}
       />
     </svg>
   );
@@ -614,11 +619,12 @@ interface Brake {
 }
 
 interface WheelsProps extends ComponentPositionProps {
+  released: boolean;
   left: Brake;
   right: Brake;
 }
 
-const Wheels = ({ x, y, left, right }: WheelsProps) => {
+const Wheels = ({ x, y, left, right, released }: WheelsProps) => {
   const brakeAmberThreshold = 300;
   const leftTemperature = left.temperature.valueOr(NaN);
   const rightTemperature = right.temperature.valueOr(NaN);
@@ -646,6 +652,9 @@ const Wheels = ({ x, y, left, right }: WheelsProps) => {
       <text className="Cyan Standard" x={73} y={40}>
         °C
       </text>
+      {released && (
+        <path className="GreenLine" d="M56 49v17 M63 49v17 M70 49v17 M114 49v17 M121 49v17 M128 49v17" />
+      )}
       <text className="Standard" x={87} y={66}>
         R
       </text>
