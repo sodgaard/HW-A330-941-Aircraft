@@ -1,6 +1,8 @@
 # A330-941 overhead control review
 
-**Systems 126 · 30 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
+**Current test baseline** — [Systems 126P](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10a7187a1bf32613bb629ec90641ac1c30fcbf1a) uses [FS2024 main 00c4cfc6](https://github.com/headwindsim/aircraft/commit/00c4cfc603a43faeab21e17d770320600075f19a) from the afternoon of 29 December and FlyByWire 161f0823. It retains the Systems 123 ECAM controls and 123B–126 changes to brakes, electrical loads, communications and bleed regulation. It uses the afternoon NAV & LOGO implementation. The evening 08ace12f merge is retained in history for comparison. Its startup result applies only to that version.
+
+**Systems 126P · 30 December 2026** · [Executive overview](EXECUTIVE-OVERVIEW.md) · [Overhead register and MSFS evidence](SYSTEMS-PROGRESS.md#overhead-panel-register) · [Full overhead](Overhead.jpg?v=dd871131)
 
 The review covers all 52 original positions. I compared the cockpit model, XML bindings, system code and the available MSFS records. It groups controls by their effect. A single position can contain working controls, partial functions and passive fittings. I have kept these distinctions at control level.
 

@@ -1,6 +1,6 @@
 # A339X systems overhaul
 
-**Work in progress · 30 December 2026** · [Systems 126 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ae22c1b75def24b073cd3520ee258726b6805f3d) · [Systems 123 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/26a1317849dfaf3a91b1c1bf8e1ebd7c5b95739f) · [Systems 122 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/9edf8ef746b88022a5ada4acb442590574003515) · [Systems 121 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d33e2c62c56c29c5079980f4e0c09346451293d9) · [Systems 120 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3dee26bc7aaddda82b235cb9dff82c1e18579390) · [Systems 119 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/e0f5c387950a6cf8dbb24f95b368299ac70b1c51) · [Systems 118 tested source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3a8225a1547e3f7b7a0d0ce49350e7abccef3f72) · [Systems 117 model](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) · [Systems 116 tested source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/a3d5e1a35edc062068f065d1ed1bd5fd2990e49e)
+**Work in progress · 30 December 2026** · [Systems 126P](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10a7187a1bf32613bb629ec90641ac1c30fcbf1a) · [Earlier Systems 126 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ae22c1b75def24b073cd3520ee258726b6805f3d) · [Systems 123 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/26a1317849dfaf3a91b1c1bf8e1ebd7c5b95739f) · [Systems 122 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/9edf8ef746b88022a5ada4acb442590574003515) · [Systems 121 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/d33e2c62c56c29c5079980f4e0c09346451293d9) · [Systems 120 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3dee26bc7aaddda82b235cb9dff82c1e18579390) · [Systems 119 source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/e0f5c387950a6cf8dbb24f95b368299ac70b1c51) · [Systems 118 tested source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/3a8225a1547e3f7b7a0d0ce49350e7abccef3f72) · [Systems 117 model](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/dd871131be4e2ed908afe5d58febe5dfe8fa0fd8) · [Systems 116 tested source](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/a3d5e1a35edc062068f065d1ed1bd5fd2990e49e)
 
 **[Executive overview](EXECUTIVE-OVERVIEW.md)** · [Control review by position](OVERHEAD-CONTROLS.md)
 
@@ -85,7 +85,7 @@ The 52-position survey covers hardware layout. The table below separates simulat
 | 28 Fuel | Refuelling, transfers, crossfeed, go-around and trim cycle | Planned weight markers and full-route monitoring | — | Emergency supply |
 | 29 Hydraulics | Three electric pumps and blue accumulator charging | Guarded mouse presses, consumer response in motion. Verify in MSFS · [Brake circuit feedback](#systems-123b-through-126-normal-operations). | — | Multiple losses and recovery |
 | 30 Ice and rain | Wipers, repellent metering, four wing valves, two inlet circuits and heat loads | Check actual icing, cold water lines and direct WING operation. | Shared ice sample and estimated thermal parameters | Bus isolation |
-| 31 Indications | FUEL, WHEEL, [VFE warning](#systems-116-slat-retraction), recorder timing and [ECAM logic](#systems-123-ecam-page-control) | Resolve dark startup on 08ace12f, then verify page changes, lamps and recall | Single-display mode and some warning actions | Concurrent faults |
+| 31 Indications | FUEL, WHEEL, [VFE warning](#systems-116-slat-retraction), recorder timing and [ECAM logic](#systems-123-ecam-page-control) | Verify startup, page changes, lamps and recall on 00c4cfc6 | Single-display mode and some warning actions | Concurrent faults |
 | 32 Brakes and gear | Blue parking pressure, accumulator retention and [gear handle timing](#systems-112-flight-checks) | Steering, braking in motion and stopping distance. Verify in MSFS · [WHEEL release bars and hottest brake](#systems-123b-through-126-normal-operations). | Parts of gear operation remain inherited | Loss of pressure and alternate extension |
 | 33 Lighting | Daylight, night and dimming | Check direct selector operation and cabin lamps. | — | Alternate supplies |
 | 34 Navigation | Ground ADIRS alignment and heading entry | Airborne source switching | — | Multiple sensor losses |
@@ -243,6 +243,8 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 
 ### Systems 123B through 126 normal operations
 
+**Current test baseline** — [Systems 126P](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/10a7187a1bf32613bb629ec90641ac1c30fcbf1a) uses [FS2024 main 00c4cfc6](https://github.com/headwindsim/aircraft/commit/00c4cfc603a43faeab21e17d770320600075f19a) from the afternoon of 29 December and FlyByWire 161f0823. It retains the Systems 123 ECAM controls and 123B–126 changes to brakes, electrical loads, communications and bleed regulation. It uses the afternoon NAV & LOGO implementation. The evening 08ace12f merge is retained in history for comparison. Its startup result applies only to that version.
+
 [Aircraft ae22c1b7](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/ae22c1b75def24b073cd3520ee258726b6805f3d) · [FS2024 main 08ace12f](https://github.com/headwindsim/aircraft/commit/08ace12fae056957d31fe79610705227586b8cbf) · [Cebu Pacific FCOM](https://www.scribd.com/document/631072327/A330-Flight-Crew-Operating-Manual-Effective-16-Jun-2022)
 
 | Area | Changed | Verification and limitations |
@@ -253,7 +255,7 @@ The goal is to replace inherited A320 behaviour with A330-941 systems, panel by 
 | 125 · ATA 23 | Separate steady and flashing indications, both ALL chimes, ACP3 transfer and per-panel VOICE selection. | Checked eight cabin destinations and 64 VHF combinations offline. Headset separation, physical audio and HF remain open. DSC-23-10-20 p.3, DSC-23-10-50 pp.3–6 and DSC-23-20-20 pp.2–3. |
 | 126 · ATA 21/36 | Unmet zone cooling demand requests a 150 °C bleed target. Wing anti-ice takes priority and restores 200 °C. | The 1 °C error bands and 20 s confirmation are model parameters. No change to engine idle, AP or autothrust. DSC-21-10-30 p.2 and DSC-36-10-20 p.8. |
 
-Systems 126 passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. Live checks of these cumulative changes remain pending.
+The previous Systems 126 comparison passed the build, 14 Rust checks, 64 Vitest cases and offline package checks on 08ace12f. The 124 and 125 changes are included. Systems 127 is the planned continuous cold-start through shutdown regression. Live checks of these cumulative changes remain pending.
 
 ### Systems 123 ECAM page control
 

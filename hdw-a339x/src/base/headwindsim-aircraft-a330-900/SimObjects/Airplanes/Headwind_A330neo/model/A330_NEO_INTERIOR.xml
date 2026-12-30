@@ -2142,6 +2142,8 @@
                 <UseTemplate Name="FBW_A32NX_NAV_LOGO_LT_SW_Template">
                     <NODE_ID>SWITCH_OVHD_EXTLT_NAVLOGO</NODE_ID>
                     <INVERT_ANIM>True</INVERT_ANIM>
+                    <INVERT_DRAG_POSITIVE_CONDITION>True</INVERT_DRAG_POSITIVE_CONDITION>
+                    <INVERT_WHEEL_INTERACTION>True</INVERT_WHEEL_INTERACTION>
                 </UseTemplate>
 
                 <UseTemplate Name="A339X_Crew_Heater_Switch">

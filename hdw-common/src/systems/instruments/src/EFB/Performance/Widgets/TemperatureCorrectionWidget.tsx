@@ -2,7 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import React, { FC, useState } from 'react';
-import { Units, MetarParserType, usePersistentProperty, parseMetar, MathUtils } from '@flybywiresim/fbw-sdk-react';
+import { Metar as FbwApiMetar } from '@flybywiresim/api-client';
+import { Metar as MsfsMetar } from '@microsoft/msfs-sdk';
+import {
+  Units,
+  MetarParserType,
+  usePersistentProperty,
+  parseMetar,
+  ConfigWeatherMap,
+  MathUtils,
+  usePersistentSetting,
+} from '@flybywiresim/fbw-sdk-react';
 import { toast } from 'react-toastify';
 import { CloudArrowDown, Trash } from 'react-bootstrap-icons';
 import { getAirport } from '../Data/Runways';
@@ -18,7 +28,6 @@ import {
   setIcao,
 } from '../../Store/features/temperatureCorrectionCalculator';
 import Card from '../../UtilComponents/Card/Card';
-import { fetchRawMetarBySource } from '../../Service/WeatherService';
 
 interface LabelProps {
   className?: string;
@@ -38,6 +47,7 @@ export const TemperatureCorrectionWidget = () => {
   const dispatch = useAppDispatch();
 
   const [autoFillSource, setAutoFillSource] = useState<'METAR' | 'OFP'>('OFP');
+  const [metarSource] = usePersistentSetting('CONFIG_METAR_SRC');
   const { usingMetric: usingMetricPinProg } = Units;
 
   const { icao, temperature, fieldElevation, publishedAltitudes } = useAppSelector(
@@ -72,10 +82,28 @@ export const TemperatureCorrectionWidget = () => {
 
     let parsedMetar: MetarParserType | undefined = undefined;
 
-    try {
-      parsedMetar = parseMetar(await fetchRawMetarBySource(icao));
-    } catch (err: any) {
-      toast.error(err.message);
+    // Comes from the sim rather than the FBW API
+    if (metarSource === 'MSFS') {
+      let metar: MsfsMetar;
+      try {
+        metar = await Coherent.call('GET_METAR_BY_IDENT', icao);
+        if (metar.icao !== icao.toUpperCase()) {
+          throw new Error('No METAR available');
+        }
+        parsedMetar = parseMetar(metar.metarString);
+      } catch (err: any) {
+        toast.error(err.message);
+      }
+    } else {
+      try {
+        const response = await FbwApiMetar.get(icao, ConfigWeatherMap[metarSource]);
+        if (!response.metar) {
+          throw new Error('No METAR available');
+        }
+        parsedMetar = parseMetar(response.metar);
+      } catch (err: any) {
+        toast.error(err.message);
+      }
     }
 
     if (parsedMetar === undefined) {
