@@ -4,6 +4,10 @@
 
 import { NXDataStore, NXUnits } from '@flybywiresim/fbw-sdk';
 
+// flyPad acknowledgement of the last service. Never used to control flow.
+const COMPLETION_VAR = 'L:A32NX_A339_REFUEL_COMPLETED';
+const COMPLETION_DISPLAY_MS = 30_000;
+
 // DSC-28-10-110. Nominal two-coupling flow at 50 psi. The one-coupling
 // estimate assumes equal supply from each side. All volumes are US gallons.
 const TANK_TOLERANCE_GAL = 0.001;
@@ -74,6 +78,8 @@ export class A32NX_Refuel {
   }
 
   init() {
+    this.completion = undefined;
+    SimVar.SetSimVarValue(COMPLETION_VAR, 'Bool', false);
     this.pendingLeftTarget = undefined;
     this.gsxTimedService = false;
     this.setValves(0);
@@ -132,6 +138,30 @@ export class A32NX_Refuel {
     return mask;
   }
 
+  // The APU may change fuel quantity before the next flyPad sample. Remember
+  // a successful readback briefly, only while the same selection remains.
+  private completion?: { targets: number[]; remainingMs: number; shown: boolean };
+
+  private updateCompletion(started: boolean, deltaMs: number) {
+    const result = this.completion;
+    if (!result) return;
+
+    if (Number.isFinite(deltaMs) && deltaMs > 0) result.remainingMs -= deltaMs;
+    const valid = !started && result.remainingMs > 0 &&
+      SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') &&
+      !SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool') &&
+      !SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool') &&
+      this.targets().every((value, i) => value === result.targets[i]);
+
+    if (!valid || (result.shown && this.valveState !== 0)) {
+      if (result.shown) SimVar.SetSimVarValue(COMPLETION_VAR, 'Bool', false);
+      this.completion = undefined;
+    } else if (!result.shown && this.valveState === 0) {
+      result.shown = true;
+      SimVar.SetSimVarValue(COMPLETION_VAR, 'Bool', true);
+    }
+  }
+
   private stop() {
     this.gsxTimedService = false;
     this.setValves(0);
@@ -146,8 +176,10 @@ export class A32NX_Refuel {
     if (!started) {
       this.gsxTimedService = false;
       this.setValves(0);
+      this.updateCompletion(false, deltaMs);
       return;
     }
+    this.updateCompletion(true, deltaMs);
     const rate = SimVar.GetSimVarValue('L:A32NX_EFB_REFUEL_RATE_SETTING', 'number');
     const instant = rate === RefuelRateNumeric.INSTANT;
     // A timed transfer belongs to the connected hose until stop. Disabling
@@ -200,6 +232,7 @@ export class A32NX_Refuel {
     });
     // Finish only on confirmed simulator readback, including the trim tank.
     if (delta.every((d) => d === 0)) {
+      this.completion = { targets, remainingMs: COMPLETION_DISPLAY_MS, shown: false };
       return this.stop();
     }
     const single = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_SINGLE', 'Bool');

@@ -167,6 +167,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   const [, setInputValue] = useSimVar('L:A32NX_FUEL_DESIRED', 'Number');
   const [totalTarget, setTotalTarget] = useSimVar('L:A32NX_FUEL_TOTAL_DESIRED', 'Number');
   const [refuelStartedByUser, setRefuelStartedByUser] = useSimVar('L:A32NX_REFUEL_STARTED_BY_USR', 'Bool');
+  const [serviceCompleted] = useSimVar('L:A32NX_A339_REFUEL_COMPLETED', 'Bool');
   const [centerTarget, setCenterTarget] = useSimVar('L:A32NX_FUEL_CENTER_DESIRED', 'Number');
   const [LInnTarget, setLInnTarget] = useSimVar('L:A32NX_FUEL_LEFT_MAIN_DESIRED', 'Number');
   const [LOutTarget, setLOutTarget] = useSimVar('L:A32NX_FUEL_LEFT_AUX_DESIRED', 'Number');
@@ -238,8 +239,17 @@ export const A330Fuel: React.FC<FuelProps> = ({
     ROutCurrent - ROutTarget, centerCurrent - centerTarget, trimCurrent - trimTarget,
   ].every((delta) => Math.abs(delta) < 0.001);
 
+  // The target edit reaches React before the next controller sample.
+  const [completionDismissed, setCompletionDismissed] = React.useState(false);
+  useEffect(() => {
+    if (!serviceCompleted || refuelStartedByUser) setCompletionDismissed(false);
+  }, [serviceCompleted, refuelStartedByUser]);
+
+  const showCompletion = !completionDismissed && !refuelStartedByUser && serviceCompleted && !onlyInstantRefuelAllowed() &&
+    !(gsxFuelSyncEnabled === 1 && gsxRefuelState === GsxServiceStates.REQUESTED);
+
   const formatRefuelStatusLabel = () => {
-    if (!refuelStartedByUser && tanksAtTarget) return `(${t('Ground.Fuel.Completed')})`;
+    if (showCompletion) return `(${t('Ground.Fuel.Completed')})`;
     if (isRefuelAllowed()) {
       if (refuelStartedByUser) {
         return totalTarget > totalCurrentGallon()
@@ -265,7 +275,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
 
   const formatRefuelStatusClass = () => {
     if (refuelStartedByUser) return totalTarget > totalCurrentGallon() ? 'text-green-500' : 'text-yellow-500';
-    return tanksAtTarget || isRefuelAllowed() ? 'text-theme-highlight' : 'text-theme-accent';
+    return showCompletion || isRefuelAllowed() ? 'text-theme-highlight' : 'text-theme-accent';
   };
 
   const formatRefuelRateStatusClass = useCallback(
@@ -329,6 +339,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
     const maxMass = round(totalFuel());
     const selected = Math.min(Number(value), maxMass);
     const fuel = selected === maxMass ? TOTAL_FUEL_GALLONS : Math.min(TOTAL_FUEL_GALLONS, convertToGallon(selected));
+    if (serviceCompleted && fuel !== totalTarget) setCompletionDismissed(true);
     setInputValue(selected);
     setTotalTarget(fuel);
     setSliderValue((fuel / TOTAL_FUEL_GALLONS) * 100);
@@ -342,7 +353,7 @@ export const A330Fuel: React.FC<FuelProps> = ({
   };
 
   const calculateEta = () => {
-    if (tanksAtTarget || refuelRate === RefuelRateSetting.INSTANT) {
+    if (showCompletion || tanksAtTarget || refuelRate === RefuelRateSetting.INSTANT) {
       // instant
       return ' 0';
     }

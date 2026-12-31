@@ -313,4 +313,54 @@ it.each([0, 1, 2])('recognises measured pipe feed after the final left write at 
     expect(write).toHaveBeenCalledWith(started, 'Bool', false);
     expect(write.mock.calls.some(([name]) => /QUANTITY|DESIRED/.test(name))).toBe(false);
   });
+
+  const completed = 'L:A32NX_A339_REFUEL_COMPLETED';
+
+  it('only acknowledges a confirmed service after closure and tolerates subsequent APU use', () => {
+    const { values, controller, write } = setup(0);
+    values[left] = 50;
+    values['L:A32NX_FUEL_LEFT_MAIN_DESIRED'] = 50;
+    values[position] = 2;
+    controller.update(150);
+    values[started] = 0;
+    controller.update(150);
+    expect(write).not.toHaveBeenCalledWith(completed, 'Bool', true);
+    values[position] = 0;
+    values[left] -= 0.003;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(completed, 'Bool', true);
+    write.mockClear();
+    controller.update(29_699);
+    expect(write).not.toHaveBeenCalled();
+    controller.update(1);
+    expect(write.mock.calls).toEqual([[completed, 'Bool', false]]);
+  });
+
+  it.each([
+    ['L:A32NX_FUEL_TRIM_DESIRED', 1],
+    [started, 1],
+    [position, 2],
+    ['ENG COMBUSTION:1', 1],
+    ['ENG COMBUSTION:2', 1],
+    ['SIM ON GROUND', 0],
+  ] as const)('clears acknowledgement when %s changes', (key, value) => {
+    const { values, controller, write } = setup(0);
+    controller.update(150);
+    values[started] = 0;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(completed, 'Bool', true);
+    write.mockClear();
+    values[key] = value;
+    controller.update(150);
+    expect(write).toHaveBeenCalledWith(completed, 'Bool', false);
+  });
+
+  it('does not acknowledge a disconnected GSX service even when quantities match', () => {
+    vi.spyOn(NXDataStore, 'getLegacy').mockReturnValue('1');
+    const { controller, values, write } = setup(1);
+    controller.update(150);
+    values[started] = 0;
+    controller.update(150);
+    expect(write).not.toHaveBeenCalledWith(completed, 'Bool', true);
+  });
 });
