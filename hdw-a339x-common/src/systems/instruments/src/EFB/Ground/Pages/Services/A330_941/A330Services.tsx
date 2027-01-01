@@ -556,6 +556,35 @@ export const A330Services: React.FC = () => {
     simpleServiceListenerHandling(asuButtonState, setAsuButtonState, asuActive);
   }, [asuActive]);
 
+  // Redux keeps button states when switching tabs, but the prior visit's
+  // timeouts are invalid. Resume only the outstanding cooldowns. The two
+  // boarding services share one door, which stays locked while either owns it.
+  type ServiceStateSetter = ActionCreatorWithOptionalPayload<ServiceButtonState, string>;
+  type ServiceLock = [React.MutableRefObject<ServiceButtonState>, ServiceStateSetter];
+  const doorFeedback = useRef([midLeftDoorOpen, cargoDoorOpen, midRightDoorOpen]);
+  doorFeedback.current = [midLeftDoorOpen, cargoDoorOpen, midRightDoorOpen];
+  const resumeDoor = (
+    index: number,
+    doorState: ServiceButtonState,
+    setDoor: ServiceStateSetter,
+    ...owners: ServiceLock[]
+  ) => {
+    const { DISABLED, INACTIVE, ACTIVE, RELEASED } = ServiceButtonState;
+    const pending = owners.filter(([ref]) => ref.current === DISABLED || ref.current === RELEASED);
+    if (!pending.length && doorState !== DISABLED) return;
+    const canRecover = (owner: ServiceLock) =>
+      pending.includes(owner) && (owner[0].current === DISABLED || owner[0].current === RELEASED);
+    afterServiceDelay(() => {
+      const isFree = owners.every((owner) => owner[0].current === INACTIVE || canRecover(owner));
+      for (const owner of pending) {
+        if (canRecover(owner)) dispatch(owner[1](INACTIVE));
+      }
+      if (doorState === DISABLED && isFree) {
+        dispatch(setDoor(doorFeedback.current[index] === 1 ? ACTIVE : INACTIVE));
+      }
+    }, 5500);
+  };
+
   // Pushback or movement start --> disable buttons and close doors
   // Enable buttons if all have been disabled before
   useEffect(() => {
@@ -616,6 +645,16 @@ export const A330Services: React.FC = () => {
       dispatch(setService1DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setService2DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setCateringButtonState(ServiceButtonState.INACTIVE));
+    } else {
+      resumeDoor(
+        0,
+        boarding1DoorButtonState,
+        setBoarding1DoorButtonState,
+        [jetWayButtonStateRef, setJetWayButtonState],
+        [stairsButtonStateRef, setStairsButtonState],
+      );
+      resumeDoor(1, cargo1DoorButtonState, setCargo1DoorButtonState, [baggageButtonStateRef, setBaggageButtonState]);
+      resumeDoor(2, service2DoorButtonState, setService2DoorButtonState, [cateringButtonStateRef, setCateringButtonState]);
     }
   }, [groundServicesAvailable]);
 
