@@ -51,10 +51,26 @@
     },
     "additions": [],
     "modifications": [
-      { "node": "WING_BONE_SPOILER_0_LEFT", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W07", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W06", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W05", "rotationTravelDegrees": 50 },
       { "node": "WING_BONE_SPOILER_1_LEFT", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W03", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W02", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_0_LEFT_W02", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_LEFT_W01", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_0_LEFT", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_0_LEFT_W00", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W07", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W06", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W05", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W03", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W02", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_1_RIGHT_W01", "rotationTravelDegrees": 50 },
+      { "node": "WING_BONE_SPOILER_0_RIGHT_W02", "rotationTravelDegrees": 50 },
       { "node": "WING_BONE_SPOILER_0_RIGHT", "rotationTravelDegrees": 50 },
-      { "node": "WING_BONE_SPOILER_1_RIGHT", "rotationTravelDegrees": 50 }
+      { "node": "WING_BONE_SPOILER_0_RIGHT_W00", "rotationTravelDegrees": 50 }
     ],
     "splitAnimations": [
       {
@@ -65,23 +81,31 @@
             "indices": [
               0,
               1,
-              2
+              2,
+              3,
+              4,
+              5,
+              7
             ]
           },
           {
             "name": "spoiler_bank_r",
             "indices": [
-              3,
-              4,
-              5
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
             ]
           },
           {
             "name": "spoiler_inner_l",
             "indices": [
               6,
-              7,
-              8
+              8,
+              9
             ]
           }
         ]
