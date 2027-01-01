@@ -1,10 +1,10 @@
 # Headwind A330-941 systems overhaul
 
-**Executive overview · 31 December 2026** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
+**Executive overview · 1 January 2027** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**[Systems 134 · Ground fuel service](SYSTEMS-PROGRESS.md#systems-134-ground-fuel-service)** — I verified five flyPad services and a GSX uplift at EDDF D1 with the APU running. All six stopped automatically. The flyPad completion indication, real-aircraft calibration and flight checks remain open.
+**[Systems 135 · Fuel completion](SYSTEMS-PROGRESS.md#systems-135-fuel-completion)** — At Frankfurt D1 I verified that the flyPad kept Completed visible until the GSX hose disconnected, 63 seconds after cutoff. Manual cancellation, restart, target editing and defuelling passed. The Fast Powered preset stalled at APU start. That sequence and the integrated flight remain open.
 
-**Systems 134 test baseline** — [Systems 134](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/8189e1f663dacbadbe56d2ecf98879d1b369a16b) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
+**Systems 135 test baseline** — [Systems 135](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1815121e18b154b3f61dff618f152ac5ac0a5d2a) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
 
 **Scope review** — I welcome guidance on how to divide the overhead and systems work for review. Before opening a PR I need to reconcile the editable V1 Blender files, verify the exported model and run a continuous flight on the candidate. I will keep any change affecting handling separate.
 
