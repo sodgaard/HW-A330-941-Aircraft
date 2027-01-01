@@ -107,6 +107,11 @@ void EngineControl_A339X::update() {
     simData.startPhase[engineIdx]->set(seq.phase);
     simData.startAvail[engineIdx]->set(seq.availability(previousPhase, deltaTime, ground, burning));
     const bool starting = seq.phase == Start::Starting;
+    // CEB DSC-70-90-40, FUEL USED. Clear once on entry to a new ground
+    // start, before the first fuel debit. Valve travel is not a new start.
+    if (ground && starting && (previousPhase == Start::Idle || previousPhase == Start::Cranking)) {
+      simData.engineFuelUsed[engineIdx]->set(0);
+    }
     const bool motoring = seq.air && airAvailable;
     const bool sustaining = master && (seq.phase == Start::Running ||
                             (starting && seq.fuelPath && (simN3 >= 20 || (!ground && lastN2 >= 30))));
@@ -568,10 +573,6 @@ void EngineControl_A339X::engineStartProcedure(int                     engine,
     n3Imbalance  = imbalanceExtractor(imbalance, 4) / 100;
     ffImbalance  = imbalanceExtractor(imbalance, 3);
     egtImbalance = imbalanceExtractor(imbalance, 2);
-  }
-
-  if (msfsHandlerPtr->getSimOnGround()) {
-    simData.engineFuelUsed[engineIdx]->set(0);
   }
 
   // Quick Start for expedited engine start for Aircraft Presets
