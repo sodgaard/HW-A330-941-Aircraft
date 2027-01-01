@@ -78,7 +78,9 @@ export class A32NX_LocalVarUpdater {
         SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent') < 5 && // MID LEFT DOOR CABIN
         SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:1', 'percent') < 5 && // FWD RIGHT DOOR SERVICE
         SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:2', 'percent') < 5 && // AFT LEFT DOOR CABIN
-        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:3', 'percent') < 5) // MID RIGHT DOOR SERVICE
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:3', 'percent') < 5 && // MID RIGHT DOOR SERVICE
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:14', 'percent') < 5 && // FWD LEFT
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:15', 'percent') < 5) // AFT RIGHT
     );
   }
 

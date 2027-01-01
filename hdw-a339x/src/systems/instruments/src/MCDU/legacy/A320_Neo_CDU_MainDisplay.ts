@@ -672,7 +672,10 @@ export class A320_Neo_CDU_MainDisplay
 
     if (!this.aocTimes.in) {
       const currentPKGBrakeState = SimVar.GetSimVarValue('L:A32NX_PARK_BRAKE_LEVER_POS', 'Bool');
-      const cabinDoorPctOpen = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent');
+      const cabinDoorPctOpen = Math.max(
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent'),
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:14', 'percent'),
+      );
       if (this.aocTimes.on && currentPKGBrakeState && cabinDoorPctOpen > 20) {
         // In: remains blank until brakes set to park AND the first door opens
         this.aocTimes.in = Math.floor(SimVar.GetGlobalVarValue('ZULU TIME', 'seconds'));
@@ -680,7 +683,10 @@ export class A320_Neo_CDU_MainDisplay
     }
 
     if (this.flightPhaseManager.phase === FmgcFlightPhase.Preflight) {
-      const cabinDoorPctOpen = SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent');
+      const cabinDoorPctOpen = Math.max(
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:0', 'percent'),
+        SimVar.GetSimVarValue('INTERACTIVE POINT OPEN:14', 'percent'),
+      );
       if (!this.aocTimes.doors && cabinDoorPctOpen < 20) {
         this.aocTimes.doors = Math.floor(SimVar.GetGlobalVarValue('ZULU TIME', 'seconds'));
       } else {

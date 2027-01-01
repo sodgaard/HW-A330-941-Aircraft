@@ -161,6 +161,7 @@ export class DoorSystem {
       !!SimVar.GetSimVarValue('L:A32NX_' + side + '_DOOR_CARGO_LOCKED', 'bool'),
     );
     const unlocked = read('DOOR_UNLOCKED_MASK')
+      | (point(14) ? 1 : 0) | (point(15) ? 128 : 0)
       | (point(0) ? 4 : 0) | (point(1) ? 2 : 0) | (point(2) ? 64 : 0) | (point(3) ? 8 : 0)
       | (unsafe('FWD', 1) ? 256 : 0) | (unsafe('AFT', 2) ? 512 : 0)
       | ((selected & 4) || read('BULK_DOOR_OPEN') ? 1024 : 0);
