@@ -201,6 +201,23 @@ export const A330Services: React.FC = () => {
   const cateringButtonStateRef = useRef(cateringButtonState);
   cateringButtonStateRef.current = cateringButtonState;
 
+  // Delay callbacks belong to one stationary visit. A tug or movement invalidates
+  // pending responses even if the aircraft stops again before the timeout.
+  const serviceVisit = useRef(0);
+  useEffect(() => {
+    return () => {
+      serviceVisit.current += 1;
+    };
+  }, [groundServicesAvailable]);
+
+  const afterServiceDelay = (callback: () => void, delay: number) => {
+    if (!groundServicesAvailable) return;
+    const visit = serviceVisit.current;
+    setTimeout(() => {
+      if (visit === serviceVisit.current) callback();
+    }, delay);
+  };
+
   // handles state changes to complex services: Jetway, Stairs, Baggage, Catering
   const handleComplexService = (
     serviceButton: ServiceButton,
@@ -216,8 +233,10 @@ export const A330Services: React.FC = () => {
       // If door was already open use a timer to set to active
       // as the useEffect will never be called.
       if (doorOpenState === 1) {
-        setTimeout(() => {
-          dispatch(setButtonState(ServiceButtonState.ACTIVE));
+        afterServiceDelay(() => {
+          if (serviceButtonStateRef.current === ServiceButtonState.CALLED) {
+            dispatch(setButtonState(ServiceButtonState.ACTIVE));
+          }
         }, 5000);
       }
     } else if (serviceButtonStateRef.current === ServiceButtonState.CALLED) {
@@ -225,7 +244,7 @@ export const A330Services: React.FC = () => {
       // This prevents another click after a "called" has been cancelled
       // to avoid state getting out of sync.
       dispatch(setButtonState(ServiceButtonState.DISABLED));
-      setTimeout(() => {
+      afterServiceDelay(() => {
         dispatch(setButtonState(ServiceButtonState.INACTIVE));
       }, 5500);
     } else {
@@ -240,8 +259,8 @@ export const A330Services: React.FC = () => {
       // If there is no service vehicle/jet-bridge available the door would
       // never receive a close event, so we need to set the button state
       // to inactive after a timeout.
-      setTimeout(() => {
-        if (doorOpenState === 1) {
+      afterServiceDelay(() => {
+        if (doorOpenState === 1 && serviceButtonStateRef.current === ServiceButtonState.RELEASED) {
           dispatch(setButtonState(ServiceButtonState.INACTIVE));
         }
       }, 5000);
@@ -249,7 +268,7 @@ export const A330Services: React.FC = () => {
 
     // Door Button: enable door button after a timeout if it was disabled
     if (doorButtonState === ServiceButtonState.DISABLED) {
-      setTimeout(() => {
+      afterServiceDelay(() => {
         // service button could have been pressed again in the meantime
         if (serviceButtonStateRef.current < ServiceButtonState.CALLED) {
           if (doorOpenState === 1) {
@@ -311,6 +330,7 @@ export const A330Services: React.FC = () => {
 
   // Centralized handler for managing clicks to any button
   const handleButtonClick = (id: ServiceButton) => {
+    if (!groundServicesAvailable) return;
     switch (id) {
       case ServiceButton.MidLeftDoor:
         handleDoors(boarding1DoorButtonState, setBoarding1DoorButtonState);
@@ -384,7 +404,7 @@ export const A330Services: React.FC = () => {
           setCateringButtonState,
           service2DoorButtonState,
           setService2DoorButtonState,
-          fwdRightDoorOpen,
+          midRightDoorOpen,
         );
         toggleCateringTruck();
         break;
@@ -459,7 +479,7 @@ export const A330Services: React.FC = () => {
       serviceButtonStateRef.current >= ServiceButtonState.ACTIVE &&
       doorButtonState === ServiceButtonState.DISABLED
     ) {
-      setTimeout(() => {
+      afterServiceDelay(() => {
         // double-check as service button could have been pressed again in the meantime
         if (groundServicesAvailable && serviceButtonStateRef.current < ServiceButtonState.CALLED) {
           dispatch(setterDoorButtonState1(ServiceButtonState.INACTIVE));
@@ -536,6 +556,35 @@ export const A330Services: React.FC = () => {
     simpleServiceListenerHandling(asuButtonState, setAsuButtonState, asuActive);
   }, [asuActive]);
 
+  // Redux keeps button states when switching tabs, but the prior visit's
+  // timeouts are invalid. Resume only the outstanding cooldowns. The two
+  // boarding services share one door, which stays locked while either owns it.
+  type ServiceStateSetter = ActionCreatorWithOptionalPayload<ServiceButtonState, string>;
+  type ServiceLock = [React.MutableRefObject<ServiceButtonState>, ServiceStateSetter];
+  const doorFeedback = useRef([midLeftDoorOpen, cargoDoorOpen, midRightDoorOpen]);
+  doorFeedback.current = [midLeftDoorOpen, cargoDoorOpen, midRightDoorOpen];
+  const resumeDoor = (
+    index: number,
+    doorState: ServiceButtonState,
+    setDoor: ServiceStateSetter,
+    ...owners: ServiceLock[]
+  ) => {
+    const { DISABLED, INACTIVE, ACTIVE, RELEASED } = ServiceButtonState;
+    const pending = owners.filter(([ref]) => ref.current === DISABLED || ref.current === RELEASED);
+    if (!pending.length && doorState !== DISABLED) return;
+    const canRecover = (owner: ServiceLock) =>
+      pending.includes(owner) && (owner[0].current === DISABLED || owner[0].current === RELEASED);
+    afterServiceDelay(() => {
+      const isFree = owners.every((owner) => owner[0].current === INACTIVE || canRecover(owner));
+      for (const owner of pending) {
+        if (canRecover(owner)) dispatch(owner[1](INACTIVE));
+      }
+      if (doorState === DISABLED && isFree) {
+        dispatch(setDoor(doorFeedback.current[index] === 1 ? ACTIVE : INACTIVE));
+      }
+    }, 5500);
+  };
+
   // Pushback or movement start --> disable buttons and close doors
   // Enable buttons if all have been disabled before
   useEffect(() => {
@@ -575,7 +624,7 @@ export const A330Services: React.FC = () => {
         service1DoorButtonState,
         service2DoorButtonState,
         cargo1DoorButtonState,
-        cateringButtonState,
+        stairsButtonState,
         jetWayButtonState,
         fuelTruckButtonState,
         gpuButtonState,
@@ -587,6 +636,8 @@ export const A330Services: React.FC = () => {
       dispatch(setBoarding1DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setBoarding2DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setJetWayButtonState(ServiceButtonState.INACTIVE));
+      dispatch(setStairsButtonState(ServiceButtonState.INACTIVE));
+      dispatch(setAsuButtonState(asuActive ? ServiceButtonState.ACTIVE : ServiceButtonState.INACTIVE));
       dispatch(setFuelTruckButtonState(ServiceButtonState.INACTIVE));
       dispatch(setGpuButtonState(ServiceButtonState.INACTIVE));
       dispatch(setCargo1DoorButtonState(ServiceButtonState.INACTIVE));
@@ -594,6 +645,16 @@ export const A330Services: React.FC = () => {
       dispatch(setService1DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setService2DoorButtonState(ServiceButtonState.INACTIVE));
       dispatch(setCateringButtonState(ServiceButtonState.INACTIVE));
+    } else {
+      resumeDoor(
+        0,
+        boarding1DoorButtonState,
+        setBoarding1DoorButtonState,
+        [jetWayButtonStateRef, setJetWayButtonState],
+        [stairsButtonStateRef, setStairsButtonState],
+      );
+      resumeDoor(1, cargo1DoorButtonState, setCargo1DoorButtonState, [baggageButtonStateRef, setBaggageButtonState]);
+      resumeDoor(2, service2DoorButtonState, setService2DoorButtonState, [cateringButtonStateRef, setCateringButtonState]);
     }
   }, [groundServicesAvailable]);
 

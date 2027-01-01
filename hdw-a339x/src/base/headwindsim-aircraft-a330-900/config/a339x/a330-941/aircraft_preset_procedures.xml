@@ -98,7 +98,10 @@ The StepType also defines if the step is executed in normal mode, expedited mode
         <Step Name="APU Start On" Type="COND" Delay="1000">
             <Condition>
                 (L:A32NX_ELEC_AC_1_BUS_IS_POWERED) (L:A32NX_ELEC_AC_2_BUS_IS_POWERED) &amp;&amp;
-                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) 0 }
+                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{
+                    (L:A32NX_A339_APU_SUPPLY, Number) 0 &gt; if{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) }
+                    0
+                }
             </Condition>
         </Step>
         <Step Name="Await AC 1 and 2 and DC ESS" Type="COND" Delay="1000">
@@ -192,7 +195,10 @@ The StepType also defines if the step is executed in normal mode, expedited mode
         <Step Name="APU Start On" Type="COND" Delay="1000">
             <Condition>
                 (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) &amp;&amp;
-                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) 0 }
+                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{
+                    (L:A32NX_A339_APU_SUPPLY, Number) 0 &gt; if{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) }
+                    0
+                }
             </Condition>
         </Step>
         <!-- 255VU has one momentary TEST for both engines. -->
@@ -682,7 +688,10 @@ The StepType also defines if the step is executed in normal mode, expedited mode
         <Step Name="Shutdown APU start" Type="COND" Delay="1000">
             <Condition>
                 (L:A32NX_ELEC_CONTACTOR_9XU1_IS_CLOSED) (L:A32NX_ELEC_CONTACTOR_9XU2_IS_CLOSED) || !
-                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) 0 }
+                (L:A32NX_OVHD_APU_START_PB_IS_AVAILABLE) || (L:A32NX_OVHD_APU_START_PB_IS_ON) || if{ 1 } els{
+                    (L:A32NX_A339_APU_SUPPLY, Number) 0 &gt; if{ 1 (&gt;L:A32NX_OVHD_APU_START_PB_IS_ON, Bool) }
+                    0
+                }
             </Condition>
         </Step>
         <Step Name="Await shutdown supply" Type="COND" Delay="1000">

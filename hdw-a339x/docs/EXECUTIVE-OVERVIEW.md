@@ -2,9 +2,9 @@
 
 **Executive overview · 1 January 2027** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**[Systems 135 · Fuel completion](SYSTEMS-PROGRESS.md#systems-135-fuel-completion)** — At Frankfurt D1 I verified that the flyPad kept Completed visible until the GSX hose disconnected, 63 seconds after cutoff. Manual cancellation, restart, target editing and defuelling passed. The Fast Powered preset stalled at APU start. That sequence and the integrated flight remain open.
+**[Systems 139C · Powered start and ground services](SYSTEMS-PROGRESS.md#systems-139c-powered-start-and-ground-services)** — The preset now waits for APU fuel supply. At Frankfurt D1 I verified unaided Fast and normal Powered starts at 1×. I also revised flyPad ground-service handling. Direct cockpit inputs and the continuous flight remain open.
 
-**Systems 135 test baseline** — [Systems 135](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/1815121e18b154b3f61dff618f152ac5ac0a5d2a) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
+**Systems 139C test baseline** — [Systems 139C](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/89a3b6a466d3ecd50a68408d4a7f155f2bd1c3cd) uses [main 261230-1756 (b376081c)](https://github.com/headwindsim/aircraft/commit/b376081caadd747538576a6c171d4017ee03336f), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
 
 **Scope review** — I welcome guidance on how to divide the overhead and systems work for review. Before opening a PR I need to reconcile the editable V1 Blender files, verify the exported model and run a continuous flight on the candidate. I will keep any change affecting handling separate.
 
