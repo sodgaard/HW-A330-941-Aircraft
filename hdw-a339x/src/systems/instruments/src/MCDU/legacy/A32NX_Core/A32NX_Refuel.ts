@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-import { NXDataStore, NXUnits } from '@flybywiresim/fbw-sdk';
+import { GsxServiceStates, NXDataStore, NXUnits } from '@flybywiresim/fbw-sdk';
 
 // flyPad acknowledgement of the last service. Never used to control flow.
 const COMPLETION_VAR = 'L:A32NX_A339_REFUEL_COMPLETED';
@@ -140,14 +140,21 @@ export class A32NX_Refuel {
 
   // The APU may change fuel quantity before the next flyPad sample. Remember
   // a successful readback briefly, only while the same selection remains.
-  private completion?: { targets: number[]; remainingMs: number; shown: boolean };
+  private completion?: { targets: number[]; remainingMs: number; shown: boolean; attached: boolean };
 
   private updateCompletion(started: boolean, deltaMs: number) {
     const result = this.completion;
     if (!result) return;
 
     if (Number.isFinite(deltaMs) && deltaMs > 0) result.remainingMs -= deltaMs;
-    const valid = !started && result.remainingMs > 0 &&
+    // GSX may leave the hose connected longer than the normal indication.
+    // Once detached, a later connection cannot prolong this acknowledgement.
+    const synced = NXDataStore.getLegacy('GSX_FUEL_SYNC', '0') === '1';
+    const state = synced ? SimVar.GetSimVarValue('L:FSDT_GSX_REFUELING_STATE', 'number') : undefined;
+    result.attached = result.attached && state === GsxServiceStates.ACTIVE &&
+      SimVar.GetSimVarValue('L:FSDT_GSX_FUELHOSE_CONNECTED', 'number') === 1;
+    const valid = !started && state !== GsxServiceStates.REQUESTED &&
+      (result.remainingMs > 0 || (result.shown && result.attached)) &&
       SimVar.GetSimVarValue('SIM ON GROUND', 'Bool') &&
       !SimVar.GetSimVarValue('ENG COMBUSTION:1', 'Bool') &&
       !SimVar.GetSimVarValue('ENG COMBUSTION:2', 'Bool') &&
@@ -232,7 +239,7 @@ export class A32NX_Refuel {
     });
     // Finish only on confirmed simulator readback, including the trim tank.
     if (delta.every((d) => d === 0)) {
-      this.completion = { targets, remainingMs: COMPLETION_DISPLAY_MS, shown: false };
+      this.completion = { targets, remainingMs: COMPLETION_DISPLAY_MS, shown: false, attached: this.gsxTimedService };
       return this.stop();
     }
     const single = SimVar.GetSimVarValue('L:A32NX_A339_REFUEL_SINGLE', 'Bool');

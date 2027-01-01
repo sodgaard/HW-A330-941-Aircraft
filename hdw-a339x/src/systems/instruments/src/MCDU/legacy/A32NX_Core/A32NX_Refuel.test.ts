@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NXDataStore } from '@flybywiresim/fbw-sdk';
+import { GsxServiceStates, NXDataStore } from '@flybywiresim/fbw-sdk';
 import { A32NX_Refuel } from './A32NX_Refuel';
 
 const command = 'L:A32NX_A339_REFUEL_COMMAND';
@@ -363,4 +363,33 @@ it.each([0, 1, 2])('recognises measured pipe feed after the final left write at 
     controller.update(150);
     expect(write).not.toHaveBeenCalledWith(completed, 'Bool', true);
   });
+
+  it.each(['hose', 'sync', 'state', 'request'] as const)(
+    'holds completion only for the same late GSX disconnect and clears it on %s',
+    (reason) => {
+      const sync = vi.spyOn(NXDataStore, 'getLegacy').mockReturnValue('1');
+      const { controller, values, write } = setup(1);
+      const hose = 'L:FSDT_GSX_FUELHOSE_CONNECTED';
+      const service = 'L:FSDT_GSX_REFUELING_STATE';
+      values[hose] = 1;
+      values[service] = GsxServiceStates.ACTIVE;
+      controller.update(150);
+      values[started] = 0;
+      controller.update(150);
+      expect(write).toHaveBeenCalledWith(completed, 'Bool', true);
+      write.mockClear();
+      controller.update(50_800);
+      expect(write).not.toHaveBeenCalled();
+      if (reason === 'hose') values[hose] = 0;
+      if (reason === 'sync') sync.mockReturnValue('0');
+      if (reason === 'state') values[service] = 0;
+      if (reason === 'request') values[service] = GsxServiceStates.REQUESTED;
+      controller.update(150);
+      values[hose] = 1;
+      values[service] = GsxServiceStates.ACTIVE;
+      sync.mockReturnValue('1');
+      controller.update(150);
+      expect(write.mock.calls).toEqual([[completed, 'Bool', false]]);
+    },
+  );
 });
