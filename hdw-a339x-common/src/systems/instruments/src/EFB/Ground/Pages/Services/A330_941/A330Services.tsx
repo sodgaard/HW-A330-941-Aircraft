@@ -675,7 +675,7 @@ export const A330Services: React.FC = () => {
       <ServiceButtonWrapper xr={930} y={24}>
         {/* CABIN DOOR */}
         <GroundServiceButton
-          name={t('Ground.Services.DoorFwd')}
+          name={t('Headwind.Ground.Services.DoorMid')}
           state={boarding1DoorButtonState}
           onClick={() => handleButtonClick(ServiceButton.MidLeftDoor)}
         >
@@ -793,7 +793,7 @@ export const A330Services: React.FC = () => {
 
         {/* CABIN DOOR */}
         <GroundServiceButton
-          name={t('Ground.Services.DoorFwd')}
+          name={t('Headwind.Ground.Services.DoorMid')}
           state={service2DoorButtonState}
           onClick={() => handleButtonClick(ServiceButton.MidRightDoor)}
         >
