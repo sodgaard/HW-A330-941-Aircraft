@@ -446,6 +446,7 @@ void FlyByWireInterface::setupLocalVariables() {
   idHydraulicBluePressure = std::make_unique<LocalVariable>("A32NX_HYD_BLUE_SYSTEM_1_SECTION_PRESSURE");
   idHydraulicYellowPressure = std::make_unique<LocalVariable>("A32NX_HYD_YELLOW_SYSTEM_1_SECTION_PRESSURE");
 
+  landingFlapsThree = std::make_unique<LocalVariable>("A32NX_SPEEDS_LANDING_CONF3");
   flapsHandleIndexFlapConf = std::make_unique<LocalVariable>("A32NX_FLAPS_CONF_INDEX");
   flapsPosition = std::make_unique<LocalVariable>("A32NX_FLAPS_IPPU_ANGLE");
 
@@ -1845,6 +1846,12 @@ bool FlyByWireInterface::updateFmgc(double sampleTime, int fmgcIndex) {
     fmgcsBusOutputs[fmgcIndex].fmgc_a_bus = simConnectInterface.getClientDataFmgcABusOutput();
     fmgcsBusOutputs[fmgcIndex].fmgc_b_bus = simConnectInterface.getClientDataFmgcBBusOutput();
   } else {
+    const auto& s = simData;
+    const double factor = s.corrected_engine_N1_1_percent > 0 && s.corrected_engine_N1_2_percent > 0 ?
+        (s.engine_N1_1_percent / s.corrected_engine_N1_1_percent + s.engine_N1_2_percent / s.corrected_engine_N1_2_percent) * .5 : 0.;
+    fmgcs[fmgcIndex].setApproachFrame({s.total_weight_kg, approach_speed::meanThrust(s.engine_1_thrust_lbf, s.engine_2_thrust_lbf), factor,
+        s.simulation_rate, approach_speed::landingConfig(s.flapsHandleIndex, s.gearHandlePosition, landingFlapsThree->get()),
+        s.engine_combustion_1 && s.engine_combustion_2});
     fmgcs[fmgcIndex].update(sampleTime, simData.simulationTime,
                             failuresConsumer.isActive(fmgcIndex == 0 ? Failures::Fmgc1 : Failures::Fmgc2),
                             fmgcIndex == 0 ? idElecDcEssShedBusPowered->get() : idElecDcBus2Powered->get());

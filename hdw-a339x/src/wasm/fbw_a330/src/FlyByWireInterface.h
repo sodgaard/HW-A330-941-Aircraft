@@ -281,6 +281,7 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idFlapsHandleIndex;
   std::unique_ptr<LocalVariable> idFlapsHandlePercent;
 
+  std::unique_ptr<LocalVariable> landingFlapsThree;
   std::unique_ptr<LocalVariable> flapsHandleIndexFlapConf;
   std::unique_ptr<LocalVariable> flapsPosition;
 

@@ -2,6 +2,7 @@
 #define FmgcComputer_h_
 #include "rtwtypes.h"
 #include "FmgcComputer_types.h"
+#include "ApproachSpeed.h"
 #include "FmgcOuterLoops.h"
 
 extern base_fmgc_ap_fd_logic_outputs rtP_fmgc_ap_fd_logic_output_MATLABStruct;
@@ -1170,6 +1171,7 @@ class FmgcComputer final
   FmgcComputer& operator= (FmgcComputer const&) & = delete;
   FmgcComputer(FmgcComputer &&) = delete;
   FmgcComputer& operator= (FmgcComputer &&) = delete;
+  void setApproachFrame(const approach_speed::Frame& frame) { approachFrame = frame; }
   void setExternalInputs(const ExternalInputs_FmgcComputer_T *pExternalInputs_FmgcComputer_T)
   {
     FmgcComputer_U = *pExternalInputs_FmgcComputer_T;
@@ -1190,6 +1192,8 @@ class FmgcComputer final
   ExternalOutputs_FmgcComputer_T FmgcComputer_Y;
   BlockIO_FmgcComputer_T FmgcComputer_B;
   D_Work_FmgcComputer_T FmgcComputer_DWork;
+  approach_speed::Law approachSpeed{};
+  approach_speed::Frame approachFrame{};
   static Parameters_FmgcComputer_T FmgcComputer_P;
   static void FmgcComputer_MATLABFunction(const base_arinc_429 *rtu_u, real32_T rtu_default, real32_T *rty_y);
   static void FmgcComputer_MATLABFunction_j_Reset(rtDW_MATLABFunction_FmgcComputer_k_T *localDW);

@@ -437,6 +437,7 @@ void FmgcComputer::step()
   boolean_T guard1;
   if (FmgcComputer_U.in.sim_data.computer_running) {
     if (!FmgcComputer_DWork.Runtime_MODE) {
+      approachSpeed = {};
       FmgcComputer_DWork.Delay_DSTATE = FmgcComputer_P.Delay_InitialCondition;
       FmgcComputer_DWork.Delay_DSTATE_p = FmgcComputer_P.Delay_InitialCondition_g;
       FmgcComputer_DWork.Memory_PreviousInput = FmgcComputer_P.SRFlipFlop1_initial_condition;
@@ -4527,6 +4528,31 @@ void FmgcComputer::step()
       rtb_Switch1_n = FmgcComputer_P.Constant1_Value_l;
     }
 
+    {
+      const auto& b = rtb_BusAssignment_jmp;
+      const auto& bus = b.data.bus_inputs;
+      const auto& v = b.ap_fd_logic.longitudinal_modes;
+      const auto& ir = b.logic.ir_computation_data;
+      const auto& adr = b.logic.adr_computation_data;
+      const bool speed = approachFrame.landingConfig == b.logic.flap_slat_lever_position &&
+          approach_speed::permit(b) && rtb_y_f && b.logic.athr_own_engaged && b.logic.ap_own_engaged &&
+          !FmgcComputer_DWork.Memory_PreviousInput_bh &&
+          FmgcComputer_DWork.Memory_PreviousInput_cm && !FmgcComputer_DWork.Memory_PreviousInput_ol &&
+          !FmgcComputer_DWork.Memory_PreviousInput_hu && !b.data.sim_data.tracking_mode_on_override &&
+          !b.ap_fd_logic.alt_soft_mode_active && !v.tcas_active && !v.flare_active &&
+          !b.ap_fd_logic.lateral_modes.land_active && !b.logic.on_ground &&
+          bus.fadec_own_bus.selected_tla_deg.Data == 25 && bus.fadec_opp_bus.selected_tla_deg.Data == 25;
+      rtb_Switch1_n = approachSpeed.step({speed, static_cast<bool>(v.alt_hold_active),
+          static_cast<bool>(v.gs_capt_active), static_cast<bool>(v.gs_trk_active),
+          b.data.time.dt, b.ap_fd_logic.spd_target_kts,
+          b.logic.chosen_fac_bus.v_ls_kn.Data, adr.airspeed_computed_kn.Data,
+          b.logic.ra_computation_data.radio_height_ft.Data, bus.fadec_own_bus.selected_n1_actual_percent.Data,
+          bus.fadec_opp_bus.selected_n1_actual_percent.Data, ir.ground_speed_kn.Data,
+          ir.inertial_vertical_speed_ft_s.Data, adr.mach.Data, ir.pitch_angle_deg.Data,
+          ir.roll_angle_deg.Data,
+          FmgcComputer_DWork.Delay_DSTATE_l, adr.airspeed_true_kn.Data,
+          static_cast<bool>(b.ap_fd_logic.auto_spd_control_active), static_cast<bool>(b.ap_fd_logic.mach_control_active)}, approachFrame, rtb_Switch1_n);
+    }
     rtb_Switch1_n *= FmgcComputer_P.DiscreteTimeIntegratorVariableTsLimit_Gain;
     rtb_Switch1_n *= rtb_BusAssignment_jmp.data.time.dt;
     FmgcComputer_DWork.icLoad = ((!rtb_BusAssignment_jmp.logic.athr_own_engaged) || rtb_NOT_b || (!rtb_Compare_ji) ||
@@ -5048,6 +5074,8 @@ void FmgcComputer::step()
 
 void FmgcComputer::initialize()
 {
+  approachSpeed = {};
+  approachFrame = {};
   FmgcComputer_DWork.Delay_DSTATE = FmgcComputer_P.Delay_InitialCondition;
   FmgcComputer_DWork.Delay_DSTATE_p = FmgcComputer_P.Delay_InitialCondition_g;
   FmgcComputer_DWork.Memory_PreviousInput = FmgcComputer_P.SRFlipFlop1_initial_condition;

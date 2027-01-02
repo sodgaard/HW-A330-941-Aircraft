@@ -7,6 +7,8 @@ class Fmgc {
 
   Fmgc(const Fmgc&);
 
+  void setApproachFrame(const approach_speed::Frame& frame) { fmgcComputer.setApproachFrame(frame); }
+
   void update(double deltaTime, double simulationTime, bool faultActive, bool isPowered);
 
   base_fmgc_bus_outputs getBusOutputs();
