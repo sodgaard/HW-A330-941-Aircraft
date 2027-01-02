@@ -2,9 +2,9 @@
 
 **Executive overview · 2 January 2027** · [Issue #165](https://github.com/headwindsim/aircraft/issues/165) · [Control review](OVERHEAD-CONTROLS.md) · [Systems register and MSFS evidence](SYSTEMS-PROGRESS.md)
 
-**[Systems 142 · Ground start fuel used](SYSTEMS-PROGRESS.md#systems-142-ground-start-fuel-used)** — I verified that both engines now count fuel during start at Frankfurt D1. The continuous flight, turnaround and two additional exits remain open.
+**[Systems 143 · Continuous flight](SYSTEMS-PROGRESS.md#systems-143-continuous-flight)** — I flew the unchanged Systems 142 aircraft from cold start through FL270, a FULL landing, shutdown and both engine restarts at CYYT. I also checked the forward-left and aft-right doors from outside. Model integration and a repeat on the integrated candidate remain open.
 
-**Systems 142 ground test baseline** — [Systems 142](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c9be1ba6da2b6896c37149e41ee3d59670e6e8b8) uses [main 261230-2213 (ac675cc0)](https://github.com/headwindsim/aircraft/commit/ac675cc0646db32d491becb82c18ab6a2f073b2c), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
+**Systems 143 flight test baseline** — [Systems 142](https://github.com/sodgaard/HW-A330-941-Aircraft/commit/c9be1ba6da2b6896c37149e41ee3d59670e6e8b8) uses [main 261230-2213 (ac675cc0)](https://github.com/headwindsim/aircraft/commit/ac675cc0646db32d491becb82c18ab6a2f073b2c), which includes [#171](https://github.com/headwindsim/aircraft/pull/171), plus [#156](https://github.com/headwindsim/aircraft/pull/156) and FlyByWire 85fe7495.
 
 **Scope review** — I welcome guidance on how to divide the overhead and systems work for review. Before opening a PR I need to reconcile the editable V1 Blender files, verify the exported model and run a continuous flight on the candidate. I will keep any change affecting handling separate.
 
